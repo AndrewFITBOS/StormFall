@@ -224,6 +224,7 @@ body.touch #hotbar{right:auto;left:12px;top:180px;bottom:auto}body.touch .hs{wid
 body.touch #chatlog{left:auto;right:12px;top:60px;bottom:auto;width:46vw;font-size:13px;align-items:flex-end}
 body.touch #buildHud{bottom:8px;left:36%;font-size:13px;padding:5px 10px}
 
+#scope{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 34vmin,rgba(0,0,0,.55) 34.3vmin,#000 35vmin)}#scope:before,#scope:after{content:'';position:absolute;left:50%;top:50%;background:#000;transform:translate(-50%,-50%)}#scope:before{width:68vmin;height:2px}#scope:after{width:2px;height:68vmin}#scope i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3b3b}
 #rot{display:none}
 body.touch.ingame #rot{display:none}
 @media (orientation:portrait){body.touch.ingame #rot{display:flex;position:fixed;inset:0;z-index:70;background:#05070c;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:22px;font-weight:800;text-align:center;padding:30px}}
@@ -302,7 +303,7 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
 <div id="mpModal" class="modal hidden"><div class="mbox" style="width:min(640px,94vw)"><h2>Play with friends</h2><div id="mpBody"></div><div id="mpChat" class="hidden"><div id="mpChatLog"></div><div class="row2"><input id="mpChatInput" maxlength="120" placeholder="Party chat…" autocomplete="off"><button id="mpChatSend">Send</button></div></div></div></div>
 <div id="confirmModal" class="modal hidden"><div class="mbox" style="width:min(460px,92vw)"><h2 id="cfTitle">Are you sure?</h2><img id="cfImg" alt="" style="display:none;width:100%;max-height:44vh;object-fit:contain;border-radius:12px;margin-top:10px;background:#0a0e18"><p id="cfText" style="margin-top:10px;font-size:18px;opacity:.85"></p><div class="row"><button class="btn" id="cfNo">Cancel</button><button class="btn r" id="cfYes">Yes</button></div></div></div>
 
-<div id="hud" class="hidden">
+<div id="hud" class="hidden"><div id="scope" class="hidden"><i></i></div>
  <div id="storm"></div><div id="vig"></div>
  <div id="markers"></div><div id="dmgnums"></div>
  <div id="cross"><i style="left:-12px;top:1px;width:8px;height:2px"></i><i style="left:8px;top:1px;width:8px;height:2px"></i><i style="top:-12px;left:1px;width:2px;height:8px"></i><i style="top:8px;left:1px;width:2px;height:8px"></i></div>
@@ -1524,7 +1525,8 @@ function updateHUD(dt){const w=curW(),it=curItem(),m0race=match.mode==='race';re
  $('#alive').textContent=m.mode==='br'?`${m.alive||24} left`:m.mode==='race'&&m.race?`P${m.race.place||1}`:'';$('#elims').textContent=m.mode==='race'?'':`${P.elims} elims`;
  $('#timer').textContent=m.mode==='br'&&m.storm?`Storm ${Math.ceil(Math.max(0,m.storm.timer))}s`:'';
  const sp=$('#speedo');if(P.veh){sp.classList.remove('hidden');$('#spd').textContent=Math.round(Math.abs(P.veh.type==='heli'?Math.hypot(P.veh.vel.x,P.veh.vel.z,P.veh.vel.y):P.veh.speed)*3.6);$('#vName').textContent=`KM/H · ${P.veh.spec.name}`+(P.veh.type==='plane'?` · Throttle ${Math.round(P.veh.throttle*100)}%`:P.veh.type==='heli'?` · Alt ${Math.round(P.veh.pos.y-Math.max(groundH(P.veh.pos.x,P.veh.pos.z),0))}m`:'');const nb=$('#nitroBar');const gv=P.veh.type!=='heli'&&P.veh.type!=='plane'&&P.veh.type!=='truck';nb.style.display=gv?'':'none';if(gv)nb.firstChild.style.width=Math.round((P.veh.nitro??1)*100)+'%';nb.classList.toggle('on',!!P.veh.boost);}else sp.classList.add('hidden');
- $('#cross').style.display=P.veh||P.sky||P.dead?'none':'';
+ const scoped=!!(P.ads&&!P.build&&!P.veh&&!P.sky&&!P.dead&&!P.emote&&w.scope);$('#scope').classList.toggle('hidden',!scoped);if(scoped){P.char.root.visible=false;P.scoped=true;}else if(P.scoped){P.scoped=false;if(!P.dead)P.char.root.visible=true;}
+ $('#cross').style.display=P.veh||P.sky||P.dead||scoped?'none':'';
  P.dmgFlash=Math.max(0,P.dmgFlash-dt);$('#vig').style.boxShadow=`inset 0 0 ${120+P.dmgFlash*300}px ${P.dmgFlash*140}px rgba(220,235,255,${P.dmgFlash*1.6})`;
  $('#storm').style.opacity=m.storm&&!P.sky&&Math.hypot(P.pos.x-m.storm.cx,P.pos.z-m.storm.cz)>m.storm.r?1:0;
  const ii=interactInfo();const pr=$('#prompt');if(ii){pr.classList.remove('hidden');pr.innerHTML=(ii.key?`<span class="k">${ii.key}</span>`:'')+ii.text.replace(/</g,'&lt;');}else pr.classList.add('hidden');
@@ -1537,7 +1539,7 @@ function updateCamera(dt){mouseIdle+=dt;let tx,ty,tz,dist,fov=62;const fx=Math.s
  if(P.sky==='ship'){const s=match.ship.pos;tx=s.x;ty=s.y;tz=s.z;dist=38;}
  else if(P.veh){const v=P.veh;tx=v.pos.x;ty=v.pos.y+v.vis.camH;tz=v.pos.z;dist=v.vis.camDist+Math.abs(v.speed)*.03;fov=62+clamp(Math.abs(v.speed)/80,0,1)*14+(v.boost?8:0);
   if(mouseIdle>1.2&&Math.abs(v.speed)>3){camYaw=lerpA(camYaw,v.heading+(v.speed<0?Math.PI:0),Math.min(1,dt*2.5));camPitch=lerp(camPitch,v.type==='plane'||v.type==='heli'?-.2:-.15,dt*2);}}
- else{const rx=-fz,rz=fx;tx=P.pos.x+rx*.55;ty=P.pos.y+1.6;tz=P.pos.z+rz*.55;dist=P.ads?1.7:3.4;if(P.sky){dist=7;ty+=1;}if(P.emote){dist=4.5;}if(P.ads&&!P.build)fov=curW().fov;if(P.swim)ty-=.6;}
+ else{const rx=-fz,rz=fx;tx=P.pos.x+rx*.55;ty=P.pos.y+1.6;tz=P.pos.z+rz*.55;dist=P.ads?1.7:3.4;if(P.sky){dist=7;ty+=1;}if(P.emote){dist=4.5;}if(P.ads&&!P.build)fov=curW().fov;if(P.ads&&!P.build&&curW().scope&&!P.sky&&!P.emote){dist=.9;}if(P.swim)ty-=.6;}
  const cp=Math.cos(camPitch),dx=fx*cp,dy=Math.sin(camPitch),dz=fz*cp;
  if(!P.veh&&!P.sky){const t=rayBoxes(new V3(tx,ty,tz),new V3(-dx,-dy,-dz),dist);dist=Math.max(.6,Math.min(dist,t-.3));}
  camDistCur=lerp(camDistCur,dist,Math.min(1,dt*(dist<camDistCur?20:4)));
@@ -2001,6 +2003,7 @@ const WDEF={
  smg:{name:'Hornet SMG',dmg:14,cd:.065,mag:35,reload:1.6,spread:.03,ads:.014,auto:1,fov:54,snd:0,recoil:.004},
  shotgun:{name:'Thunder Pump',dmg:11,pellets:10,cd:.9,mag:5,reload:2.4,spread:.075,ads:.055,auto:0,fov:54,snd:2,recoil:.05,range:70},
  dmr:{name:'Longshot DMR',dmg:85,cd:.85,mag:6,reload:2.4,spread:.05,ads:0,auto:0,fov:22,snd:1,recoil:.035},
+ sniper:{name:'Nightfall Sniper',dmg:120,cd:1.5,mag:4,reload:2.9,spread:.08,ads:0,auto:0,fov:11,snd:1,recoil:.07,scope:1},
  rocket:{name:'Skybreaker RPG',dmg:110,cd:1.2,mag:1,reload:3,spread:0,ads:0,auto:0,fov:44,snd:3,recoil:.045,rocket:1},
 };
 const RARITY=[{n:'Common',c:'#a3adb8',x:0xa3adb8,m:1},{n:'Uncommon',c:'#3fae5a',x:0x3fae5a,m:1.08},{n:'Rare',c:'#3b82f6',x:0x3b82f6,m:1.16},{n:'Epic',c:'#a855f7',x:0xa855f7,m:1.25},{n:'Legendary',c:'#f59e0b',x:0xf59e0b,m:1.35}];
@@ -2008,7 +2011,7 @@ const newInv=()=>[{w:'rifle',r:0,mag:WDEF.rifle.mag},{w:'dmr',r:0,mag:WDEF.dmr.m
 const curItem=()=>P.inv&&P.inv[P.weapon]||null;
 function curW(){const it=curItem();const d=WDEF[it?it.w:'rifle'];const r=RARITY[it?it.r:0];return Object.assign({},d,{dmg:d.dmg*r.m,rc:r.c});}
 function rollRarity(){const r=Math.random();return r<.4?0:r<.68?1:r<.87?2:r<.97?3:4;}
-const randomItem=()=>{const w=pick(['rifle','smg','shotgun','dmr','rocket','smg','shotgun','rifle','smg']);return{w,r:rollRarity(),mag:WDEF[w].mag};};
+const randomItem=()=>{const w=pick(['rifle','smg','shotgun','dmr','rocket','smg','shotgun','rifle','smg','sniper']);return{w,r:rollRarity(),mag:WDEF[w].mag};};
 const itemName=it=>`${RARITY[it.r].n} ${WDEF[it.w].name}`;
 function selectSlot(i){if(!P.inv||!P.inv[i])return;if(P.weapon!==i){P.weapon=i;P.reloading=0;P.fireCd=Math.max(P.fireCd,.2);SND.tone(500,.03,'square',.06);}if(P.build)P.build=false;}
 function cycleSlot(d){if(!P.inv)return;for(let k=1;k<=5;k++){const i=(P.weapon+d*k+50)%5;if(P.inv[i]){selectSlot(i);return;}}}

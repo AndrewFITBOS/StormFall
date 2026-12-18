@@ -805,8 +805,8 @@ function addCollider(x0,x1,z0,z1,top,o={}){const b={x0,x1,z0,z1,top,...o};world.
  for(let i=Math.floor((x0-m)/C);i<=Math.floor((x1+m)/C);i++)for(let j=Math.floor((z0-m)/C);j<=Math.floor((z1+m)/C);j++){const k=i+','+j;(world.cgrid[k]||(world.cgrid[k]=[])).push(b);}return b;}
 const EMPTY=[];
 function colsNear(x,z){return world.cgrid[Math.floor(x/50)+','+Math.floor(z/50)]||EMPTY;}
-function roofAt(x,z,y){let best=-1e9;for(const b of colsNear(x,z))if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.top<=y+.7&&b.top>best)best=b.top;return best;}
-function pushOut(pos,rad,y){let hit=null;for(const b of colsNear(pos.x,pos.z)){if(y>=b.top-.46||y+1.7<b.bot)continue;
+function roofAt(x,z,y){let best=-1e9;for(const b of colsNear(x,z)){const e=b.ramp?.3:0;if(x>b.x0-e&&x<b.x1+e&&z>b.z0&&z<b.z1&&b.top<=y+(b.ramp?1.1:.7)&&b.top>best)best=b.top;}return best;}
+function pushOut(pos,rad,y){let hit=null;for(const b of colsNear(pos.x,pos.z)){if(y>=b.top-(b.ramp?1:.46)||y+1.7<b.bot)continue;
  const cx=clamp(pos.x,b.x0,b.x1),cz=clamp(pos.z,b.z0,b.z1);let dx=pos.x-cx,dz=pos.z-cz;const d=Math.hypot(dx,dz);
  if(d<rad){if(d<1e-4){const l=pos.x-b.x0,r=b.x1-pos.x,f=pos.z-b.z0,k=b.z1-pos.z,mn=Math.min(l,r,f,k);if(mn===l)pos.x=b.x0-rad;else if(mn===r)pos.x=b.x1+rad;else if(mn===f)pos.z=b.z0-rad;else pos.z=b.z1+rad;hit={nx:0,nz:0};}
   else{pos.x=cx+dx/d*rad;pos.z=cz+dz/d*rad;hit={nx:dx/d,nz:dz/d};}}}return hit;}
@@ -2075,14 +2075,14 @@ function placePiece(pl,remote,id){if(BUILD.pieces.length>=MAX_PIECES)return null
  if(!remote){if(P.mats<PIECE_COST){toast('Out of wood — open loot crates for more');return null;}P.mats-=PIECE_COST;}
  const p={id:id||((NET.active?(NET.host?'h':myPeerId()):'l')+'-'+(++BUILD.seq)),key,...pl,hp:PIECE_HP[pl.k],meshes:[],cols:[]};const M2=woodMats(),sc=world.scene;
  const add=(geo,x,y,z,rx=0,ry=0)=>{const m=mesh(geo,M2,true,true);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');sc.add(m);p.meshes.push(m);};
- const col=(x0,x1,z0,z1,bot,top)=>p.cols.push(addCollider(x0,x1,z0,z1,top,{bot,piece:p}));
+ const col=(x0,x1,z0,z1,bot,top,ramp)=>p.cols.push(addCollider(x0,x1,z0,z1,top,ramp?{bot,piece:p,ramp:1}:{bot,piece:p}));
  if(pl.k==='wall'){if(pl.o==='x'){add(G('pw',()=>tileBox(.3,4,4)),pl.x,pl.by+2,pl.z);col(pl.x-.15,pl.x+.15,pl.z-2,pl.z+2,pl.by,pl.by+4);}else{add(G('pw',()=>tileBox(.3,4,4)),pl.x,pl.by+2,pl.z,0,Math.PI/2);col(pl.x-2,pl.x+2,pl.z-.15,pl.z+.15,pl.by,pl.by+4);}}
  else if(pl.k==='floor'){add(G('pf',()=>tileBox(4,.25,4)),pl.x,pl.by-.125,pl.z);col(pl.x-2,pl.x+2,pl.z-2,pl.z+2,pl.by-.3,pl.by);}
  else{const a=Math.PI/4;const g=G('pr',()=>tileBox(4,.25,5.66));
   if(pl.o==='+z'||pl.o==='-z')add(g,pl.x,pl.by+2,pl.z,pl.o==='+z'?-a:a,0);else add(g,pl.x,pl.by+2,pl.z,pl.o==='+x'?-a:a,Math.PI/2);
   for(let i=0;i<10;i++){const top=pl.by+(i+1)*.4,bot=top-.5,u0=-2+i*.4,u1=u0+.4;
-   if(pl.o==='+x')col(pl.x+u0,pl.x+u1,pl.z-2,pl.z+2,bot,top);else if(pl.o==='-x')col(pl.x-u1,pl.x-u0,pl.z-2,pl.z+2,bot,top);
-   else if(pl.o==='+z')col(pl.x-2,pl.x+2,pl.z+u0,pl.z+u1,bot,top);else col(pl.x-2,pl.x+2,pl.z-u1,pl.z-u0,bot,top);}}
+   if(pl.o==='+x')col(pl.x+u0,pl.x+u1,pl.z-2,pl.z+2,bot,top,1);else if(pl.o==='-x')col(pl.x-u1,pl.x-u0,pl.z-2,pl.z+2,bot,top,1);
+   else if(pl.o==='+z')col(pl.x-2,pl.x+2,pl.z+u0,pl.z+u1,bot,top,1);else col(pl.x-2,pl.x+2,pl.z-u1,pl.z-u0,bot,top,1);}}
  BUILD.pieces.push(p);if(!remote){SND.tone(330,.05,'square',.12);if(typeof track==='function')track('build');if(NET.inMatch)netRelay({t:'bp',id:p.id,k:pl.k,x:pl.x,z:pl.z,by:pl.by,o:pl.o});}return p;}
 function removeCollider(b){const i=world.cols.indexOf(b);if(i>=0)world.cols.splice(i,1);const C=50,m=8;
  for(let a=Math.floor((b.x0-m)/C);a<=Math.floor((b.x1+m)/C);a++)for(let c=Math.floor((b.z0-m)/C);c<=Math.floor((b.z1+m)/C);c++){const L=world.cgrid[a+','+c];if(L){const j=L.indexOf(b);if(j>=0)L.splice(j,1);}}}

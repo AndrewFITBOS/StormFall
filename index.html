@@ -2531,9 +2531,9 @@ function yachtColliders(v,on){if(v.ycols){for(const c of v.ycols)removeCollider(
 MODES.career={name:'Career',desc:'Pick a job, earn Volts, buy yachts & mansions.',ui:'linear-gradient(160deg,#18b4c8,#0c4a6a)'};
 const JOBS={none:{n:'Just explore',d:'Be a normal person: explore, fish, drive, and buy yachts & mansions.'},taxi:{n:'Taxi driver',d:'Pick people up around the city and drive them to their stops.'},
  heli:{n:'Helicopter taxi',d:'Fly passengers between helipads on the islands.'},cruise:{n:'Cruise ship captain',d:'Sail the Starlight Voyager on a cruise around the islands.'},fish:{n:'Fisherman',d:'Fish from piers, beaches or a fishing boat and sell your catch.'}};
-const FISH=[{id:'sardine',n:'Sardine',v:8,w:30},{id:'mackerel',n:'Mackerel',v:15,w:26},{id:'snapper',n:'Red Snapper',v:30,w:18},{id:'tuna',n:'Bluefin Tuna',v:60,w:10},{id:'sword',n:'Swordfish',v:120,w:5},{id:'marlin',n:'Golden Marlin',v:400,w:1.2}];
+const FISH=[{id:'sardine',n:'Sardine',v:25,w:30},{id:'mackerel',n:'Mackerel',v:40,w:26},{id:'snapper',n:'Red Snapper',v:60,w:18},{id:'tuna',n:'Bluefin Tuna',v:120,w:10},{id:'sword',n:'Swordfish',v:300,w:5},{id:'marlin',n:'Golden Marlin',v:5000,w:.35}];
 const GEAR=[{id:'rod',n:'Pro Rod',price:1200,d:'Fish bite twice as fast'},{id:'lure',n:'Golden Lure',price:2500,d:'Rare fish are 2× more likely'}];
-const TRADES=[{who:'Old Mae',give:{mackerel:5},get:{volts:120}},{who:'Dockhand Jay',give:{sardine:6},get:{volts:80}},{who:'Rosa',give:{snapper:3},get:{volts:140}},{who:'Captain Lou',give:{tuna:2},get:{item:'rod',volts:0}},{who:'Big Sal',give:{marlin:1},get:{volts:900,item:'lure'}}];
+const TRADES=[{who:'Old Mae',give:{mackerel:5},get:{volts:350}},{who:'Dockhand Jay',give:{sardine:6},get:{volts:250}},{who:'Rosa',give:{snapper:3},get:{volts:300}},{who:'Captain Lou',give:{tuna:2},get:{item:'rod',volts:200}},{who:'Swordfish Sam',give:{sword:2},get:{volts:1000}},{who:'Big Sal',give:{marlin:1},get:{volts:8000,item:'lure'}}];
 const BAG_MAX=15;
 function mapOK(id,mode){const m=MAPS[id];return m.modes?m.modes.includes(mode):mode!=='career';}
 function careerSave(){const S=SAVE;S.props??={yachts:[],houses:[]};S.props.yachts??=[];S.props.houses??=[];S.fishBag??={};S.gear??={rod:0,lure:0};S.cfg.job??='none';S.stats.fish??=0;}
@@ -2575,7 +2575,7 @@ function fishKey(){const F=match.fishing;if(F){if(F.st==='bite')catchFish();else
  if(!canFish()){toast('Stand at the water edge (pier or beach) or stop a fishing boat to fish',2200);return;}
  if(fishCount()>=BAG_MAX){toast(`Your fish bag is full (${BAG_MAX}) — sell at the Trading Post`,2400);return;}
  const sp=fishSpot();const bob=new THREE.Group();const b1=mesh(sph(.16,10,8),stdMat(0xff3030,.4),false);const b2=mesh(sph(.16,10,8),stdMat(0xffffff,.4),false);b1.position.y=.1;b2.position.y=-.02;b2.scale.y=.6;bob.add(b1,b2);bob.position.copy(sp);world.scene.add(bob);
- const deep=groundH(sp.x,sp.z)<-10||!!P.veh;match.fishing={st:'cast',t:0,wait:rnd(2.5,6)*(SAVE.gear.rod?.5:1),bob,deep,from:P.veh?P.veh.pos.clone():P.pos.clone()};SND.tone(520,.12,'sine',.12,260);toast('Line cast… wait for a bite',1400);}
+ const deep=groundH(sp.x,sp.z)<-10||!!P.veh;match.fishing={st:'cast',t:0,wait:rnd(1.5,4)*(SAVE.gear.rod?.5:1),bob,deep,from:P.veh?P.veh.pos.clone():P.pos.clone()};SND.tone(520,.12,'sine',.12,260);toast('Line cast… wait for a bite',1400);}
 function endFish(){const F=match.fishing;if(!F)return;world.scene.remove(F.bob);match.fishing=null;}
 function catchFish(){const F=match.fishing;const rare=(F.deep?2:1)*(SAVE.gear.lure?2:1);const tot=FISH.reduce((a,f,i)=>a+f.w*(i>=3?rare:1),0);let r=Math.random()*tot,fish=FISH[0];
  for(let i=0;i<FISH.length;i++){r-=FISH[i].w*(i>=3?rare:1);if(r<=0){fish=FISH[i];break;}}
@@ -2587,7 +2587,7 @@ function updateFishing(dt){const F=match.fishing;if(match.fishFx){const x=match.
  if(!F)return;F.t+=dt;const here=P.veh?P.veh.pos:P.pos;if(d2(here,F.from)>2.5||P.dead){endFish();toast('Line snapped — you moved',1200);return;}
  F.bob.position.y=Math.sin(T*3)*.05;
  if(F.st==='cast'&&F.t>F.wait){F.st='bite';F.t=0;SND.tone(900,.1,'square',.15);SND.tone(1200,.1,'square',.15);bigMsg('BITE!',IS_TOUCH?'Tap FISH now!':'Press F (or E) now!',1.2);}
- else if(F.st==='bite'){F.bob.position.y=-.25+Math.sin(T*20)*.08;if(F.t>1.5){endFish();toast('It got away! Cast again',1500);}}}
+ else if(F.st==='bite'){F.bob.position.y=-.25+Math.sin(T*20)*.08;if(F.t>2.6){endFish();toast('It got away! Cast again',1500);}}}
 /* ---------- jobs ---------- */
 function cityPoint(){const ax=Math.random()<.5,line=pick(ROADS),p=rnd(-230,230),sd=pick([-1,1]);return ax?new V3(p,CITY_H,line+7.6*sd):new V3(line+7.6*sd,CITY_H,p);}
 const TAXI_SPECIAL=[{n:'the Airport',x:0,z:-590},{n:'the Marina',x:590,z:70},{n:'Harbor Bank',x:40,z:6},{n:'the Plaza',x:-40,z:26}];
@@ -2609,25 +2609,25 @@ function setupCareer(cfg){const job=JOBS[cfg.job]?cfg.job:'none';spawnTraffic(16
 function cruiseRoute(){const out=[];for(const [a,e] of[[.02,180],[.38,260],[.12,420],[-.32,360],[-.7,240],[-.3,150]]){let [x,z]=waterPt(a,e);let k=0;
   while(k<40&&(groundH(x,z)>-6||[0,1,2,3].some(i=>groundH(x+Math.cos(i*1.57)*45,z+Math.sin(i*1.57)*45)>-3))){x+=Math.cos(a)*20;z+=Math.sin(a)*20;k++;}out.push(new V3(x,0,z));}
  out.push(new V3(900,0,0));return out;}
-function cruiseRing(J){if(J.ring){world.scene.remove(J.ring);}const c=J.cps[J.cp];J.ring=ring(c.x,c.z,40,0xffd23f,.2);}
+function cruiseRing(J){if(J.ring){world.scene.remove(J.ring);}const c=J.cps[J.cp];J.ring=ring(c.x,c.z,60,0xffd23f,.2);}
 function updateCareer(dt){const m=match,J=m.job;updateGarages(dt);updateFishing(dt);m.wps=[];
  const bag=fishCount(),bagT=bag?` · Fish bag ${bag}/${BAG_MAX}`:'';
  if(J.ped)animChar(J.ped,dt,{speed:0,armed:false});
  if(J.type==='taxi'||J.type==='heli'){const isT=J.type==='taxi',v=J.v,inV=P.veh===v;
   if(!inV){m.cobj=isT?'Taxi Driver':'Helicopter Taxi';m.ctxt=`Get back in your ${isT?'taxi':'helicopter'} · Earned ⚡${J.earned}`;m.wps.push({pos:new V3(v.pos.x,v.pos.y+3,v.pos.z),label:isT?'Your taxi':'Your helicopter',cls:''});return;}
-  const sp=isT?Math.abs(v.speed):v.vel.length(),low=isT?true:v.pos.y-(J.state==='pick'?J.pick.y:J.dest.y)<3.5;
+  const sp=isT?Math.abs(v.speed):v.vel.length(),low=isT?true:v.pos.y-(J.state==='pick'?J.pick.y:J.dest.y)<6;
   if(J.state==='pick'){m.wps.push({pos:new V3(J.pick.x,J.pick.y+2.6,J.pick.z),label:isT?'Passenger':`Passenger at ${J.pickN}`,cls:'heist'});
    m.cobj=isT?'Taxi Driver':'Helicopter Taxi';m.ctxt=`${isT?'Pick up the passenger':'Fly to '+J.pickN+' and land'} · Fares ${J.fares} · Earned ⚡${J.earned}`;
-   if(d2(v.pos,J.pick)<(isT?10:16)&&sp<(isT?4:4)&&low){dropPed(J);let d;if(isT){if(Math.random()<.3){const s=pick(TAXI_SPECIAL);d=new V3(s.x,Math.max(groundH(s.x,s.z),0),s.z);J.destN=s.n;}else{do{d=cityPoint();}while(d2(d,J.pick)<200);J.destN='the drop-off';}}
+   if(d2(v.pos,J.pick)<(isT?14:24)&&sp<(isT?6:6)&&low){dropPed(J);let d;if(isT){if(Math.random()<.3){const s=pick(TAXI_SPECIAL);d=new V3(s.x,Math.max(groundH(s.x,s.z),0),s.z);J.destN=s.n;}else{do{d=cityPoint();}while(d2(d,J.pick)<200);J.destN='the drop-off';}}
      else{const pads=heliPads().filter(p=>p.n!==J.pickN);const s=pick(pads);d=new V3(s.x,s.y,s.z);J.destN=s.n;}
-     J.dest=d;const dist=d2(d,J.pick);J.pay=Math.round(isT?25+dist*.16:40+dist*.12);J.lim=dist/(isT?14:30)+(isT?20:30);J.t=0;J.state='drive';toast(`Passenger in! Take them to ${J.destN} (⚡${J.pay})`,2600);SND.ui();}}
+     J.dest=d;const dist=d2(d,J.pick);J.pay=1000;J.tipMax=Math.round(300*clamp((dist-(isT?200:400))/(isT?450:1500),0,1));J.lim=dist/(isT?10:22)+(isT?40:50);J.t=0;J.state='drive';toast(`Passenger in! Take them to ${J.destN} (⚡${J.pay}${J.tipMax?` + ⚡${J.tipMax} long-ride tip`:''})`,2800);SND.ui();}}
   else if(J.state==='drive'){J.t+=dt;m.wps.push({pos:new V3(J.dest.x,J.dest.y+3,J.dest.z),label:J.destN,cls:''});const left=Math.max(0,Math.ceil(J.lim-J.t));
-   m.cobj=isT?'Taxi Driver':'Helicopter Taxi';m.ctxt=`Take them to ${J.destN} · ${left?`Tip bonus ${left}s`:'No tip — hurry!'} · Earned ⚡${J.earned}`;
-   if(d2(v.pos,J.dest)<(isT?11:16)&&sp<4&&low){const tip=J.t<J.lim?Math.round(J.pay*.3):0;earn(J.pay+tip);J.earned+=J.pay+tip;J.fares++;SND.buy();bigMsg(`+⚡${J.pay+tip}`,tip?`Includes a ⚡${tip} tip!`:'Fare paid',1.6);J.state='idle';J.t=0;J.nextT=1.2;}}
+   m.cobj=isT?'Taxi Driver':'Helicopter Taxi';m.ctxt=`Take them to ${J.destN} · ${left?`Speed bonus +⚡100 for ${left}s`:'Almost there!'} · Earned ⚡${J.earned}`;
+   if(d2(v.pos,J.dest)<(isT?15:24)&&sp<6&&low){const tip=J.tipMax+(J.t<J.lim?100:0);earn(J.pay+tip);J.earned+=J.pay+tip;J.fares++;SND.buy();bigMsg(`+⚡${J.pay+tip}`,tip?`Includes a ⚡${tip} tip for the long ride!`:'Fare paid',1.8);J.state='idle';J.t=0;J.nextT=1.2;}}
   if(J.state==='idle'){m.ctxt=`Finding your next passenger… · Earned ⚡${J.earned}`;J.nextT-=dt;if(J.nextT<=0)newFare(J);}return;}
  if(J.type==='cruise'){const v=J.v,c=J.cps[J.cp];m.wps.push({pos:new V3(c.x,12,c.z),label:J.cp===J.cps.length-1?'Home port':`Waypoint ${J.cp+1}`,cls:''});
   m.cobj='Cruise Captain';m.ctxt=`Sail through waypoint ${J.cp+1}/${J.cps.length} · Cruises ${J.fares} · Earned ⚡${J.earned}`;
-  if(P.veh===v&&d2(v.pos,c)<55){J.cp++;if(J.cp>=J.cps.length){const pay=650;earn(pay);J.earned+=pay;J.fares++;J.cp=0;bigMsg('CRUISE COMPLETE',`1,850 happy guests · +⚡${pay}`,2.4);SND.buy();}else{earn(60);J.earned+=60;SND.tone(1000,.12,'sine',.15);toast('Waypoint reached +⚡60',1200);}cruiseRing(J);}return;}
+  if(P.veh===v&&d2(v.pos,c)<85){J.cp++;if(J.cp>=J.cps.length){const pay=2400;earn(pay);J.earned+=pay;J.fares++;J.cp=0;bigMsg('CRUISE COMPLETE',`1,850 happy guests · +⚡${pay} (⚡3,000 total)`,2.4);SND.buy();}else{earn(100);J.earned+=100;SND.tone(1000,.12,'sine',.15);toast('Waypoint reached +⚡100',1200);}cruiseRing(J);}return;}
  m.cobj=J.type==='fish'?'Fisherman':'Paradise Isles';
  m.ctxt=J.type==='fish'?`Fish from a pier, beach or fishing boat (F) · Bag ${bag}/${BAG_MAX} · Sell at the Trading Post`:`Explore! The Trading Post sells yachts & mansions${bagT}`;
  if(canFish()&&!m.fishing)m.ctxt=(IS_TOUCH?'Tap FISH to cast':'Press F to cast your line')+bagT;

@@ -1438,7 +1438,7 @@ function updateMode(dt){const m=match;m.t+=dt;if(typeof updateCycle==='function'
   else if(s.state==='shrink'){s.timer-=dt;const k=1-Math.max(0,s.timer)/s.T;s.cx=lerp(s.fx,s.tx,k);s.cz=lerp(s.fz,s.tz,k);s.r=lerp(s.fr,s.tr,k);if(s.timer<=0){s.phase++;stormNext(s);}}
   world.stormMesh.scale.set(Math.max(s.r,.5),1,Math.max(s.r,.5));world.stormMesh.position.x=s.cx;world.stormMesh.position.z=s.cz;world.stormMesh.material.map.offset.x+=dt*.02;
   s.acc+=dt;if(s.acc>=1){s.acc=0;if(!P.sky&&!P.dead&&Math.hypot(P.pos.x-s.cx,P.pos.z-s.cz)>s.r)damagePlayer(s.dmg,null);if(!NET.client)for(const b of bots)if(b.alive&&!b.pending&&Math.hypot(b.pos.x-s.cx,b.pos.z-s.cz)>s.r){b.hp-=s.dmg;if(b.hp<=0)eliminate(b,null);}}
-  for(let i=m.crates.length-1;i>=0;i--){const c=m.crates[i];c.rotation.y+=dt;if(!P.dead&&!P.veh&&c.position.distanceTo(P.pos)<1.8){world.scene.remove(c);m.crates.splice(i,1);const r=Math.random();if(r<.3){P.armor=Math.min(100,P.armor+50);toast('+50 Shield');}else if(r<.55){P.hp=Math.min(100,P.hp+40);toast('+40 Health');}else if(r<.85){spawnPickup(c.position.x,c.position.z,randomItem(),c.position.y);toast('Weapon dropped!');}else{earn(25);toast('+25 Volts');}if(buildOn()){P.mats+=60;}track('crate');SND.tone(880,.12,'triangle',.2);}}
+  for(let i=m.crates.length-1;i>=0;i--){const c=m.crates[i];c.rotation.y+=dt;if(!P.dead&&!P.veh&&c.position.distanceTo(P.pos)<1.8){world.scene.remove(c);m.crates.splice(i,1);const r=Math.random();if(r<.3){P.armor=Math.min(100,P.armor+50);toast('+50 Shield');}else if(r<.55){P.hp=Math.min(100,P.hp+40);toast('+40 Health');}else if(r<.85){spawnPickup(c.position.x,c.position.z,randomItem(),c.position.y);toast('Weapon dropped!');}else{earn(25);toast('+25 Volts');}track('crate');SND.tone(880,.12,'triangle',.2);}}
   if(NET.inMatch&&m.cfg.vs){vsCheck(m);return;}
   if(NET.inMatch){if(NET.host&&!m.winSent&&m.t>30&&!bots.some(b=>b.alive&&b.role==='br')&&(!P.dead||[...NET.remotes.values()].some(r=>r.alive))){m.winSent=1;netBroadcast({t:'end',kind:'win',title:'LAST ONE STANDING',sub:'Victory! Your squad took the island.'});if(!P.dead&&!m.ended){m.ended=true;setTimeout(()=>endMatch('win','LAST ONE STANDING','Victory! Your squad took the island.',{place:1}),700);}}
    if(NET.host)m.alive=bots.filter(b=>b.alive&&(b.role==='br'||b.role==='mate')).length+(P.dead?0:1)+[...NET.remotes.values()].filter(r=>r.alive).length;return;}
@@ -1511,7 +1511,7 @@ function drawMap(ctx,size,scaleM,rotate){const k=world.mapK,pp=PE.pos;ctx.save()
  ctx.fillStyle='#ffd23f';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,3);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
 function updateHUD(dt){const w=curW(),it=curItem(),m0race=match.mode==='race';renderHotbar();
  $('#hpBar').style.width=P.hp+'%';$('#hpTxt').textContent=Math.ceil(P.hp);$('#arBar').style.width=P.armor+'%';$('#arTxt').textContent=Math.ceil(P.armor);
- $('#wName').textContent=P.build?`BUILD · ${BUILD.kind.toUpperCase()}`:it?itemName(it):w.name;$('#wName').style.color=P.build?'#ffd23f':it?RARITY[it.r].c:'';$('#ammo').textContent=P.build?`🪵 ${P.mats}`:P.reloading>0?'RELOADING':`${it?it.mag:0} / ${w.mag}`;$('#weap').style.opacity=P.veh||P.sky?.3:1;$('#hotbar').style.opacity=P.veh||P.sky?.3:1;$('#hotbar').style.display=m0race?'none':'';$('#weap').style.display=m0race?'none':'';
+ $('#wName').textContent=P.build?`BUILD · ${BUILD.kind.toUpperCase()}`:it?itemName(it):w.name;$('#wName').style.color=P.build?'#ffd23f':it?RARITY[it.r].c:'';$('#ammo').textContent=P.build?'🪵 ∞':P.reloading>0?'RELOADING':`${it?it.mag:0} / ${w.mag}`;$('#weap').style.opacity=P.veh||P.sky?.3:1;$('#hotbar').style.opacity=P.veh||P.sky?.3:1;$('#hotbar').style.display=m0race?'none':'';$('#weap').style.display=m0race?'none':'';
  $('#hVolts').textContent=SAVE.volts;$('#bagHud').textContent=P.bag?` · Bag: ${P.bag} ⚡`:'';
  const m=match;let ot='',tt='';
  if(m.mode==='br'){ot='Battle Royale';const s=m.storm;tt=P.sky==='ship'?'Press SPACE to jump from the dropship':P.sky?'Steer with WASD · hold W to dive':s.state==='wait'?`Storm closes in ${Math.ceil(s.timer)}s`:s.state==='shrink'?'The storm is closing!':'Final circle';}
@@ -2072,7 +2072,6 @@ function placeGhost(pl){const g=ghost();g.visible=true;for(const k of['wall','fl
  g.userData.mat.color.set(P.mats>=PIECE_COST?0x5ab4ff:0xff5050);}
 const pieceKey=pl=>`${pl.k}|${pl.x}|${pl.z}|${pl.by}|${pl.o}`;
 function placePiece(pl,remote,id){if(BUILD.pieces.length>=MAX_PIECES)return null;const key=pieceKey(pl);if(BUILD.pieces.some(p=>p.key===key))return null;
- if(!remote){if(P.mats<PIECE_COST){toast('Out of wood — open loot crates for more');return null;}P.mats-=PIECE_COST;}
  const p={id:id||((NET.active?(NET.host?'h':myPeerId()):'l')+'-'+(++BUILD.seq)),key,...pl,hp:PIECE_HP[pl.k],meshes:[],cols:[]};const M2=woodMats(),sc=world.scene;
  const add=(geo,x,y,z,rx=0,ry=0)=>{const m=mesh(geo,M2,true,true);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');sc.add(m);p.meshes.push(m);};
  const col=(x0,x1,z0,z1,bot,top,ramp)=>p.cols.push(addCollider(x0,x1,z0,z1,top,ramp?{bot,piece:p,ramp:1}:{bot,piece:p}));
@@ -2098,7 +2097,7 @@ function rayBuildPiece(o,d,maxT){let best=null,bt=maxT;for(const p of BUILD.piec
 function buildClick(){if(BUILD.cd>0)return;BUILD.cd=.14;placePiece(planPiece(),false);}
 function updateBuild(dt){if(BUILD.cd>0)BUILD.cd-=dt;const hud=$('#buildHud');
  if(!P.build||P.veh||P.sky||P.dead){if(BUILD.ghost)BUILD.ghost.visible=false;if(P.build&&(P.veh||P.dead))P.build=false;hud.classList.add('hidden');return;}
- placeGhost(planPiece());hud.classList.remove('hidden');hud.innerHTML=`<b>BUILD</b> ${['wall','floor','ramp'].map((k,i)=>`<span class="${BUILD.kind===k?'on':''}">${IS_TOUCH?'':`<i>${i+1}</i>`}${k[0].toUpperCase()+k.slice(1)}</span>`).join('')} · Wood <b>${P.mats}</b>`;}
+ placeGhost(planPiece());hud.classList.remove('hidden');hud.innerHTML=`<b>BUILD</b> ${['wall','floor','ramp'].map((k,i)=>`<span class="${BUILD.kind===k?'on':''}">${IS_TOUCH?'':`<i>${i+1}</i>`}${k[0].toUpperCase()+k.slice(1)}</span>`).join('')} · Wood <b>∞</b>`;}
 function clearBuilds(){for(const p of[...BUILD.pieces]){for(const m of p.meshes)world.scene.remove(m);for(const c of p.cols)removeCollider(c);}BUILD.pieces=[];if(BUILD.ghost)BUILD.ghost.visible=false;P.build=false;}
 function netBuildMsg(m){if(!world||state!=='game')return;if(m.t==='bp'&&!BUILD.pieces.some(p=>p.id===m.id))placePiece({k:m.k,x:m.x,z:m.z,by:m.by,o:m.o},true,m.id);else if(m.t==='bx'){const p=BUILD.pieces.find(q=>q.id===m.id);if(p)destroyPiece(p,false);}}
 /* ================= RACE MODE ================= */

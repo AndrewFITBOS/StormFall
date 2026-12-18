@@ -1263,7 +1263,7 @@ function scarePeds(pos){for(const p of peds)if(d2(p.pos,pos)<45)p.flee=5;}
 
 /* ================= PLAYER ================= */
 function damagePlayer(n,src){if(P.dead||P.sky==='ship')return;if(P.veh)n*=.75;if(P.armor>0){const a=Math.min(P.armor,n);P.armor-=a;n-=a;}P.hp-=n;P.dmgFlash=.35;if(P.hp<=0){P.hp=0;playerDown(src);}}
-function enterVehicle(v){if(v.ai&&v.ai.traffic){v.ai=null;const c=buildCharacter(null,civSkin());world.dyn.add(c.root);const p={char:c,runner:1,flee:6,pos:new V3(v.pos.x+Math.cos(v.heading)*2.5,v.pos.y,v.pos.z-Math.sin(v.heading)*2.5),yaw:v.heading+Math.PI/2};peds.push(p);
+function enterVehicle(v){keys.ShiftLeft=keys.ShiftRight=keys.TSprint=false;if(v.ai&&v.ai.traffic){v.ai=null;const c=buildCharacter(null,civSkin());world.dyn.add(c.root);const p={char:c,runner:1,flee:6,pos:new V3(v.pos.x+Math.cos(v.heading)*2.5,v.pos.y,v.pos.z-Math.sin(v.heading)*2.5),yaw:v.heading+Math.PI/2};peds.push(p);
   if(world.vehicles.some(o=>o.police&&o.ai&&o.ai.cop&&d2(o.pos,v.pos)<70))addWanted(1,1);toast('Ride taken!',1200);}
  if(v.ai&&v.ai.cop){v.ai=null;addWanted(2,2);}
  if(v.police&&!v.ai&&['roam','chase'].includes(match.mode))addWanted(0,1);
@@ -1310,7 +1310,7 @@ function updatePlayer(dt){
   if(v.vis.seat&&v.vis.seat.stand)animChar(P.char,dt,{speed:0,armed:false});
   else if(!v.vis.hideRider)animChar(P.char,dt,{seated:v.type==='bike'?'bike':'car'});return;}
  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
- P.ads=rmb&&!P.emote;const sprint=(keys.ShiftLeft||keys.ShiftRight)&&!P.ads;
+ P.ads=rmb&&!P.emote;const sprint=(keys.ShiftLeft||keys.ShiftRight||keys.TSprint)&&!P.ads;
  if(P.emote&&(f||r||mouseDown))P.emote=null;if(P.emote)P.emoteT+=dt;
  const spd=P.swim?3.4:P.ads?3:sprint?8.5:5.3;const fx=Math.sin(camYaw),fz=Math.cos(camYaw);let dx=fx*f-fz*r,dz=fz*f+fx*r;const l=Math.hypot(dx,dz);if(l>0){dx/=l;dz/=l;}
  if(keys.Space&&P.onGround&&!(P.ads&&curW().scope)){P.vel.y=8;P.onGround=false;}
@@ -1704,7 +1704,7 @@ boot();
 if(IS_TOUCH){document.body.classList.add('touch');noLock=true;if(!SAVE.qset&&SAVE.quality==='high'){SAVE.quality='medium';applyQuality();}}
 const TS={stick:null,look:null};
 const kd=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code})),ku=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}));
-function setStick(x,y){keys.KeyW=y<-.3;keys.KeyS=y>.3;keys.KeyA=x<-.3;keys.KeyD=x>.3;if(!P.veh)keys.ShiftLeft=Math.hypot(x,y)>.96;}
+function setStick(x,y){keys.KeyW=y<-.3;keys.KeyS=y>.3;keys.KeyA=x<-.3;keys.KeyD=x>.3;keys.TSprint=!P.veh&&Math.hypot(x,y)>.96;}
 function touchLook(dx,dy){const s=.0062*SAVE.sens*(P.ads?.45:1);camYaw-=dx*s;camPitch=clamp(camPitch-dy*s*.8,-1.25,1.1);mouseIdle=0;}
 (function(){const tl=$('#touch'),base=$('#stickBase'),knob=$('#stickKnob');
  tl.addEventListener('pointerdown',e=>{if(state!=='game'||paused)return;e.preventDefault();const btn=e.target.closest('.tb');if(btn)return;
@@ -1712,7 +1712,7 @@ function touchLook(dx,dy){const s=.0062*SAVE.sens*(P.ads?.45:1);camYaw-=dx*s;cam
   else if(!TS.look)TS.look={id:e.pointerId,x:e.clientX,y:e.clientY};});
  tl.addEventListener('pointermove',e=>{if(TS.stick&&e.pointerId===TS.stick.id){let dx=e.clientX-TS.stick.x,dy=e.clientY-TS.stick.y;const l=Math.hypot(dx,dy),R=55;if(l>R){dx*=R/l;dy*=R/l;}knob.style.transform=`translate(${dx}px,${dy}px)`;setStick(dx/R,dy/R);}
   else if(TS.look&&e.pointerId===TS.look.id){touchLook(e.clientX-TS.look.x,e.clientY-TS.look.y);TS.look.x=e.clientX;TS.look.y=e.clientY;}});
- const end=e=>{if(TS.stick&&e.pointerId===TS.stick.id){TS.stick=null;base.style.display='none';setStick(0,0);if(!P.veh)keys.ShiftLeft=false;}if(TS.look&&e.pointerId===TS.look.id)TS.look=null;};
+ const end=e=>{if(TS.stick&&e.pointerId===TS.stick.id){TS.stick=null;base.style.display='none';setStick(0,0);keys.TSprint=false;}if(TS.look&&e.pointerId===TS.look.id)TS.look=null;};
  tl.addEventListener('pointerup',end);tl.addEventListener('pointercancel',end);
  const hold=(el,down,up)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();SND.resume();if(state!=='game'||paused)return;try{el.setPointerCapture(e.pointerId);}catch(_){}el.classList.add('on');down(e);});
   const u=e=>{el.classList.remove('on');up&&up(e);};el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u);};

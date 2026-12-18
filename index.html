@@ -1147,7 +1147,7 @@ function planePhys(v,dt,I){const on=v.driver==='player';
  const lift=clamp((v.speed-26)/22,0,1);const fx=Math.sin(v.heading)*Math.cos(v.pitch),fy=Math.sin(v.pitch),fz=Math.cos(v.heading)*Math.cos(v.pitch);
  v.pos.x+=fx*v.speed*dt;v.pos.z+=fz*v.speed*dt;v.pos.y+=(fy*v.speed-(1-lift)*14)*dt;
  const gg=Math.max(g,0);
- if(v.pos.y<=gg){const vy=fy*v.speed-(1-lift)*14;if((vy<-12||g<-1)&&v.speed>20||(g<-1&&v.speed>8)){crashVehicle(v);return;}v.pos.y=gg;if(v.pitch<0)v.pitch=0;}
+ if(v.pos.y<=gg){const vy=fy*v.speed-(1-lift)*14;if((!onG&&vy<-12&&v.speed>20)||(g<-1&&v.speed>8)){crashVehicle(v);return;}v.pos.y=gg;if(v.pitch<0)v.pitch=0;}
  for(const b of colsNear(v.pos.x,v.pos.z))if(v.pos.x>b.x0-3&&v.pos.x<b.x1+3&&v.pos.z>b.z0-3&&v.pos.z<b.z1+3&&v.pos.y<b.top){if(v.speed>15){crashVehicle(v);return;}pushOut(v.pos,v.radius,v.pos.y);v.speed=0;}
  if(v.pos.y>900)v.pos.y=900;}
 function crashVehicle(v){explode(v.pos);if(v.driver==='player'){const p=v.pos.clone();exitVehicle(true);P.pos.copy(p);P.pos.y=Math.max(groundH(p.x,p.z),0)+1;damagePlayer(35,null);}

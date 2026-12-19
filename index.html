@@ -189,7 +189,7 @@ body.touch #touch{display:block}
 #tTop{position:absolute;left:12px;top:186px;display:flex;gap:6px}#tTop .tb{position:static}
 #touch.veh #tFire,#touch.veh #tAim,#touch.veh #tReload,#touch.veh #tSwap{display:none}
 #touch:not(.air) #tDown{display:none}#tDown{right:24px;bottom:150px}
-.tpl{display:flex;flex-direction:column;gap:8px}.tpr{display:flex;align-items:center;gap:10px;background:#141b2c;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;flex-wrap:wrap}.tpr b{font-size:18px;min-width:150px}.tpr span{flex:1;opacity:.8;font-size:15px;min-width:180px}.tpr em{color:#3ddc84;font-style:normal;font-weight:800}#confirmModal{z-index:40}
+.tpl{display:flex;flex-direction:column;gap:8px}.tpr{display:flex;align-items:center;gap:10px;background:#141b2c;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;flex-wrap:wrap}.tpr b{font-size:18px;min-width:150px}.tpr span{flex:1;opacity:.8;font-size:15px;min-width:180px}.tpr em{color:#3ddc84;font-style:normal;font-weight:800}#confirmModal{z-index:40}#codeScreen{font:900 34px monospace;letter-spacing:8px;background:#05070c;border:2px solid #3ec7ff;border-radius:10px;padding:12px;margin:8px 0 12px;color:#3ec7ff}#codeScreen.ok{color:#3ddc84;border-color:#3ddc84;letter-spacing:2px;font-size:24px}#codeScreen.bad{color:#ff5050;border-color:#ff5050;letter-spacing:2px;font-size:24px}.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.keys .btn{font-size:24px;padding:14px 0}.pwbox{display:flex;gap:8px;max-width:420px}.pwbox input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,12,22,.9);color:#fff;font:inherit;font-size:16px}.pwok{margin-top:10px;background:#16301f;border:1px solid #3ddc84;border-radius:12px;padding:12px 14px;font-size:18px;max-width:420px;line-height:1.5}.pwok span{opacity:.75;font-size:14px}.pwbad{margin-top:10px;color:#ff6b6b;font-weight:800}
 #hotbar{position:absolute;right:24px;bottom:132px;display:flex;gap:6px}
 .hs{width:58px;height:50px;border-radius:9px;font-size:10px!important;overflow:hidden;background:rgba(10,14,24,.6);border:2px solid rgba(255,255,255,.18);position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:12px;font-weight:800;text-transform:uppercase}
 .hs i{position:absolute;left:5px;top:2px;font-style:normal;font-size:11px;opacity:.7}
@@ -278,7 +278,7 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
    <button id="mpBtn" class="btn" style="font-size:20px;padding:10px">Play with friends</button>
   </div>
  </section>
- <section id="tab-locker" class="tab hidden"><div class="panel-wrap pe"><h2>Locker</h2><h3>Outfits</h3><div class="grid" id="lockerSkins"></div><h3>Emotes · click to preview</h3><div class="grid" id="lockerEmotes"></div><h3>Pets · they follow you in the lobby</h3><div class="grid" id="lockerPets"></div></div></section>
+ <section id="tab-locker" class="tab hidden"><div class="panel-wrap pe"><h2>Locker</h2><h3>Outfits</h3><div class="grid" id="lockerSkins"></div><h3>Emotes · click to preview</h3><div class="grid" id="lockerEmotes"></div><h3>Pets · they follow you in the lobby</h3><div class="grid" id="lockerPets"></div><h3>Passwords</h3><div class="pwbox"><input id="pwIn" type="password" placeholder="Type the password" autocomplete="off"><button class="btn y" id="pwGo">Unlock</button></div><div id="pwOut"></div></div></section>
  <section id="tab-pass" class="tab hidden"><div class="panel-wrap pe"><h2>Season Pass</h2><div id="passBody"></div></div></section>
  <section id="tab-challenges" class="tab hidden"><div class="panel-wrap pe"><h2>Challenges</h2><div id="chalBody"></div></div></section>
  <section id="tab-stats" class="tab hidden"><div class="panel-wrap pe"><h2>Stats</h2><div id="statsBody"></div></div></section>
@@ -301,6 +301,7 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
  <div class="row"><button class="btn" id="modeCancel">Cancel</button><button class="btn y" id="modeOk">Confirm</button></div>
 </div></div>
 
+<div id="codeModal" class="modal hidden"><div class="mbox" style="width:min(340px,92vw);text-align:center"><h2 id="codeTitle">KEYPAD</h2><div id="codeScreen"></div><div class="keys"><button class="btn" data-ck="1">1</button><button class="btn" data-ck="2">2</button><button class="btn" data-ck="3">3</button><button class="btn" data-ck="4">4</button><button class="btn" data-ck="5">5</button><button class="btn" data-ck="6">6</button><button class="btn" data-ck="7">7</button><button class="btn" data-ck="8">8</button><button class="btn" data-ck="9">9</button><button class="btn" data-ck="C">C</button><button class="btn" data-ck="0">0</button><button class="btn" data-ck="OK">OK</button></div><div class="row"><button class="btn" id="codeClose">Cancel</button></div></div></div>
 <div id="telModal" class="modal hidden"><div class="mbox" style="width:min(720px,95vw)"><h2>Teleport Booth</h2><div id="telBody"></div><div class="row"><button class="btn" id="telCancel">Open door</button><button class="btn y" id="telGo">Teleport</button></div></div></div>
 <div id="telFlash" style="position:fixed;inset:0;background:radial-gradient(circle,#fff,#a855f7);opacity:0;pointer-events:none;z-index:30"></div>
 <div id="tpModal" class="modal hidden"><div class="mbox" style="width:min(760px,95vw)"><h2>Trading Post <small style="font-size:18px;opacity:.75">⚡ <span id="tpVolts"></span></small></h2><div class="opts" id="tpTabs"><button class="opt" data-tp="sell">Sell fish</button><button class="opt" data-tp="trade">Trade</button><button class="opt" data-tp="gear">Fishing gear</button><button class="opt" data-tp="yachts">Yachts</button><button class="opt" data-tp="homes">Mansions</button></div><div id="tpBody" style="margin-top:12px;max-height:52vh;overflow:auto"></div><div class="row"><button class="btn" id="tpClose">Close</button></div></div></div>
@@ -1292,7 +1293,7 @@ function shootRay(o,dir,maxT){let best=maxT,hb=null,head=false,hr=null;
  const tb=rayBoxes(o,dir,best),tt=rayTerrain(o,dir,Math.min(best,tb));let t=Math.min(best,tb,tt);
  if(o.y+dir.y*t<0&&dir.y<0){const tw=-o.y/dir.y;if(tw<t)t=tw;}
  let piece=null;if(typeof rayBuildPiece==='function'){const bp=rayBuildPiece(o,dir,t+.02);if(bp&&bp.t<=t+.02){piece=bp.p;t=bp.t;}}
- if(t<best){hb=null;hr=null;}return{t,hb,hr,head,piece,hit:o.clone().addScaledVector(dir,t)};}
+ if(t<best){hb=null;hr=null;}let bird=null;if(typeof birdRay==='function'){const bh=birdRay(o,dir,Math.min(t,best));if(bh){bird=bh.b;t=bh.t;hb=null;hr=null;piece=null;}}return{t,hb,hr,head,piece,bird,hit:o.clone().addScaledVector(dir,t)};}
 function tryFire(){const it=curItem();if(!it)return;const w=curW();if(P.reloading>0||P.fireCd>0||P.veh||P.sky||P.emote||P.dead||P.build)return;if(it.mag<=0){reload();return;}
  it.mag--;P.fireCd=w.cd;if(!w.auto)mouseDown=false;
  const base=new V3();camera.getWorldDirection(base);const mv=P.vel.x*P.vel.x+P.vel.z*P.vel.z>4;const sp=(P.ads?w.ads:w.spread)*(mv?1.6:1)*(P.onGround?1:2);
@@ -1304,6 +1305,7 @@ function tryFire(){const it=curItem();if(!it)return;const w=curW();if(P.reloadin
   for(let k=0;k<n;k++){const dir=base.clone();dir.x+=rnd(-sp,sp);dir.y+=rnd(-sp,sp);dir.z+=rnd(-sp,sp);dir.normalize();const o=camera.position.clone().addScaledVector(dir,camDistCur*.95);const r=shootRay(o,dir,rng);
    if(k<4)tracer(mz,r.hit);if(NET.inMatch&&k===0)netShot(mz,r.hit);
    if(r.hb||r.hr){const d=w.dmg*(r.head?1.75:1);if(r.hb)botDamage(r.hb,d,PE);else netPlayerDamage(r.hr,d);tot+=d;anyHead=anyHead||r.head;lastHit=r.hit;if(k<3)for(let q=0;q<5;q++)puff(r.hit.x,r.hit.y,r.hit.z,{life:.25,vx:rnd(-3,3),vy:rnd(-1,3),vz:rnd(-3,3),size:.18,color:0x8fe6ff,add:1});}
+   else if(r.bird)killBird(r.bird);
    else if(r.piece){damagePiece(r.piece,w.dmg*.8,true);if(k<3)puff(r.hit.x,r.hit.y,r.hit.z,{life:.5,vy:1,size:.35,grow:.6,color:0xc8a070,a:.8});}
    else if(r.t<rng&&k<4){for(let q=0;q<4;q++)puff(r.hit.x,r.hit.y,r.hit.z,{life:.5,vx:rnd(-1,1),vy:rnd(.5,2),vz:rnd(-1,1),size:.35,grow:.6,color:r.hit.y<.2?0xddeeff:0xbcb3a3,a:.8});}}
   if(tot>0)hitMarker(anyHead,Math.round(tot),lastHit);}
@@ -1565,7 +1567,7 @@ function updateCamera(dt){mouseIdle+=dt;let tx,ty,tz,dist,fov=62;const fx=Math.s
 
 /* ================= GAME LOOP ================= */
 function updateGame(dt){T+=dt;DT=dt;ENTS=[PE,...bots.filter(b=>b.alive),...netEnts()];
- updatePlayer(dt);updateVehicles(dt);for(const b of bots)updateBot(b,dt);if(frameN%120===0)bots=bots.filter(b=>!b.removed);updatePeds(dt);updateMode(dt);updatePickups(dt);updateRockets(dt);updateBuild(dt);if(world.MP.isles){updateGarages(dt);updateSecrets(dt);updateBooths(dt);}updateFX(dt);if(NET.inMatch)netUpdate(dt);updateCamera(dt);updateHUD(dt);}
+ updatePlayer(dt);updateVehicles(dt);for(const b of bots)updateBot(b,dt);if(frameN%120===0)bots=bots.filter(b=>!b.removed);updatePeds(dt);updateMode(dt);updatePickups(dt);updateRockets(dt);updateBirds(dt);updateBuild(dt);if(world.MP.isles){updateGarages(dt);updateSecrets(dt);updateBooths(dt);updateDream(dt);}updateFX(dt);if(NET.inMatch)netUpdate(dt);updateCamera(dt);updateHUD(dt);}
 
 /* ================= LOBBY ================= */
 const lobby={scene:new THREE.Scene(),char:null,mates:[],car:null,carIdx:0,rot:0,drag:false,emote:null,emoteT:0,tab:'play',camT:new V3(0,1.35,4.6),look:new V3(0,1.05,0)};
@@ -2451,7 +2453,7 @@ function buildIsles(R){const sc=world.scene,IM=isleMats();world.houses={};world.
   for(const x of[690,768,846])for(const dir of[-1,1])pierSteps('z',z+dir*2,dir,x,3.2);}
  for(const H of HOUSES){const L=world.houses[H.id];if(L&&L.pier){pierSteps('x',L.pier.x-2,-1,L.pier.z0+22,1.5);pierSteps('x',L.pier.x-2,-1,L.pier.z1-5,1.5);}}
  pierSteps('x',world.cayPier.x-2,-1,world.cayPier.z1-6,1.5);pierSteps('x',world.cayPier.x-2,-1,world.cayPier.z0+22,1.5);
- buildBooths();}
+ buildBooths();buildDream();}
 function pierSteps(ax,edge,dir,at,top){const IM=isleMats(),g=[];const n=Math.ceil((top+.5)/.45);for(let k=1;k<=n;k++){const t=top-.45*k,a=edge+dir*(k-1)*.55,b=edge+dir*k*.55,lo=Math.min(a,b),hi=Math.max(a,b);
   if(ax==='z'){g.push([new THREE.BoxGeometry(2.4,.2,.55),mat4(at,t-.1,(lo+hi)/2)]);addCollider(at-1.2,at+1.2,lo,hi,t,{bot:t-.6,ramp:1});}else{g.push([new THREE.BoxGeometry(.55,.2,2.4),mat4((lo+hi)/2,t-.1,at)]);addCollider(lo,hi,at-1.2,at+1.2,t,{bot:t-.6,ramp:1});}}
  g.push(ax==='z'?[new THREE.BoxGeometry(.12,top+3,.12),mat4(at-1.25,(top-3)/2+1,edge+dir*n*.55)]:[new THREE.BoxGeometry(.12,top+3,.12),mat4(edge+dir*n*.55,(top-3)/2+1,at-1.25)]);world.scene.add(mesh(mergeGeos(g),IM.plank,true,true));}
@@ -2579,7 +2581,7 @@ function updateGarages(dt){for(const g of world.garages||[]){const tgt=g.open?1:
 function garageToggle(g){g.open=!g.open;g.btn.material=glowMat(g.open?0xffb02e:0x3ddc84,1.4);if(g.open&&g.col){removeCollider(g.col);g.col=null;}SND.tone(g.open?260:200,.4,'sawtooth',.06,g.open?320:150);}
 /* ---------- fishing ---------- */
 function canFish(){if(!match||match.mode!=='career'||P.dead||P.sky)return false;if(P.veh)return !!(P.veh.spec.fishboat&&Math.abs(P.veh.speed)<1.5);
- if(P.swim)return false;const f=fishSpot();return f&&groundH(f.x,f.z)<-1.2&&P.pos.y>-.5;}
+ if(P.swim)return false;const f=fishSpot();return f&&groundH(f.x,f.z)<-1.2&&P.pos.y>-.5&&P.pos.y<8;}
 function fishSpot(){const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);if(P.veh){const v=P.veh,sx=Math.cos(v.heading),sz=-Math.sin(v.heading);return new V3(v.pos.x+sx*4,0,v.pos.z+sz*4);}return new V3(P.pos.x+fx*4,0,P.pos.z+fz*4);}
 function fishKey(){const F=match.fishing;if(F){if(F.st==='bite')catchFish();else{endFish();toast('Reeled in — nothing yet',1200);}return;}
  if(!canFish()){toast('Stand at the water edge (pier or beach) or stop a fishing boat to fish',2200);return;}
@@ -2647,7 +2649,7 @@ function updateCareer(dt){const m=match,J=m.job;updateFishing(dt);m.wps=[];
 function careerVehInfo(){const v=P.veh;if(!v||!match||match.mode!=='career')return null;
  if(v.spec.jetski&&v.ski){const y=v.parentY,p=yLocal(y,0,.9,-y.vis.yacht.L/2-2);if(y.ycols&&d2(v.pos,p)<14)return{key:'E',text:'Dock jet ski on '+y.Y.name,act:()=>{const s=v.ski;exitVehicle(true);removeVehicle(v);s.out=null;s.root.visible=true;const q=yLocal(y,0,1,-y.vis.yacht.L/2-2.8);P.pos.copy(q);P.vel.set(0,0,0);}};}
  if(v.spec.fishboat&&canFish())return null;return null;}
-function careerInfo(){const m=match;if(!world.MP.isles)return null;const bi=boothInfo();if(bi)return bi;const si=secretInfo();if(si)return si;
+function careerInfo(){const m=match;if(!world.MP.isles)return null;const di=dreamInfo();if(di)return di;const bi=boothInfo();if(bi)return bi;const si=secretInfo();if(si)return si;
  for(const g of world.garages||[]){if(Math.abs(P.pos.x-g.x)<g.hw+1.5&&P.pos.z>g.z-5&&P.pos.z<g.z+8&&Math.abs(P.pos.y-g.y0)<2)return{key:'E',text:g.open?'Close garage':'Open garage',act:()=>garageToggle(g)};}
  if(m.mode!=='career')return null;
  const S=MARINA.shop.door;if(d2(P.pos,S)<4.5&&Math.abs(P.pos.y-3.2)<2)return{key:'E',text:'Open the Trading Post',act:()=>openTP('sell')};
@@ -2776,7 +2778,7 @@ function estateExtras(){for(const v of match.estateV||[])if(v!==P.veh)removeVehi
  const h=spawnVehicle('heli',L.pad.x,L.pad.z,Math.PI,{temp:1,y:L.padY+.1,color:0xf4f4f4});h.lockH='estate';match.estateV.push(h);}
 /* ---------- teleport booths ---------- */
 let boothMats=null;
-function buildBooth(x,z,name,face=0){const sc=world.scene,y=Math.max(groundH(x,z),0);if(!boothMats)boothMats={frame:stdMat(0x1a2a44,.4,.6),glass:new THREE.MeshPhysicalMaterial({color:0x7ad8ff,roughness:.05,transparent:true,opacity:.3,depthWrite:false}),ring:glowMat(0x3ec7ff,2.2),sign:glowMat(0xa855f7,2)};
+function buildBooth(x,z,name,face=0,yo){const sc=world.scene,y=yo??Math.max(groundH(x,z),0);if(!boothMats)boothMats={frame:stdMat(0x1a2a44,.4,.6),glass:new THREE.MeshPhysicalMaterial({color:0x7ad8ff,roughness:.05,transparent:true,opacity:.3,depthWrite:false}),ring:glowMat(0x3ec7ff,2.2),sign:glowMat(0xa855f7,2)};
  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=face;sc.add(g);const M2=boothMats;
  const add=(geo,m,px,py,pz)=>{const o=mesh(geo,m,true);o.position.set(px,py,pz);g.add(o);return o;};
  add(box(2.2,.2,2.2),M2.frame,0,.1,0);add(box(2.4,.3,2.4),M2.frame,0,3,0);for(const [sx,sz] of[[-1,-1],[1,-1],[-1,1],[1,1]])add(box(.15,2.9,.15),M2.frame,sx*1.05,1.5,sz*1.05);
@@ -2799,14 +2801,110 @@ let telFrom=null,telPick=null;
 function telDests(){const L=[];const seen=new Set();for(const b of world.booths){const nm=b.name.startsWith('City ·')?null:b.name;if(!nm||seen.has(nm))continue;seen.add(nm);L.push(b);}return L;}
 function openTel(b){telFrom=b;telPick=null;b.door.visible=true;SND.tone(300,.25,'sine',.1,600);paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();
  $('#telModal').classList.remove('hidden');renderTel();}
-function renderTel(){$('#telBody').innerHTML=`<p class="mpnote">Pick a place, then press TELEPORT. It's free!</p><div class="opts">${telDests().map((b,i)=>`<button class="opt${telPick===b?' on':''}" data-tel="${i}" ${b===telFrom?'disabled style="opacity:.4"':''}>${b.name}${ownsH((HOUSES.find(h=>h.name===b.name)||{}).id)?' 🏠':''}</button>`).join('')}</div>`;$('#telGo').disabled=!telPick;$('#telGo').style.opacity=telPick?1:.45;}
+function renderTel(){$('#telBody').innerHTML=`<p class="mpnote">Pick a place, then press TELEPORT. It's free!</p><div class="opts">${telDests().map((b,i)=>`<button class="opt${telPick===b?' on':''}" data-tel="${i}" ${b===telFrom?'disabled style="opacity:.4"':''}>${b.secret?'❓ Secret Room':b.name}${ownsH((HOUSES.find(h=>h.name===b.name)||{}).id)?' 🏠':''}</button>`).join('')}</div>`;$('#telGo').disabled=!telPick;$('#telGo').style.opacity=telPick?1:.45;}
 function closeTel(go){$('#telModal').classList.add('hidden');paused=false;if(telFrom)telFrom.door.visible=false;
  if(go&&telPick){const b=telPick;P.pos.set(b.out.x,b.y+.3,b.out.z);P.vel.set(0,0,0);P.swim=false;P.yaw=camYaw=Math.atan2(b.x-b.out.x,b.z-b.out.z)+Math.PI;
-  fxFlash&&fxFlash();bigMsg('TELEPORTED',b.name,1.6);SND.tone(1200,.35,'sine',.12,300);}
+  fxFlash&&fxFlash();if(b.secret)bigMsg('WHERE AM I?','A strange, dreamy room… find the doors',2.6);else bigMsg('TELEPORTED',b.name,1.6);SND.tone(1200,.35,'sine',.12,300);}
  telFrom=null;telPick=null;if(state==='game'&&!IS_TOUCH)lockPointer();}
 function fxFlash(){const f=$('#telFlash');if(!f)return;f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='opacity .9s';f.style.opacity=0;});}
 (function(){const m=$('#telModal');if(!m)return;m.addEventListener('click',e=>{const b=e.target.closest('[data-tel]');if(b){telPick=telDests()[+b.dataset.tel];renderTel();SND.ui();}});$('#telGo').onclick=()=>closeTel(true);$('#telCancel').onclick=()=>closeTel(false);})();
 function updateBooths(dt){for(const b of world.booths||[])b.ring.rotation.z+=dt*1.5;}
+/* ================= DREAM REALM: hidden secret rooms with code vaults ================= */
+const DREAM={x:-1300,y:260,z:-1300},VAULT_CODES=['4729','8316'],LOCKER_PW='wrestlerandrewking32',VAULT_RESET=40*60*1000;
+const VAULT_ORBS=[[1,-7,16,3000],[1,0,15,2500],[1,7,16,2500],[1,-7,24,2000],[1,0,25,3000],[1,7,24,2500],[1,-3.5,20,2000],[1,3.5,20,2500],
+ [2,-6,31,3000],[2,-2,31,3000],[2,2,31,3000],[2,6,31,3000],[2,-6,35,3000],[2,-2,35,3000],[2,2,35,3000],[2,6,35,3000],[2,-3,38.5,3000],[2,3,38.5,3000]];
+function vaultState(){const v=SAVE.vault||(SAVE.vault={t:0,got:[]});if(v.t&&Date.now()-v.t>=VAULT_RESET){v.t=0;v.got=[];persist();}return v;}
+function buildDream(){const O=DREAM,sc=world.scene,K=makeKit(),IM=isleMats();world.dream={doors:[],orbs:[],pads:[],btns:[]};const D=world.dream,y=O.y;
+ const mats={...IM,dwall:new THREE.MeshStandardMaterial({color:0x1a1030,emissive:0x2a1250,emissiveIntensity:.6,roughness:.6}),dfloor:new THREE.MeshStandardMaterial({color:0x0c0818,emissive:0x140a30,emissiveIntensity:.8,roughness:.3,metalness:.4}),
+  gwall:new THREE.MeshStandardMaterial({color:0x6a5418,emissive:0x3a2a08,emissiveIntensity:.7,roughness:.35,metalness:.8}),glowP:glowMat(0xa855f7,2.4),glowC:glowMat(0x3ec7ff,2.2),gold:IM.gold,vdoor:new THREE.MeshStandardMaterial({color:0x8a8f98,metalness:.95,roughness:.25})};
+ const col=(a0,a1,b0,b1,bot,top)=>addCollider(a0,a1,b0,b1,top,{bot});
+ const blk=(m,a0,a1,yb,yt,b0,b1,c=1)=>{K.add(m,a1-a0,yt-yb,b1-b0,(a0+a1)/2,(yb+yt)/2,(b0+b1)/2);if(c)col(a0,a1,b0,b1,yb,yt);};
+ const room=(x0,x1,z0,z1,h,wm,fm,gaps)=>{blk(fm,x0,x1,y-.5,y,z0,z1);blk(wm,x0,x1,y+h,y+h+.4,z0,z1);
+  const wall=(ax,a0,a1,f,gs)=>{let cur=a0;for(const [g0,g1] of[...(gs||[]),[a1,a1]]){if(g0>cur){if(ax==='x')blk(wm,cur,g0,y,y+h,f-.25,f+.25);else blk(wm,f-.25,f+.25,y,y+h,cur,g0);}cur=g1;}};
+  wall('x',x0,x1,z0,gaps.s);wall('x',x0,x1,z1,gaps.n);wall('z',z0,z1,x0,gaps.w);wall('z',z0,z1,x1,gaps.e);};
+ const X=O.x,Z=O.z;
+ room(X-12,X+12,Z-12,Z+12,8,'dwall','dfloor',{n:[[X-2.5,X+2.5]],w:[[Z-2,Z+2]]});
+ room(X-20,X-12,Z-4,Z+4,5,'dwall','dfloor',{e:[[Z-2,Z+2]]});
+ room(X-10,X+10,Z+12,Z+28,6,'gwall','dfloor',{s:[[X-2.5,X+2.5]],n:[[X-2,X+2]]});
+ room(X-8,X+8,Z+28,Z+40,6,'gwall','dfloor',{s:[[X-2,X+2]]});
+ blk('dwall',X-2.5,X+2.5,y+4.4,y+8,Z+11.75,Z+12.25);blk('dwall',X-12.25,X-11.75,y+4.4,y+8,Z-2,Z+2);blk('gwall',X-2,X+2,y+4.4,y+6,Z+27.75,Z+28.25);
+ /* dreamy decor */
+ for(const [px,pz] of[[-8,-8],[8,-8],[-8,8],[8,8]]){K.add('glowP',.5,8,.5,X+px,y+4,Z+pz,0,new THREE.CylinderGeometry(.25,.25,8,12));}
+ for(let r=3;r<=9;r+=3)K.add('glowC',1,1,1,X,y+.03,Z,0,new THREE.TorusGeometry(r,.06,6,48).rotateX(Math.PI/2));
+ const pg=new THREE.BufferGeometry(),pp=[];for(let i=0;i<260;i++)pp.push(X+rnd(-11,11),y+rnd(.5,7.5),Z+rnd(-11,11));pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));
+ const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xd8b8ff,size:.18,transparent:true,opacity:.85}));sc.add(pts);D.pts=pts;
+ const s1=signMesh('WHERE AM I?',8,1.4,'#12081f','#d8b8ff',.4);s1.position.set(X,y+5.6,Z-11.7);sc.add(s1);
+ const s2=signMesh('VAULT  ·  REFILLS EVERY 40 MIN',9,1,'#12081f','#ffd23f',.4);s2.position.set(X,y+6.2,Z+11.7);s2.rotation.y=Math.PI;sc.add(s2);
+ /* gold decor in vaults */
+ for(let i=0;i<6;i++)for(let j=0;j<3;j++)for(let k=0;k<3-j;k++){K.add('gold',.5,.25,1,X-9+k*.55+(i%2)*.1,y+.13+j*.25,Z+13+i*2.4);K.add('gold',.5,.25,1,X+9-k*.55,y+.13+j*.25,Z+13+i*2.4);}
+ for(let i=0;i<5;i++)K.add('gold',1.2,1.2,1.2,X-6+i*3,y+.6,Z+39.2,0,new THREE.CylinderGeometry(.6,.6,1.2,16));
+ const s3=signMesh('INNER VAULT',5,1,'#2a1a04','#ffd23f',.4);s3.position.set(X,y+4.6,Z+27.7);s3.rotation.y=Math.PI;sc.add(s3);
+ K.done(sc,mats);
+ /* doors */
+ const door=(name,cx,z,w,code,kind)=>{const pn=new THREE.Group();const p=mesh(new THREE.BoxGeometry(w,4.4,.5),kind==='plain'?mats.dwall:mats.vdoor,true,true);pn.add(p);
+  if(kind!=='plain'){const wh=mesh(new THREE.TorusGeometry(.9,.12,8,24),IM.gold,false);wh.position.z=-.3;pn.add(wh);const wh2=wh.clone();wh2.position.z=.3;pn.add(wh2);}
+  pn.position.set(cx,y+2.2,z);sc.add(pn);const d={name,x:cx,z,w,code,kind,panel:pn,open:false,a:0,t:0,from:0,col:col(cx-w/2,cx+w/2,z-.3,z+.3,y,y+4.4)};D.doors.push(d);return d;};
+ const dw=door('Booth door',X-12,Z,4,null,'plain');dw.axisZ=1;dw.panel.rotation.y=Math.PI/2;removeCollider(dw.col);dw.col=col(X-12.3,X-11.7,Z-2,Z+2,y,y+4.4);
+ const v1=door('Vault',X,Z+12,5,VAULT_CODES[0],'vault'),v2=door('Inner Vault',X,Z+28,4,VAULT_CODES[1],'vault');
+ const pad=(d,px,pz,inside)=>{const g=new THREE.Group();const b=mesh(box(.6,.9,.12),stdMat(0x1a1c22,.4,.5),false);g.add(b);for(let i=0;i<9;i++){const k=mesh(box(.12,.12,.03),glowMat(inside?0x3ddc84:0x3ec7ff,1.6),false);k.position.set(-.16+(i%3)*.16,.18-Math.floor(i/3)*.16,inside?-.07:.07);g.add(k);}
+  g.position.set(px,y+1.5,pz);sc.add(g);(inside?D.btns:D.pads).push({d,x:px,z:pz});};
+ pad(v1,X+3.6,Z+11.6,0);pad(v1,X+3.6,Z+12.45,1);pad(v2,X+3.2,Z+27.6,0);pad(v2,X+3.2,Z+28.45,1);
+ /* orbs */
+ const og=new THREE.OctahedronGeometry(.45,0);for(const [vi,lx,lz,val] of VAULT_ORBS){const m=mesh(og,glowMat(vi===2?0xff9a3c:0xffd23f,2.6),false);m.position.set(X+lx,y+1.2,Z+lz);sc.add(m);
+  const id=`${vi}:${lx}:${lz}`;const lb=signMesh('⚡'+val.toLocaleString(),1.6,.45,'#00000000','#ffffff',.3);lb.position.set(0,.8,0);m.add(lb);D.orbs.push({id,m,val,vault:vi});}
+ buildBooth(X-16,Z,'Secret Room',-Math.PI/2,y);const sb=world.booths[world.booths.length-1];sb.out={x:X,z:Z-3};sb.secret=1;}
+function updateDream(dt){const D=world.dream;if(!D)return;const near=Math.abs(P.pos.x-DREAM.x)<60&&Math.abs(P.pos.z-DREAM.z-14)<60&&P.pos.y>DREAM.y-20;
+ D.pts.rotation.y+=dt*.05;
+ for(const d of D.doors){const t=d.open?1:0;if(Math.abs(d.a-t)>.001){d.a+=Math.sign(t-d.a)*Math.min(Math.abs(t-d.a),dt*1.4);if(d.axisZ)d.panel.position.z=DREAM.z+d.a*(d.w-.2);else d.panel.position.x=d.x+d.a*(d.w-.2);}
+  if(d.open){d.t+=dt;const side=d.axisZ?Math.sign(P.pos.x-d.x):Math.sign(P.pos.z-d.z);const past=d.axisZ?Math.abs(P.pos.x-d.x)>2:Math.abs(P.pos.z-d.z)>2;
+   if(d.code&&((d.from!==0&&side!==d.from&&past)||d.t>10)){closeDoor(d);if(near&&side>0)toast(d.name+' sealed behind you — only the code opens it',2200);}}
+  if(!d.open&&d.a<.02&&!d.col){d.col=d.axisZ?addCollider(d.x-.3,d.x+.3,DREAM.z-2,DREAM.z+2,DREAM.y+4.4,{bot:DREAM.y}):addCollider(d.x-d.w/2,d.x+d.w/2,d.z-.3,d.z+.3,DREAM.y+4.4,{bot:DREAM.y});}}
+ if(!near)return;const vs=vaultState();
+ for(const o of D.orbs){const got=vs.got.includes(o.id);o.m.visible=!got;if(got)continue;o.m.rotation.y+=dt*2;o.m.position.y=DREAM.y+1.2+Math.sin(T*2+o.m.position.x)*.15;
+  if(Math.hypot(P.pos.x-o.m.position.x,P.pos.z-o.m.position.z)<1.6&&Math.abs(P.pos.y+1-o.m.position.y)<2){if(!vs.got.length)vs.t=Date.now();vs.got.push(o.id);earn(o.val);persist();SND.buy();toast(`+⚡${o.val.toLocaleString()}`,1100);
+   const left=D.orbs.filter(q=>q.vault===o.vault&&!vs.got.includes(q.id)).length;if(!left)bigMsg(o.vault===1?'VAULT EMPTIED':'INNER VAULT EMPTIED',`Refills in ${fmtLeft()}`,2.2);}}}
+function fmtLeft(){const v=vaultState();if(!v.t)return'40:00';const s=Math.max(0,Math.ceil((VAULT_RESET-(Date.now()-v.t))/1000));return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+function closeDoor(d){d.open=false;d.t=0;SND.tone(120,.5,'sawtooth',.08,70);}
+function openDoor(d,from){d.open=true;d.t=0;d.from=from;if(d.col){removeCollider(d.col);d.col=null;}SND.tone(180,.7,'sawtooth',.08,320);}
+function dreamInfo(){const D=world.dream;if(!D||P.veh||Math.abs(P.pos.x-DREAM.x)>60||Math.abs(P.pos.z-DREAM.z-14)>60)return null;
+ const dw=D.doors[0];if(Math.abs(P.pos.x-dw.x)<2.6&&Math.abs(P.pos.z-DREAM.z)<2.6)return{key:'E',text:dw.open?'Close door':'Open door',act:()=>dw.open?closeDoor(dw):openDoor(dw,0)};
+ for(const p of D.pads)if(P.pos.z<p.d.z&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<2.2)return{key:'E',text:p.d.open?p.d.name+' is open':`Type the code for the ${p.d.name}`,act:()=>{if(!p.d.open)openCode(p.d);}};
+ for(const b of D.btns)if(P.pos.z>b.d.z&&Math.hypot(P.pos.x-b.x,P.pos.z-b.z)<2.2)return{key:'E',text:b.d.open?'Door is open':'Open the door',act:()=>{if(!b.d.open)openDoor(b.d,1);}};
+ const vs=vaultState();if(P.pos.z>DREAM.z+12.5&&vs.got.length>=VAULT_ORBS.length)return{text:`Vaults are empty — they refill in ${fmtLeft()}`};return null;}
+/* ---------- keypad ---------- */
+let codeDoor=null,codeBuf='';
+function openCode(d){codeDoor=d;codeBuf='';paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();$('#codeModal').classList.remove('hidden');$('#codeTitle').textContent=d.name.toUpperCase()+' KEYPAD';renderCode();}
+function renderCode(msg,cls){const s=$('#codeScreen');s.textContent=msg||('•'.repeat(codeBuf.length)+'_'.repeat(Math.max(0,4-codeBuf.length)));s.className=cls||'';}
+function codeKey(k){if(!codeDoor)return;if(k==='C'){codeBuf='';renderCode();return;}if(k==='OK'){if(codeBuf===codeDoor.code){renderCode('ACCESS GRANTED','ok');SND.buy();const d=codeDoor;setTimeout(()=>{closeCode();openDoor(d,-1);},650);}else{renderCode('ACCESS DENIED','bad');SND.tone(140,.3,'square',.15);codeBuf='';setTimeout(()=>renderCode(),900);}return;}
+ if(codeBuf.length<6){codeBuf+=k;SND.tone(700+(+k)*40,.06,'square',.08);renderCode();}}
+function closeCode(){$('#codeModal').classList.add('hidden');codeDoor=null;paused=false;if(state==='game'&&!IS_TOUCH)lockPointer();}
+(function(){const m=$('#codeModal');if(!m)return;m.addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(b)codeKey(b.dataset.ck);if(e.target.id==='codeClose')closeCode();});
+ addEventListener('keydown',e=>{if(!codeDoor)return;if(/^Digit\d$|^Numpad\d$/.test(e.code))codeKey(e.code.slice(-1));else if(e.code==='Enter'||e.code==='NumpadEnter')codeKey('OK');else if(e.code==='Backspace'){codeBuf=codeBuf.slice(0,-1);renderCode();}else if(e.code==='Escape')closeCode();e.stopPropagation();},true);
+ const go=()=>{const v=($('#pwIn').value||'').trim().toLowerCase();if(v===LOCKER_PW){$('#pwOut').innerHTML=`<div class="pwok">🔓 <b>Secret Room codes</b><br>Vault: <b>${VAULT_CODES[0]}</b><br>Inner Vault: <b>${VAULT_CODES[1]}</b><br><span>Get to the Secret Room from any teleport booth on Paradise Isles. Vaults refill every 40 minutes.</span></div>`;SND.buy();}else{$('#pwOut').innerHTML='<div class="pwbad">Wrong password</div>';SND.tone(160,.25,'square',.12);}};
+ const b=$('#pwGo');if(b){b.onclick=go;$('#pwIn').addEventListener('keydown',e=>{if(e.key==='Enter')go();e.stopPropagation();});}})();
+/* ================= BIRDS: flocks in every map that you can shoot down ================= */
+let BIRDG=null;
+function birdGeo(){if(BIRDG)return BIRDG;const body=new THREE.SphereGeometry(.32,8,6);body.scale(1,.8,2);const head=new THREE.SphereGeometry(.2,8,6);head.translate(0,.12,.62);
+ const beak=new THREE.ConeGeometry(.07,.25,5);beak.rotateX(Math.PI/2);beak.translate(0,.1,.88);const tail=new THREE.BoxGeometry(.3,.05,.4);tail.translate(0,0,-.75);
+ const wing=new THREE.BoxGeometry(1.3,.05,.5);wing.translate(.65,0,0);BIRDG={body:mergeGeos([[body,null],[head,null],[tail,null]]),beak,wing};return BIRDG;}
+function makeBird(dark){const G=birdGeo(),g=new THREE.Group();const bm=stdMat(dark?0x3a3028:0xf2f2f2,.8),wm=stdMat(dark?0x2a2018:0x9aa2aa,.8);
+ g.add(mesh(G.body,bm,true));g.add(mesh(G.beak,stdMat(0xf2a020,.6),false));const l=mesh(G.wing,wm,true),r=mesh(G.wing,wm,true);r.rotation.y=Math.PI;g.add(l,r);g.userData={l,r};return g;}
+function setupBirds(){const m=match;m.birds=[];m.flocks=[];const dark=!!(world.MP.forest||world.MP.desert);
+ for(let f=0;f<5;f++){const F={c:new V3(),r:rnd(18,40),w:rnd(.25,.45)*(Math.random()<.5?-1:1),h:rnd(30,65),a:rnd(0,TAU)};placeFlock(F,true);m.flocks.push(F);
+  for(let i=0;i<5;i++){const g=makeBird(dark);g.scale.setScalar(dark?1:1.15);world.scene.add(g);m.objs.push(g);m.birds.push({g,F,ph:i/5*TAU+rnd(-.3,.3),dy:rnd(-3,3),dr:rnd(-4,4),flap:rnd(0,TAU),alive:true,vel:new V3(),respawn:0});}}}
+function placeFlock(F,first){const a=rnd(0,TAU),d=first?rnd(40,220):rnd(160,260);const p=P.veh?P.veh.pos:P.pos;F.c.set(p.x+Math.cos(a)*d,0,p.z+Math.sin(a)*d);F.base=Math.max(groundH(F.c.x,F.c.z),0);}
+function updateBirds(dt){const m=match;if(!m||!world)return;if(!m.birds)setupBirds();const p=P.veh?P.veh.pos:P.pos;
+ for(const F of m.flocks){F.a+=F.w*dt;if(Math.hypot(F.c.x-p.x,F.c.z-p.z)>420)placeFlock(F,false);F.base=lerp(F.base,Math.max(groundH(F.c.x,F.c.z),0),dt*.2);}
+ for(const b of m.birds){const g=b.g;
+  if(b.alive){const F=b.F,a=F.a+b.ph,r=F.r+b.dr;const x=F.c.x+Math.cos(a)*r,z=F.c.z+Math.sin(a)*r,y=F.base+F.h+b.dy+Math.sin(T*.7+b.ph)*1.5;
+   g.position.set(x,y,z);g.rotation.set(0,Math.atan2(-Math.sin(a)*F.w,Math.cos(a)*F.w),-Math.sign(F.w)*.25);b.flap+=dt*(7+Math.sin(T+b.ph)*2);const fa=Math.sin(b.flap)*.6;g.userData.l.rotation.z=fa;g.userData.r.rotation.z=-fa;g.visible=true;}
+  else if(b.respawn>0){b.respawn-=dt;if(b.respawn<=0){b.alive=true;}continue;}
+  else{b.vel.y-=18*dt;g.position.addScaledVector(b.vel,dt);g.rotation.x+=dt*6;g.rotation.z+=dt*4;const gy=Math.max(groundH(g.position.x,g.position.z),roofAt(g.position.x,g.position.z,g.position.y),0);
+   if(g.position.y<=gy+.2){g.position.y=gy+.2;for(let q=0;q<6;q++)puff(g.position.x,g.position.y+.3,g.position.z,{life:.8,vx:rnd(-1,1),vy:rnd(.5,2),vz:rnd(-1,1),size:.15,color:0xffffff,a:.9});g.visible=false;b.respawn=rnd(18,30);}}}}
+function birdRay(o,dir,maxT){const m=match;if(!m||!m.birds)return null;let best=null,bt=maxT;for(const b of m.birds){if(!b.alive)continue;const c=tmpV.copy(b.g.position).sub(o);const tc=c.dot(dir);if(tc<0||tc>bt)continue;if(c.lengthSq()-tc*tc<1.44){bt=tc;best=b;}}return best?{b:best,t:bt}:null;}
+function killBird(b){if(!b.alive)return;b.alive=false;b.respawn=0;b.vel.set(rnd(-2,2),2,rnd(-2,2));const p=b.g.position;
+ for(let q=0;q<14;q++)puff(p.x,p.y,p.z,{life:1.2,vx:rnd(-3,3),vy:rnd(-1,2),vz:rnd(-3,3),size:.2,color:b.g.children[0].material.color.getHex()===0xf2f2f2?0xffffff:0x5a4a3a,a:.95});
+ SND.tone(900,.08,'square',.08,1400);feed('Bird down!');SAVE.stats.birds=(SAVE.stats.birds||0)+1;}
 
 
 }

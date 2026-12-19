@@ -895,7 +895,7 @@ function buildWorld(mapId){
  wn.wrapS=wn.wrapT=THREE.RepeatWrapping;wn.repeat.set(160,160);
  const water=mesh(new THREE.PlaneGeometry(12000,12000).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:MP.water,roughness:.06,metalness:.25,normalMap:wn,normalScale:new THREE.Vector2(.45,.45),transparent:true,opacity:.9,envMapIntensity:1.2}),false,true);
  scene.add(water);world.water=water;
- if(MP.forest)buildRuins();else{buildCity(R,MP);buildDocks(R);buildHideout();buildAirport();if(MP.isles)buildIsles(R);}buildOutpost();buildNature(R,MP);buildClouds(R,MP);
+ world.booths=[];if(MP.forest)buildRuins();else{buildCity(R,MP);buildDocks(R);buildHideout();buildAirport();if(MP.isles)buildIsles(R);buildGangBooths(MP);}buildOutpost();buildNature(R,MP);buildClouds(R,MP);
  // night lighting helper
  world.headlight=new THREE.SpotLight(0xfff0d8,MP.night?60:0,90,.45,.5,1.4);scene.add(world.headlight);scene.add(world.headlight.target);
  world.muzzleLight=new THREE.PointLight(0xffc070,0,8,2);scene.add(world.muzzleLight);
@@ -1575,7 +1575,7 @@ function updateCamera(dt){mouseIdle+=dt;let tx,ty,tz,dist,fov=62;const fx=Math.s
 
 /* ================= GAME LOOP ================= */
 function updateGame(dt){T+=dt;DT=dt;ENTS=[PE,...bots.filter(b=>b.alive),...netEnts()];
- updatePlayer(dt);updateVehicles(dt);for(const b of bots)updateBot(b,dt);if(frameN%120===0)bots=bots.filter(b=>!b.removed);updatePeds(dt);updateMode(dt);updatePickups(dt);updateRockets(dt);updateBirds(dt);updateBuild(dt);if(world.MP.isles){updateGarages(dt);updateSecrets(dt);updateBooths(dt);updateDream(dt);updateMoonEnv();}updateFX(dt);if(NET.inMatch)netUpdate(dt);updateCamera(dt);updateHUD(dt);}
+ updatePlayer(dt);updateVehicles(dt);for(const b of bots)updateBot(b,dt);if(frameN%120===0)bots=bots.filter(b=>!b.removed);updatePeds(dt);updateMode(dt);updatePickups(dt);updateRockets(dt);updateBirds(dt);updateBuild(dt);if(world.MP.isles){updateGarages(dt);updateSecrets(dt);updateDream(dt);updateMoonEnv();}updateBooths(dt);updateFX(dt);if(NET.inMatch)netUpdate(dt);updateCamera(dt);updateHUD(dt);}
 
 /* ================= LOBBY ================= */
 const lobby={scene:new THREE.Scene(),char:null,mates:[],car:null,carIdx:0,rot:0,drag:false,emote:null,emoteT:0,tab:'play',camT:new V3(0,1.35,4.6),look:new V3(0,1.05,0)};
@@ -2816,29 +2816,30 @@ function buildBooth(x,z,name,face=0,yo){const sc=world.scene,y=yo??Math.max(grou
  const W=(lx0,lx1,lz0,lz1)=>{const a=new V3(lx0,0,lz0).applyAxisAngle(new V3(0,1,0),face),b=new V3(lx1,0,lz1).applyAxisAngle(new V3(0,1,0),face);addCollider(x+Math.min(a.x,b.x),x+Math.max(a.x,b.x),z+Math.min(a.z,b.z),z+Math.max(a.z,b.z),y+2.9,{bot:y+.2});};
  W(-1.1,1.1,1,1.1);W(-1.1,-1,-1.1,1.1);W(1,1.1,-1.1,1.1);addCollider(x-1.2,x+1.2,z-1.2,z+1.2,y+3.15,{bot:y+2.85});
  const out=new V3(0,0,-2.6).applyAxisAngle(new V3(0,1,0),face);
- (world.booths||(world.booths=[])).push({x,z,y,name,door,ring:ring2,out:{x:x+out.x,z:z+out.z}});}
-function buildBooths(){world.booths=[];const E=ESTATE,ML=MARINA.shop;
+ const bo={x,z,y,name,door,ring:ring2,g,out:{x:x+out.x,z:z+out.z}};(world.booths||(world.booths=[])).push(bo);return bo;}
+function buildBooths(){world.booths=world.booths||[];const E=ESTATE,ML=MARINA.shop;
  buildBooth(ML.x-16,ML.z-11,'Trading Post');buildBooth(-40,26,'City Plaza');buildBooth(-200,-640,'Airport');
  const C=ISLES[4];buildBooth(C.x+8,C.z-14,"Fisher's Cay");
  for(const H of HOUSES){const L=world.houses[H.id];if(!L)continue;if(H.estate)buildBooth(E.x-16,L.z0-24,H.name);else buildBooth(L.sign.x-6,L.sign.z,H.name);}
  let n=0;for(const b of world.openBuildings||[]){if(Math.abs(b.x)>300||Math.abs(b.z)>300)continue;n++;buildBooth(b.x+6,b.z-2.5,'City · '+(b.name||'Building')+' '+n);}}
 function boothInfo(){if(!world.booths||P.veh||P.dead)return null;for(const v of world.yachtV||[]){const yb=v.vis.booth;if(!yb||!v.ycols)continue;const c=yLocal(v,yb.x,v.vis.D,yb.z);if(Math.abs(P.pos.y-v.vis.D)>1.6)continue;const d=Math.hypot(P.pos.x-c.x,P.pos.z-c.z);
   if(d<.95)return{key:'E',text:'Shut the door · choose where to teleport',act:()=>openTel({name:'⛵ '+v.Y.name,door:yb.door,x:c.x,z:c.z,y:v.vis.D,yachtV:v})};if(d<3)return{text:'Step inside your yacht\'s teleport booth'};}
- for(const b of world.booths){const d=Math.hypot(P.pos.x-b.x,P.pos.z-b.z);if(Math.abs(P.pos.y-b.y)>2)continue;
+ for(const b of world.booths){if(!boothOn(b))continue;const d=Math.hypot(P.pos.x-b.x,P.pos.z-b.z);if(Math.abs(P.pos.y-b.y)>2)continue;
   if(d<.95)return{key:'E',text:'Shut the door · choose where to teleport',act:()=>openTel(b)};if(d<3.2)return{text:'Step inside the teleport booth'};}return null;}
 let telFrom=null,telPick=null;
-function telDests(){const L=[];const seen=new Set();for(const b of world.booths){const nm=b.name.startsWith('City ·')?null:b.name;if(!nm||seen.has(nm))continue;seen.add(nm);L.push(b);}return L;}
+function boothOn(b){return !b.gangOnly||(match&&match.mode==='gang');}
+function telDests(){const L=[];const seen=new Set();for(const b of world.booths){if(!boothOn(b))continue;const nm=b.name.startsWith('City ·')?null:b.name;if(!nm||seen.has(nm))continue;seen.add(nm);L.push(b);}return L;}
 function openTel(b){telFrom=b;telPick=null;b.door.visible=true;SND.tone(300,.25,'sine',.1,600);paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();
  $('#telModal').classList.remove('hidden');renderTel();}
 function renderTel(){$('#telBody').innerHTML=`<p class="mpnote">Pick a place, then press TELEPORT. It's free!</p><div class="opts">${telDests().map((b,i)=>`<button class="opt${telPick===b?' on':''}" data-tel="${i}" ${b===telFrom?'disabled style="opacity:.4"':''}>${b.secret?'❓ Secret Room':b.name}${ownsH((HOUSES.find(h=>h.name===b.name)||{}).id)?' 🏠':''}</button>`).join('')}</div>${(world.yachtV||[]).length?`<h3 style="margin-top:12px">Yachts</h3><div class="opts">${world.yachtV.map((v,i)=>`<button class="opt${telPick&&telPick.yacht===v?' on':''}" data-ty="${i}" ${telFrom&&telFrom.yachtV===v?'disabled style="opacity:.4"':''}>⛵ ${v.Y.name}${ownsY(v.Y.id)?' (yours)':''}</button>`).join('')}</div>`:''}`;$('#telGo').disabled=!telPick;$('#telGo').style.opacity=telPick?1:.45;}
 function closeTel(go){$('#telModal').classList.add('hidden');paused=false;if(telFrom)telFrom.door.visible=false;
  if(go&&telPick&&telPick.yacht){const v=telPick.yacht;if(!v.ycols)yachtColliders(v,true);const q=yLocal(v,0,v.vis.D+.15,-v.Y.L/2+1.5);P.pos.copy(q);P.vel.set(0,0,0);P.swim=false;P.yaw=camYaw=v.heading;fxFlash();bigMsg('TELEPORTED',v.Y.name,1.6);SND.tone(1200,.35,'sine',.12,300);}
  else if(go&&telPick){const b=telPick;P.pos.set(b.out.x,b.y+.3,b.out.z);P.vel.set(0,0,0);P.swim=false;P.yaw=camYaw=Math.atan2(b.x-b.out.x,b.z-b.out.z)+Math.PI;
-  fxFlash&&fxFlash();if(b.secret)bigMsg('WHERE AM I?','A strange, dreamy room… find the doors',2.6);else bigMsg('TELEPORTED',b.name,1.6);SND.tone(1200,.35,'sine',.12,300);}
+  fxFlash&&fxFlash();if(b.secret)bigMsg('WHERE AM I?','A strange, dreamy room… find the doors',2.6);else bigMsg(b.hide?'WELCOME BACK, GHOST':'TELEPORTED',b.name,1.6);SND.tone(1200,.35,'sine',.12,300);}
  telFrom=null;telPick=null;if(state==='game'&&!IS_TOUCH)lockPointer();}
 function fxFlash(){const f=$('#telFlash');if(!f)return;f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='opacity .9s';f.style.opacity=0;});}
 (function(){const m=$('#telModal');if(!m)return;m.addEventListener('click',e=>{const b=e.target.closest('[data-tel]');if(b){telPick=telDests()[+b.dataset.tel];renderTel();SND.ui();}const y=e.target.closest('[data-ty]');if(y){telPick={yacht:world.yachtV[+y.dataset.ty]};renderTel();SND.ui();}});$('#telGo').onclick=()=>closeTel(true);$('#telCancel').onclick=()=>closeTel(false);})();
-function updateBooths(dt){for(const b of world.booths||[])b.ring.rotation.z+=dt*1.5;}
+function updateBooths(dt){for(const b of world.booths||[]){b.ring.rotation.z+=dt*1.5;if(b.g)b.g.visible=boothOn(b);}}
 function addYachtBooth(v){const Y=v.Y,B=Y.B,L=Y.L,D=v.vis.D;const poolEnd=-L/2+3.8+Math.min(8,L*.15),ca=-L*.1;const bx=-(B/2-1.6),bz=(poolEnd+ca)/2;
  if(!boothMats)boothMats={frame:stdMat(0x1a2a44,.4,.6),glass:new THREE.MeshPhysicalMaterial({color:0x7ad8ff,roughness:.05,transparent:true,opacity:.3,depthWrite:false}),ring:glowMat(0x3ec7ff,2.2),sign:glowMat(0xa855f7,2)};const M2=boothMats;
  const g=new THREE.Group();g.position.set(bx,D,bz);g.rotation.y=-Math.PI/2;v.vis.body.add(g);const add=(geo,m,px,py,pz)=>{const o=mesh(geo,m,true);o.position.set(px,py,pz);g.add(o);return o;};
@@ -2970,7 +2971,7 @@ function buildHideout(){const H=GANG.hide,sc=world.scene;buildEnterable({x:H.x,z
  addCollider(H.x-2.6,H.x+2.6,H.z-.3,H.z+2.3,y+.92,{bot:y});
  const ns=signMesh(GANG.name.toUpperCase(),5,.8,'#120408','#ff3e6a',.4);ns.position.set(H.x,y+3.1,H.z+5.5);ns.rotation.y=Math.PI;sc.add(ns);
  const lamp=mesh(new THREE.ConeGeometry(.6,.4,16,1,true),stdMat(0x2a2a2a,.6),false);lamp.position.set(H.x,y+3.2,H.z+1);sc.add(lamp);const bulb=mesh(sph(.12,8,6),glowMat(0xffd890,3),false);bulb.position.set(H.x,y+3,H.z+1);sc.add(bulb);}
-function setupGang(cfg){const H=GANG.hide;const m=match;m.gang={crew:[],mission:null,state:'idle',done:0,earned:0};
+function setupGang(cfg){const H=GANG.hide;const m=match;m.gang={crew:[],mission:null,state:'idle',done:0,earned:0};for(const [id,dx] of[['raptor9',-7],['raptor10',-4]])spawnVehicle(id,H.x+dx,H.z-13,Math.PI,{temp:1,y:3.2});
  P.pos.set(H.x,3.4,H.z-2.5);P.yaw=camYaw=0;
  const crew=[['agent',-2.6,1,'Marco'],['shadow',2.6,1.2,'Dee'],['crimson',-1,3.3,'Tiny'],['riot',1.2,3.3,'Vic']];
  for(const [sk,lx,lz,n] of crew){const c=buildCharacter(sk);c.root.position.set(H.x+lx,3.2,H.z+lz);c.root.rotation.y=Math.atan2(-lx,1-lz);world.dyn.add(c.root);m.objs.push(c.root);m.gang.crew.push({c,n});}
@@ -3002,13 +3003,15 @@ function updateGang(dt){const m=match,G=m.gang;if(!G)return;const H=GANG.hide;fo
   else if(M.id==='car'){const v=J.car;if(!world.vehicles.includes(v)||v.dead>0){J.stage='fail';}else if(P.veh===v&&d2(v.pos,{x:H.x,z:H.z-18})<7){gangPay();return;}else{m.gtxt=P.veh===v?'Drive the Monolith into the garage spot at the hideout':'Steal the gold Monolith';m.wps.push(P.veh===v?{pos:new V3(H.x,8,H.z-18),label:'Drop-off',cls:''}:{pos:new V3(v.pos.x,v.pos.y+3,v.pos.z),label:'Monolith',cls:'heist'});}}}
  if(J.stage==='fail'){bigMsg('JOB BLOWN','The car got wrecked. Come back for another job.',2.6);match.gangDrop.visible=false;G.mission=null;return;}
  if(J.stage==='back'){m.gtxt=`Get back to the hideout to get paid${W.stars?' · lose the cops for a ⚡3,000 bonus':''}`;m.wps.push({pos:new V3(H.x,9,H.z),label:'Hideout',cls:''});if(home)gangPay();}}
-function gangInfo(){if(!match||match.mode!=='gang'||P.veh)return null;const H=GANG.hide;if(Math.hypot(P.pos.x-H.x,P.pos.z-(H.z+1))<3.6&&Math.abs(P.pos.y-3.2)<2){const G=match.gang;
+function gangInfo(){if(!match||match.mode!=='gang'||P.veh)return null;if(!world.MP.isles){const bi=boothInfo();if(bi)return bi;}const H=GANG.hide;if(Math.hypot(P.pos.x-H.x,P.pos.z-(H.z+1))<3.6&&Math.abs(P.pos.y-3.2)<2){const G=match.gang;
  if(G.mission)return{text:`You're on a job: ${G.mission.M.title}`};return{key:'E',text:`Sit down with ${GANG.boss.split(' ')[0]} · get a job`,act:gangOffer};}return null;}
 /* civilians can be taken out in Gangsta mode (no blood — they just drop) */
 function pedRay(o,dir,maxT){if(!match||match.mode!=='gang')return null;let best=null,bt=maxT;for(const p of peds){if(p.dead||p.runner&&!p.char.root.visible)continue;for(const hy of[1.5,.9]){const c=tmpV.set(p.pos.x,p.pos.y+hy,p.pos.z).sub(o);const tc=c.dot(dir);if(tc<0||tc>bt)continue;if(c.lengthSq()-tc*tc<.16){bt=tc;best=p;}}}return best?{p:best,t:bt}:null;}
 function killPed(p){if(p.dead)return;p.dead=true;p.deadT=6;p.char.root.visible=true;scarePeds(p.pos);addWanted(1);feed('Civilian down · +1 ★');}
 
 (function(){const y=$('#gangYes');if(y){y.onclick=()=>gangClose(true);$('#gangNo').onclick=()=>gangClose(false);}})();
+function buildGangBooths(MP){const H=GANG.hide;const hb=buildBooth(H.x+12,H.z-10,'🕶️ Gang Hideout',0,3.2);hb.gangOnly=1;hb.hide=1;
+ if(!MP.isles){for(const [x,z,n] of[[-40,26,'City Plaza'],[-200,-640,'Airport'],[-120,104,'Diamond Row'],[120,-120,'Downtown']]){const b=buildBooth(x,z,n);b.gangOnly=1;}}}
 /* ================= THE MOON: Nova Lancer rocket, launch complex, Lunar Palace ================= */
 const MOON={x:0,y:6000,z:0,R:430},LAUNCH={x:-600,z:250,y:24};
 CARS.rocket={name:'Nova Lancer',sub:'Moon rocket',type:'rocket',rocketShip:1,max:0,accel:0,steer:0};VRAD.rocket=5;

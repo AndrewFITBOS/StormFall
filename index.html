@@ -2904,7 +2904,7 @@ function updateBirds(dt){const m=match;if(!m||!world)return;if(!m.birds)setupBir
 function birdRay(o,dir,maxT){const m=match;if(!m||!m.birds)return null;let best=null,bt=maxT;for(const b of m.birds){if(!b.alive)continue;const c=tmpV.copy(b.g.position).sub(o);const tc=c.dot(dir);if(tc<0||tc>bt)continue;if(c.lengthSq()-tc*tc<1.44){bt=tc;best=b;}}return best?{b:best,t:bt}:null;}
 function killBird(b){if(!b.alive)return;b.alive=false;b.respawn=0;b.vel.set(rnd(-2,2),2,rnd(-2,2));const p=b.g.position;
  for(let q=0;q<14;q++)puff(p.x,p.y,p.z,{life:1.2,vx:rnd(-3,3),vy:rnd(-1,2),vz:rnd(-3,3),size:.2,color:b.g.children[0].material.color.getHex()===0xf2f2f2?0xffffff:0x5a4a3a,a:.95});
- SND.tone(900,.08,'square',.08,1400);feed('Bird down!');SAVE.stats.birds=(SAVE.stats.birds||0)+1;}
+ SND.tone(900,.08,'square',.08,1400);earn(3000);persist();feed('Bird down! +⚡3,000');toast('+⚡3,000',1000);SAVE.stats.birds=(SAVE.stats.birds||0)+1;}
 
 
 }

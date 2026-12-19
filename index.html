@@ -265,7 +265,7 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
 <div id="lobby" class="hidden">
  <div class="topbar">
   <div class="logo sm">Storm<span>fall</span></div>
-  <nav id="tabs"><button data-tab="play" class="on">Play</button><button data-tab="locker">Locker</button><button data-tab="shop">Item Shop</button><button data-tab="garage">Garage</button><button data-tab="pass">Pass</button><button data-tab="challenges">Challenges</button><button data-tab="stats">Stats</button><button data-tab="settings">Settings</button></nav>
+  <nav id="tabs"><button data-tab="play" class="on">Play</button><button data-tab="locker">Locker</button><button data-tab="shop">Item Shop</button><button data-tab="garage">Garage</button><button data-tab="pass">Pass</button><button data-tab="challenges">Challenges</button><button data-tab="stats">Stats</button><button data-tab="settings">Settings</button><button data-tab="creator">Creator</button></nav>
   <div class="wallet"><span class="vi">⚡</span><b id="volts">0</b><small>VOLTS</small></div>
   <button id="musicBtn" class="icon" title="Music on/off">♪</button>
  </div>
@@ -284,12 +284,12 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
  <section id="tab-stats" class="tab hidden"><div class="panel-wrap pe"><h2>Stats</h2><div id="statsBody"></div></div></section>
  <section id="tab-shop" class="tab hidden"><div class="panel-wrap pe"><h2>Item Shop</h2><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn y" id="dailyBtn">Claim daily 250 ⚡</button></div><h3>Outfits</h3><div class="grid" id="shopSkins"></div><h3>Emotes</h3><div class="grid" id="shopEmotes"></div><h3>Pets</h3><div class="grid" id="shopPets"></div></div></section>
  <section id="tab-garage" class="tab hidden"><div class="garagebar pe"><button id="gPrev">‹</button><div><b id="gName"></b><span id="gType"></span><div class="stats" id="gStats"></div><div id="paintBox"></div></div><button id="gNext">›</button></div></section>
+ <section id="tab-creator" class="tab hidden"><div class="panel-wrap pe" style="text-align:center"><h2>Creator</h2><div style="font-size:15px;opacity:.75;letter-spacing:3px;margin-top:30px">STORMFALL WAS CREATED BY</div><div style="font-family:var(--fd,inherit);font-size:52px;font-weight:900;color:var(--a);margin:14px 0 40px;text-shadow:0 4px 24px rgba(0,0,0,.4)">Andrew Sanford</div></div></section>
  <section id="tab-settings" class="tab hidden"><div class="panel-wrap pe"><h2>Settings</h2>
   <div class="set">Mouse sensitivity <input type="range" id="sens" min="0.3" max="2.5" step="0.1"></div>
   <div class="set">Graphics <select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (faster)</option></select></div>
   <div class="set">Music <button class="btn" id="musicBtn2"></button></div>
   <div class="set">Reset the whole game (Volts, items, stats) <button class="btn r" id="resetAll">Reset game</button></div>
-  <div class="set">Creator <b style="color:var(--a)">Andrew Sanford</b></div>
   <h3>Controls</h3><table class="ctl" id="ctlTable"></table>
  </div></section>
 </div>

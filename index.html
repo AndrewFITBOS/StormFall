@@ -2668,7 +2668,7 @@ function careerVehInfo(){const v=P.veh;if(!v||!match||match.mode!=='career')retu
  if(v.spec.jetski&&v.ski){const y=v.parentY,p=yLocal(y,0,.9,-y.vis.yacht.L/2-2);if(y.ycols&&d2(v.pos,p)<14)return{key:'E',text:'Dock jet ski on '+y.Y.name,act:()=>{const s=v.ski;exitVehicle(true);removeVehicle(v);s.out=null;s.root.visible=true;const q=yLocal(y,0,1,-y.vis.yacht.L/2-2.8);P.pos.copy(q);P.vel.set(0,0,0);}};}
  if(v.spec.fishboat&&canFish())return null;return null;}
 function careerInfo(){const m=match;if(!world.MP.isles)return null;const di=dreamInfo();if(di)return di;const bi=boothInfo();if(bi)return bi;const si=secretInfo();if(si)return si;
- for(const g of world.garages||[]){if(Math.abs(P.pos.x-g.x)<g.hw+1.5&&P.pos.z>g.z-5&&P.pos.z<g.z+8&&Math.abs(P.pos.y-g.y0)<2)return{key:'E',text:g.open?'Close garage':'Open garage',act:()=>garageToggle(g)};}
+ for(const g of world.garages||[]){if(Math.abs(P.pos.x-g.x)<g.hw+1.5&&P.pos.z>g.z-5&&P.pos.z<g.z+8&&Math.abs(P.pos.y-g.y0)<2){const inside=P.pos.z>g.z+.8;if(inside&&g.open&&nearestVehicle())break;return{key:'E',text:g.open?'Close garage':'Open garage',act:()=>garageToggle(g)};}}
  if(m.mode!=='career')return null;
  const S=MARINA.shop.door;if(d2(P.pos,S)<4.5&&Math.abs(P.pos.y-3.2)<2)return{key:'E',text:'Open the Trading Post',act:()=>openTP('sell')};
  for(const H of HOUSES){const L=world.houses[H.id];if(d2(P.pos,L.sign)<3.5){const own=ownsH(H.id);return{key:'E',text:own?`${H.name} · tap to manage`:`Buy ${H.name} · ⚡${H.price}`,act:()=>openTP('homes')};}}

@@ -2556,8 +2556,9 @@ const ownsY=id=>SAVE.props.yachts.includes(id),ownsH=id=>SAVE.props.houses.inclu
 /* ---------- yachts in the world ---------- */
 function yachtBerth(Y){const i=YACHTS.indexOf(Y);if(ownsY(Y.id)){const myY=YACHTS.filter(q=>ownsY(q.id)),homes=HOUSES.filter(h=>ownsH(h.id)&&world.houses[h.id].pier);const k=myY.indexOf(Y);
   if(k<homes.length){const L=world.houses[homes[k].id];return{x:L.pier.x+3+Y.B/2,z:L.berth.z,h:0};}}return MARINA.berths[i];}
-function refreshYachts(){if(!world.MP.isles)return;for(const v of world.yachtV||[]){for(const s of v.vis.skis)if(s.out){if(P.veh===s.out)exitVehicle(true);removeVehicle(s.out);s.out=null;}yachtColliders(v,false);if(P.veh===v){P.veh=null;v.driver=null;world.dyn.add(P.char.root);}removeVehicle(v);}
- world.yachtV=[];for(const Y of YACHTS){const b=yachtBerth(Y);const v=spawnVehicle('y_'+Y.id,b.x,b.z,b.h,{temp:1});v.Y=Y;yachtColliders(v,true);world.yachtV.push(v);}}
+function refreshYachts(keep){if(!world.MP.isles)return;const saved={};if(keep)for(const v of world.yachtV||[])if(v.Y&&v.owned&&world.vehicles.includes(v))saved[v.Y.id]={x:v.pos.x,z:v.pos.z,h:v.heading};
+ for(const v of world.yachtV||[]){for(const s of v.vis.skis)if(s.out){if(P.veh===s.out)exitVehicle(true);removeVehicle(s.out);s.out=null;}yachtColliders(v,false);if(P.veh===v){P.veh=null;v.driver=null;world.dyn.add(P.char.root);}removeVehicle(v);}
+ world.yachtV=[];for(const Y of YACHTS){const own=ownsY(Y.id)&&match.mode==='career';const b=own&&saved[Y.id]||yachtBerth(Y);const v=spawnVehicle('y_'+Y.id,b.x,b.z,b.h,{temp:1});v.Y=Y;v.owned=own;if(own)addYachtBooth(v);yachtColliders(v,true);world.yachtV.push(v);}}
 function toLocal(v,w){const q=((Math.round(v.heading/(Math.PI/2))%4)+4)%4,p=v.pos,dx=w.x-p.x,dz=w.z-p.z;return q===0?{x:dx,z:dz}:q===1?{x:-dz,z:dx}:q===2?{x:-dx,z:-dz}:{x:dz,z:-dx};}
 function yachtExit(v){v.driver=null;P.veh=null;world.dyn.add(P.char.root);P.char.root.visible=true;P.char.root.rotation.set(0,0,0);SND.engine(false,0,'car');
  if(v.vis.yacht){yachtColliders(v,true);const p=yLocal(v,0,v.vis.D+.1,v.vis.helm.z-1.6);P.pos.copy(p);P.vel.set(0,0,0);return;}
@@ -2574,7 +2575,7 @@ function careerSigns(){for(const o of match.signs||[])world.scene.remove(o);matc
  for(const H of HOUSES){const L=world.houses[H.id],own=ownsH(H.id);const s=signMesh(own?'YOUR HOME':`FOR SALE  ⚡${H.price}`,4.6,1.2,own?'#1f7a4a':'#b8322a','#ffffff',.5);s.position.set(L.sign.x,L.y0+2.6,L.sign.z-.12);s.rotation.y=Math.PI;world.scene.add(s);match.signs.push(s);match.objs.push(s);}
  YACHTS.forEach((Y,i)=>{if(ownsY(Y.id)&&yachtBerth(Y)!==MARINA.berths[i])return;const b=MARINA.berths[i];const s=signMesh(ownsY(Y.id)?'YOUR YACHT':`${Y.name.toUpperCase()}  ⚡${Y.price}`,6,1.1,ownsY(Y.id)?'#1f7a4a':'#0f5a7a','#ffffff',.5);
   const pz=b.z>0?97:-98;s.position.set(b.x,5,pz+(b.z>0?-2.1:2.1));s.rotation.y=b.z>0?Math.PI:0;world.scene.add(s);match.signs.push(s);match.objs.push(s);});}
-function refreshProps(){refreshYachts();houseExtras();estateExtras();careerSigns();}
+function refreshProps(keep){refreshYachts(keep);houseExtras();estateExtras();careerSigns();}
 /* ---------- garages ---------- */
 function updateGarages(dt){for(const g of world.garages||[]){const tgt=g.open?1:0;if(Math.abs(g.a-tgt)<.001)continue;g.a+=Math.sign(tgt-g.a)*Math.min(Math.abs(tgt-g.a),dt*.8);
   const a=g.a,h=g.gh-.6;g.door.position.set(g.x,g.y0+h/2+a*(g.gh-.5-h/2),g.z+.1+a*h/2);g.door.rotation.x=-a*Math.PI/2;
@@ -2683,9 +2684,9 @@ function tpClick(e){const b=e.target.closest('button');if(!b)return;const d=b.da
  else if(d.gear){const g=GEAR.find(x=>x.id===d.gear);if(SAVE.volts<g.price){toast(`Need ${g.price-SAVE.volts} more Volts`);return;}SAVE.volts-=g.price;SAVE.gear[g.id]=1;SND.buy();toast(g.n+' bought!');}
  else if(d.trade){const t=TRADES[+d.trade];for(const [k,n] of Object.entries(t.give))SAVE.fishBag[k]-=n;if(t.get.volts)pay(t.get.volts);if(t.get.item){SAVE.gear[t.get.item]=1;SND.buy();}toast(`Traded with ${t.who}!`);}
  else if(d.buyy||d.selly||d.buyh||d.sellh){const id=d.buyy||d.selly||d.buyh||d.sellh,isY=!!(d.buyy||d.selly),item=(isY?YACHTS:HOUSES).find(x=>x.id===id),list=isY?SAVE.props.yachts:SAVE.props.houses;
-  if(d.buyy||d.buyh){if(SAVE.volts<item.price){toast(`Need ${item.price-SAVE.volts} more Volts — work a job or fish to earn more!`,2600);return;}confirmBox('Buy '+item.name+'?',`This costs ${item.price} Volts. You have ${SAVE.volts}. You can sell it back any time for the full price.`,()=>{SAVE.volts-=item.price;list.push(id);persist();SND.buy();refreshProps();renderTP();toast(item.name+' is yours!',2600);});return;}
+  if(d.buyy||d.buyh){if(SAVE.volts<item.price){toast(`Need ${item.price-SAVE.volts} more Volts — work a job or fish to earn more!`,2600);return;}confirmBox('Buy '+item.name+'?',`This costs ${item.price} Volts. You have ${SAVE.volts}. You can sell it back any time for the full price.`,()=>{SAVE.volts-=item.price;list.push(id);persist();SND.buy();refreshProps(true);renderTP();toast(item.name+' is yours!'+(isY?' It has its own teleport booth on deck.':''),2800);});return;}
   if(P.veh&&(P.veh.Y===item||P.veh.parentY&&P.veh.parentY.Y===item)){toast('Get off it before you sell it');return;}
-  confirmBox('Sell '+item.name+'?',`You get ${item.price} Volts back.`,()=>{list.splice(list.indexOf(id),1);earn(item.price);persist();SND.buy();refreshProps();renderTP();toast(item.name+' sold');});return;}
+  confirmBox('Sell '+item.name+'?',`You get ${item.price} Volts back.`,()=>{list.splice(list.indexOf(id),1);earn(item.price);persist();SND.buy();refreshProps(true);renderTP();toast(item.name+' sold');});return;}
  persist();renderTP();}
 (function(){const m=$('#tpModal');if(m){m.addEventListener('click',tpClick);$('#tpClose').onclick=closeTP;}})();
 /* ================= OCEANVIEW GLASS ESTATE + SECRET ROOMS + TELEPORT BOOTHS ================= */
@@ -2796,13 +2797,15 @@ function buildBooths(){world.booths=[];const E=ESTATE,ML=MARINA.shop;
  const C=ISLES[4];buildBooth(C.x+8,C.z-14,"Fisher's Cay");
  for(const H of HOUSES){const L=world.houses[H.id];if(!L)continue;if(H.estate)buildBooth(E.x-16,L.z0-24,H.name);else buildBooth(L.sign.x-6,L.sign.z,H.name);}
  let n=0;for(const b of world.openBuildings||[]){if(Math.abs(b.x)>300||Math.abs(b.z)>300)continue;n++;buildBooth(b.x+6,b.z-2.5,'City · '+(b.name||'Building')+' '+n);}}
-function boothInfo(){if(!world.booths||P.veh||P.dead)return null;for(const b of world.booths){const d=Math.hypot(P.pos.x-b.x,P.pos.z-b.z);if(Math.abs(P.pos.y-b.y)>2)continue;
+function boothInfo(){if(!world.booths||P.veh||P.dead)return null;for(const v of world.yachtV||[]){const yb=v.vis.booth;if(!yb||!v.ycols)continue;const c=yLocal(v,yb.x,v.vis.D,yb.z);if(Math.abs(P.pos.y-v.vis.D)>1.6)continue;const d=Math.hypot(P.pos.x-c.x,P.pos.z-c.z);
+  if(d<.95)return{key:'E',text:'Shut the door · choose where to teleport',act:()=>openTel({name:'⛵ '+v.Y.name,door:yb.door,x:c.x,z:c.z,y:v.vis.D,yachtV:v})};if(d<3)return{text:'Step inside your yacht\'s teleport booth'};}
+ for(const b of world.booths){const d=Math.hypot(P.pos.x-b.x,P.pos.z-b.z);if(Math.abs(P.pos.y-b.y)>2)continue;
   if(d<.95)return{key:'E',text:'Shut the door · choose where to teleport',act:()=>openTel(b)};if(d<3.2)return{text:'Step inside the teleport booth'};}return null;}
 let telFrom=null,telPick=null;
 function telDests(){const L=[];const seen=new Set();for(const b of world.booths){const nm=b.name.startsWith('City ·')?null:b.name;if(!nm||seen.has(nm))continue;seen.add(nm);L.push(b);}return L;}
 function openTel(b){telFrom=b;telPick=null;b.door.visible=true;SND.tone(300,.25,'sine',.1,600);paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();
  $('#telModal').classList.remove('hidden');renderTel();}
-function renderTel(){$('#telBody').innerHTML=`<p class="mpnote">Pick a place, then press TELEPORT. It's free!</p><div class="opts">${telDests().map((b,i)=>`<button class="opt${telPick===b?' on':''}" data-tel="${i}" ${b===telFrom?'disabled style="opacity:.4"':''}>${b.secret?'❓ Secret Room':b.name}${ownsH((HOUSES.find(h=>h.name===b.name)||{}).id)?' 🏠':''}</button>`).join('')}</div>${(world.yachtV||[]).length?`<h3 style="margin-top:12px">Yachts</h3><div class="opts">${world.yachtV.map((v,i)=>`<button class="opt${telPick&&telPick.yacht===v?' on':''}" data-ty="${i}">⛵ ${v.Y.name}${ownsY(v.Y.id)?' (yours)':''}</button>`).join('')}</div>`:''}`;$('#telGo').disabled=!telPick;$('#telGo').style.opacity=telPick?1:.45;}
+function renderTel(){$('#telBody').innerHTML=`<p class="mpnote">Pick a place, then press TELEPORT. It's free!</p><div class="opts">${telDests().map((b,i)=>`<button class="opt${telPick===b?' on':''}" data-tel="${i}" ${b===telFrom?'disabled style="opacity:.4"':''}>${b.secret?'❓ Secret Room':b.name}${ownsH((HOUSES.find(h=>h.name===b.name)||{}).id)?' 🏠':''}</button>`).join('')}</div>${(world.yachtV||[]).length?`<h3 style="margin-top:12px">Yachts</h3><div class="opts">${world.yachtV.map((v,i)=>`<button class="opt${telPick&&telPick.yacht===v?' on':''}" data-ty="${i}" ${telFrom&&telFrom.yachtV===v?'disabled style="opacity:.4"':''}>⛵ ${v.Y.name}${ownsY(v.Y.id)?' (yours)':''}</button>`).join('')}</div>`:''}`;$('#telGo').disabled=!telPick;$('#telGo').style.opacity=telPick?1:.45;}
 function closeTel(go){$('#telModal').classList.add('hidden');paused=false;if(telFrom)telFrom.door.visible=false;
  if(go&&telPick&&telPick.yacht){const v=telPick.yacht;if(!v.ycols)yachtColliders(v,true);const q=yLocal(v,0,v.vis.D+.15,-v.Y.L/2+1.5);P.pos.copy(q);P.vel.set(0,0,0);P.swim=false;P.yaw=camYaw=v.heading;fxFlash();bigMsg('TELEPORTED',v.Y.name,1.6);SND.tone(1200,.35,'sine',.12,300);}
  else if(go&&telPick){const b=telPick;P.pos.set(b.out.x,b.y+.3,b.out.z);P.vel.set(0,0,0);P.swim=false;P.yaw=camYaw=Math.atan2(b.x-b.out.x,b.z-b.out.z)+Math.PI;
@@ -2811,6 +2814,14 @@ function closeTel(go){$('#telModal').classList.add('hidden');paused=false;if(tel
 function fxFlash(){const f=$('#telFlash');if(!f)return;f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='opacity .9s';f.style.opacity=0;});}
 (function(){const m=$('#telModal');if(!m)return;m.addEventListener('click',e=>{const b=e.target.closest('[data-tel]');if(b){telPick=telDests()[+b.dataset.tel];renderTel();SND.ui();}const y=e.target.closest('[data-ty]');if(y){telPick={yacht:world.yachtV[+y.dataset.ty]};renderTel();SND.ui();}});$('#telGo').onclick=()=>closeTel(true);$('#telCancel').onclick=()=>closeTel(false);})();
 function updateBooths(dt){for(const b of world.booths||[])b.ring.rotation.z+=dt*1.5;}
+function addYachtBooth(v){const Y=v.Y,B=Y.B,L=Y.L,D=v.vis.D;const poolEnd=-L/2+3.8+Math.min(8,L*.15),ca=-L*.1;const bx=-(B/2-1.6),bz=(poolEnd+ca)/2;
+ if(!boothMats)boothMats={frame:stdMat(0x1a2a44,.4,.6),glass:new THREE.MeshPhysicalMaterial({color:0x7ad8ff,roughness:.05,transparent:true,opacity:.3,depthWrite:false}),ring:glowMat(0x3ec7ff,2.2),sign:glowMat(0xa855f7,2)};const M2=boothMats;
+ const g=new THREE.Group();g.position.set(bx,D,bz);g.rotation.y=-Math.PI/2;v.vis.body.add(g);const add=(geo,m,px,py,pz)=>{const o=mesh(geo,m,true);o.position.set(px,py,pz);g.add(o);return o;};
+ add(box(2.4,.3,2.4),M2.frame,0,3,0);for(const [sx,sz] of[[-1,-1],[1,-1],[-1,1],[1,1]])add(box(.15,2.9,.15),M2.frame,sx*1.05,1.5,sz*1.05);
+ add(box(2.1,2.7,.05),M2.glass,0,1.5,1.05);add(box(.05,2.7,2.1),M2.glass,-1.05,1.5,0);add(box(.05,2.7,2.1),M2.glass,1.05,1.5,0);
+ const r=add(new THREE.TorusGeometry(.7,.06,8,24),M2.ring,0,.08,0);r.rotation.x=Math.PI/2;const sg=signMesh('TELEPORT',2.2,.5,'#2a0a4a','#e8c8ff',.5);sg.position.set(0,2.6,-1.13);sg.rotation.y=Math.PI;g.add(sg);
+ const door=add(box(2.0,2.7,.06),M2.glass,0,1.5,-1.05);door.visible=false;
+ v.vis.deck.push([bx-1.1,bx-1.0,D,D+2.9,bz-1.1,bz+1.1,0],[bx-1.1,bx+1.1,D,D+2.9,bz+1.0,bz+1.1,0],[bx-1.1,bx+1.1,D,D+2.9,bz-1.1,bz-1.0,0]);v.vis.booth={x:bx,z:bz,door};}
 /* ================= DREAM REALM: hidden secret rooms with code vaults ================= */
 const DREAM={x:-1300,y:260,z:-1300},VAULT_CODES=['4729','8316'],LOCKER_PW='wrestlerandrewking32',VAULT_RESET=3*60*1000;
 const VAULT_ORBS=[[1,-7,16,3000],[1,0,15,2500],[1,7,16,2500],[1,-7,24,2000],[1,0,25,3000],[1,7,24,2500],[1,-3.5,20,2000],[1,3.5,20,2500],

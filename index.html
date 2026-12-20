@@ -2636,8 +2636,11 @@ function yachtExit(v){v.driver=null;P.veh=null;world.dyn.add(P.char.root);P.char
 function houseExtras(){for(const v of match.homeV||[])if(v!==P.veh)removeVehicle(v);match.homeV=[];if(match.mode!=='career')return;
  const rides=HEROES.filter(id=>['car','bike'].includes(CARS[id].type));
  for(const H of HOUSES){if(!ownsH(H.id)||H.estate)continue;const L=world.houses[H.id];
-  rides.forEach((id,i)=>{const pt=SAVE.paint[id]||{};let x,z,h=Math.PI;if(i<2){x=L.garages[i].x;z=L.garages[i].z+.5;}else{x=L.x0-20+(i-2)*5.6;z=L.drive.z-2;}
-   const v=spawnVehicle(id,x,z,h,{temp:1,color:pt.c,rim:pt.r,y:L.y0});match.homeV.push(v);});
+  const mine=(SAVE.cars||[]).filter(id=>CARS[id]),inG=mine.slice(0,2),extra=mine.slice(2,8),spots=[];
+  inG.forEach((id,i)=>spots.push([id,L.garages[i].x,L.garages[i].z+.5,1]));const heroes=rides;let k=0;
+  heroes.forEach((id,i)=>{if(i<2&&inG.length<=i){spots.push([id,L.garages[i].x,L.garages[i].z+.5,0]);}else{spots.push([id,L.x0-20+k*5.6,L.drive.z-2,0]);k++;}});
+  extra.forEach((id,i)=>spots.push([id,L.x0-20+i*5.6,L.drive.z-8.5,1]));
+  for(const [id,x,z,own] of spots){const pt=!own&&SAVE.paint[id]||{};const v=spawnVehicle(id,x,z,Math.PI,{temp:1,color:pt.c,rim:pt.r,y:L.y0});match.homeV.push(v);}
   match.homeV.push(spawnVehicle('heli',L.pad.x,L.pad.z,Math.PI,{temp:1,y:L.y0+.25,color:0x101820}));}}
 function careerSigns(){for(const o of match.signs||[])world.scene.remove(o);match.signs=[];if(match.mode!=='career')return;
  for(const H of HOUSES){const L=world.houses[H.id],own=ownsH(H.id);const s=signMesh(own?'YOUR HOME':`FOR SALE  ⚡${H.price}`,4.6,1.2,own?'#1f7a4a':'#b8322a','#ffffff',.5);s.position.set(L.sign.x,L.y0+2.6,L.sign.z-.12);s.rotation.y=Math.PI;world.scene.add(s);match.signs.push(s);match.objs.push(s);}
@@ -2847,7 +2850,8 @@ function secretInfo(){for(const S of world.secrets||[]){const b=S.btn;if(Math.hy
 /* ---------- estate cars (locked until you buy the estate) ---------- */
 function estateExtras(){for(const v of match.estateV||[])if(v!==P.veh)removeVehicle(v);match.estateV=[];if(match.mode!=='career'||!world.houses.estate)return;const L=world.houses.estate,E=ESTATE;
  ESTATE_CARS.forEach(([id,c],i)=>{const row=i%2,k=i>>1;const pt=!c&&SAVE.paint[id]||{};const v=spawnVehicle(id,E.x-21+k*6,L.z0-32-row*9,0,{temp:1,color:c??pt.c,rim:pt.r,y:E.y0});v.lockH='estate';match.estateV.push(v);});
- const h=spawnVehicle('heli',L.pad.x,L.pad.z,Math.PI,{temp:1,y:L.padY+.1,color:0xf4f4f4});h.lockH='estate';match.estateV.push(h);}
+ const h=spawnVehicle('heli',L.pad.x,L.pad.z,Math.PI,{temp:1,y:L.padY+.1,color:0xf4f4f4});h.lockH='estate';match.estateV.push(h);
+ if(ownsH('estate'))(SAVE.cars||[]).filter(id=>CARS[id]).slice(0,8).forEach((id,k)=>{const v=spawnVehicle(id,E.x-21+k*6,L.z0-50,0,{temp:1,y:E.y0});match.estateV.push(v);});}
 /* ---------- teleport booths ---------- */
 let boothMats=null;
 function buildBooth(x,z,name,face=0,yo){const sc=world.scene,y=yo??Math.max(groundH(x,z),0);if(!boothMats)boothMats={frame:stdMat(0x1a2a44,.4,.6),glass:new THREE.MeshPhysicalMaterial({color:0x7ad8ff,roughness:.05,transparent:true,opacity:.3,depthWrite:false}),ring:glowMat(0x3ec7ff,2.2),sign:glowMat(0xa855f7,2)};
@@ -3336,10 +3340,10 @@ function renderDealer(){dealerSave();const cats=['All','Pickup','Luxury','Superc
  $('#dealerBody').innerHTML=`<div class="row" style="justify-content:space-between;margin:0 0 10px"><div class="dtabs">${cats.map(c=>`<button class="dtab${c===dealerCat?' on':''}" data-dcat="${c}">${c==='Flying car'?'✈️ Flying':c}</button>`).join('')}</div><b class="dvolts">⚡ ${SAVE.volts.toLocaleString()}</b></div>
  <div class="dgrid">${list.map(id=>{const c=CARS[id],own=SAVE.cars.includes(id);const img=carThumb(id);return`<div class="dcar${own?' own':''}">${img?`<img src="${img}" alt="">`:''}<div class="dinfo"><small>${c.cat}${c.fly?' · FLIES':''}</small><b>${c.name}</b><span>${c.sub}</span><span class="dstat">Top speed ${Math.round(c.max*3.6)} km/h${c.fly?` · flies ${Math.round(c.flyMax*3.6)} km/h`:''}</span></div>
   ${own?(dealerInGame?`<button class="btn y" data-dout="${id}">🔑 Drive it out</button>`:`<span class="downed">✓ Owned</span>`):`<button class="btn${SAVE.volts>=c.price?' y':''}" data-dbuy="${id}">⚡ ${c.price.toLocaleString()}</button>`}</div>`;}).join('')}</div>
- <p class="mpnote">${dealerInGame?'Cars you own can be driven out of any Apex Motors in the city. They park on the lot in front.':'Cars you buy can be driven out at Apex Motors in any city map (and the 📱 Call My Car button in a match).'} Flying cars: press <b>F</b> to take off and land.</p>`;}
+ <p class="mpnote">${dealerInGame?'Cars you own can be driven out here (they park on the lot), called with C / 📱, and in Career they also park at every house you own.':'Cars you buy park at every house you own in Career, can be driven out at Apex Motors, or called with C / 📱 in a match.'} Flying cars: press <b>F</b> to take off and land.</p>`;}
 (function(){const m=$('#dealerModal');if(!m)return;m.addEventListener('click',e=>{const c=e.target.closest('[data-dcat]');if(c){dealerCat=c.dataset.dcat;renderDealer();SND.ui();return;}
  const b=e.target.closest('[data-dbuy]');if(b){const id=b.dataset.dbuy,c2=CARS[id];if(SAVE.volts<c2.price){toast(`Need ⚡${(c2.price-SAVE.volts).toLocaleString()} more for the ${c2.name}`,2600);return;}
-  confirmBox(`Buy the ${c2.name}?`,`Costs ⚡${c2.price.toLocaleString()}. You have ⚡${SAVE.volts.toLocaleString()}.`,()=>{SAVE.volts-=c2.price;SAVE.cars.push(id);persist();SND.buy();renderDealer();if(typeof renderLobbyUI==='function'&&state!=='game')renderLobbyUI();toast(`The ${c2.name} is yours!${dealerInGame?' Tap Drive it out.':''}`,3000);},carThumb(id));return;}
+  confirmBox(`Buy the ${c2.name}?`,`Costs ⚡${c2.price.toLocaleString()}. You have ⚡${SAVE.volts.toLocaleString()}.`,()=>{SAVE.volts-=c2.price;SAVE.cars.push(id);persist();SND.buy();renderDealer();if(state==='game'&&match&&match.mode==='career'){try{houseExtras();estateExtras();}catch(e){}}if(typeof renderLobbyUI==='function'&&state!=='game')renderLobbyUI();toast(`The ${c2.name} is yours!${dealerInGame?' Tap Drive it out.':''}`,3000);},carThumb(id));return;}
  const o=e.target.closest('[data-dout]');if(o){closeDealer();driveOut(o.dataset.dout);}});$('#dealerClose').onclick=closeDealer;})();
 function driveOut(id,near){let x,z,h=0,y;const D=world.dealer;
  if(!near&&D){x=D.lot.x+rnd(-24,-12);z=D.lot.z+rnd(-1,1);h=Math.PI/2;y=D.y+.2;}else{const a=camYaw;x=P.pos.x+Math.sin(a+Math.PI/2)*5;z=P.pos.z+Math.cos(a+Math.PI/2)*5;h=camYaw+Math.PI;y=Math.max(groundH(x,z),roofAt(x,z,P.pos.y+2),0);}

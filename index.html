@@ -209,6 +209,8 @@ body.touch #touch{display:block}
 .chal{background:#141b2c;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:8px}.chal.done{border-color:#3ddc84;opacity:.8}.chal b{font-size:17px}.chal em{color:var(--a);font-style:normal;font-weight:800}
 .cbar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;margin-top:6px;overflow:hidden}.cbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff9a3c)}.cbar.big{height:14px}
 .passtop{margin-bottom:10px}.passtop>div:first-child{display:flex;justify-content:space-between;align-items:baseline}.passtop b{font-size:22px}.chal>div:first-child{display:flex;justify-content:space-between;gap:10px}.chal>div:first-child span{opacity:.75;font-size:14px}.chal em{display:block;text-align:right;margin-top:4px}.passgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.dcar{background:#141b2c;border:1px solid var(--ln);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.dcar.own{border-color:#5fd068}.dcar img{width:100%;display:block}.dinfo{padding:8px 10px;display:flex;flex-direction:column;gap:2px}.dinfo small{color:var(--a);font-weight:700;letter-spacing:1px;font-size:11px}.dinfo b{font-size:18px}.dinfo span{font-size:13px;opacity:.8}.dinfo .dstat{opacity:.6;font-size:12px}.dcar .btn{margin:0 10px 10px}.downed{margin:0 10px 12px;color:#5fd068;font-weight:800}.dtabs{display:flex;gap:6px;flex-wrap:wrap}.dtab{background:#141b2c;color:#fff;border:1px solid var(--ln);border-radius:20px;padding:6px 12px;font:inherit;cursor:pointer}.dtab.on{background:var(--a);color:#111;border-color:var(--a)}.dvolts{color:var(--a);font-size:18px}
+#callBtn{position:fixed;right:20px;bottom:222px;width:58px;height:58px;border-radius:50%;border:2px solid #ffc640;background:#1a1408cc;font-size:26px;z-index:30;cursor:pointer}#callBtn.hidden{display:none}
 .passcards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 12px}.passcard{background:#141b2c;border:2px solid var(--ln);border-radius:12px;padding:10px 6px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit}.passcard .pi{font-size:28px}.passcard b{font-size:14px}.passcard small{opacity:.75;font-size:12px}.passcard.on{border-color:var(--pc);box-shadow:0 0 0 2px var(--pc) inset,0 6px 22px rgba(0,0,0,.4);background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 22%,#141b2c),#141b2c)}
 .passhead{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 25%,#0f1522),#0f1522);border:1px solid var(--pc);border-radius:12px;padding:12px 14px;margin:10px 0}.passhead h3{margin:0 0 4px;color:var(--pc)}.passhead p{margin:2px 0;font-size:13px;opacity:.9}.passhead .perk{color:var(--pc);font-weight:700}.passhead .owned{font-weight:800;color:#5fd068;white-space:nowrap}
 .powline{font-size:13px;background:#141b2c;border-left:3px solid var(--a);padding:6px 10px;margin:0 0 6px;border-radius:6px}.pt.lock{opacity:.55}.pt .lk{color:#ffd23f;font-style:normal}.pt.big{grid-column:span 2;border-width:3px}
@@ -288,7 +290,7 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
  <section id="tab-challenges" class="tab hidden"><div class="panel-wrap pe"><h2>Challenges</h2><div id="chalBody"></div></div></section>
  <section id="tab-stats" class="tab hidden"><div class="panel-wrap pe"><h2>Stats</h2><div id="statsBody"></div></div></section>
  <section id="tab-shop" class="tab hidden"><div class="panel-wrap pe"><h2>Item Shop</h2><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn y" id="dailyBtn">Claim daily 250 ⚡</button></div><h3>Outfits</h3><div class="grid" id="shopSkins"></div><h3>Emotes</h3><div class="grid" id="shopEmotes"></div><h3>Pets</h3><div class="grid" id="shopPets"></div></div></section>
- <section id="tab-garage" class="tab hidden"><div class="garagebar pe"><button id="gPrev">‹</button><div><b id="gName"></b><span id="gType"></span><div class="stats" id="gStats"></div><div id="paintBox"></div></div><button id="gNext">›</button></div></section>
+ <section id="tab-garage" class="tab hidden"><div class="garagebar pe"><button id="gPrev">‹</button><div><b id="gName"></b><span id="gType"></span><div class="stats" id="gStats"></div><div id="paintBox"></div><button class="btn y" id="carShopBtn" style="margin-top:8px;width:100%">🏁 Car Shop · Apex Motors</button></div><button id="gNext">›</button></div></section>
  <section id="tab-creator" class="tab hidden"><div class="panel-wrap pe" style="text-align:center"><h2>Creator</h2><div style="font-size:15px;opacity:.75;letter-spacing:3px;margin-top:30px">STORMFALL WAS CREATED BY</div><div style="font-family:var(--fd,inherit);font-size:52px;font-weight:900;color:var(--a);margin:14px 0 40px;text-shadow:0 4px 24px rgba(0,0,0,.4)">Andrew Sanford</div></div></section>
  <section id="tab-settings" class="tab hidden"><div class="panel-wrap pe"><h2>Settings</h2>
   <div class="set">Mouse sensitivity <input type="range" id="sens" min="0.3" max="2.5" step="0.1"></div>
@@ -309,6 +311,9 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
 
 <div id="codeModal" class="modal hidden"><div class="mbox" style="width:min(340px,92vw);text-align:center"><h2 id="codeTitle">KEYPAD</h2><div id="codeScreen"></div><div class="keys"><button class="btn" data-ck="1">1</button><button class="btn" data-ck="2">2</button><button class="btn" data-ck="3">3</button><button class="btn" data-ck="4">4</button><button class="btn" data-ck="5">5</button><button class="btn" data-ck="6">6</button><button class="btn" data-ck="7">7</button><button class="btn" data-ck="8">8</button><button class="btn" data-ck="9">9</button><button class="btn" data-ck="C">C</button><button class="btn" data-ck="0">0</button><button class="btn" data-ck="OK">OK</button></div><div class="row"><button class="btn" id="codeClose">Cancel</button></div></div></div>
 <div id="pwModal" class="modal hidden"><div class="mbox" style="width:min(460px,92vw)"><h2>🔑 Secret codes</h2><p class="mpnote">Type your password to see the secret vault codes.</p><div class="pwbox"><input id="pwIn2" type="password" placeholder="Type the password" autocomplete="off"><button class="btn y" id="pwGo2">Unlock</button></div><div id="pwOut2"></div><div class="row"><button class="btn" id="pwClose">Close</button></div></div></div>
+<div id="dealerModal" class="modal hidden"><div class="mbox" style="width:min(980px,96vw);max-height:92vh;overflow:auto"><h2>🏁 APEX MOTORS</h2><div id="dealerBody"></div><div class="row"><button class="btn" id="dealerClose">Close</button></div></div></div>
+<div id="callModal" class="modal hidden"><div class="mbox" style="width:min(520px,94vw)"><h2>📱 Call my car</h2><p class="mpnote">It shows up right next to you.</p><div id="callBody"></div><div class="row"><button class="btn" id="callClose">Cancel</button></div></div></div>
+<button id="callBtn" class="hidden" title="Call my car (C)">📱</button>
 <div id="gangModal" class="modal hidden"><div class="mbox" style="width:min(560px,94vw)"><h2 id="gangTitle">THE JOB</h2><div id="gangBody"></div><div class="row"><button class="btn" id="gangNo">Not now</button><button class="btn y" id="gangYes">Take the job</button></div></div></div>
 <div id="telModal" class="modal hidden"><div class="mbox" style="width:min(720px,95vw)"><h2>Teleport Booth</h2><div id="telBody"></div><div class="row"><button class="btn" id="telCancel">Open door</button><button class="btn y" id="telGo">Teleport</button></div></div></div>
 <div id="telFlash" style="position:fixed;inset:0;background:radial-gradient(circle,#fff,#a855f7);opacity:0;pointer-events:none;z-index:30"></div>
@@ -731,7 +736,7 @@ function bodyShapes(kind,L){const h=L/2,s=new THREE.Shape(),g=new THREE.Shape();
  else{xf=h-.9;xr=-h+.9;wr=.4;arches(s,h,.48,xr,xf,wr,.5);s.lineTo(h-.15,.45);s.quadraticCurveTo(h+.04,.5,h,.92);s.lineTo(h-.7,1.05);s.lineTo(-h,1.08);s.lineTo(-h,.48);
   g.moveTo(h*.62,1.03);g.lineTo(h*.3,1.62);g.lineTo(-h*.92,1.62);g.lineTo(-h*.97,1.06);g.lineTo(h*.62,1.03);roof=[-h*.31,1.66,h*1.25];}
  return {s,g,xf,xr,wr,roof};}
-function buildVehicle(id,color,rim){const s=CARS[id];
+function buildVehicle(id,color,rim){const s=CARS[id];if(s.custom)return buildCustomCar(s,color,rim);
  if(s.type==='bike')return buildBike(s,color,rim);if(s.type==='truck')return buildTruck(s,color);if(s.rocketShip)return buildRocket();if(s.yacht)return buildYacht(s);if(s.jetski)return buildJetski();if(s.fishboat)return buildFishBoat();if(s.cruise)return buildCruise();if(s.type==='boat')return buildBoat(s);if(s.type==='heli')return buildHeli(s);if(s.type==='plane')return buildPlane(s,color);
  const root=new THREE.Group(),model=new THREE.Group();model.rotation.y=-Math.PI/2;root.add(model);
  const L=s.L,W=s.W,h=L/2,B=.06;const sh=bodyShapes(s.kind,L);const col=color??s.color;
@@ -971,8 +976,7 @@ function buildCity(R,MP){const sc=world.scene,y0=CITY_H;
   if(sp==='bank'){bld(bx,bz+12,54,30,24,'white');for(let i=-3;i<=3;i++){const c=mesh(cyl(.9,1,12,14),stdMat(0xece8de,.6));c.position.set(bx+i*7,y0+6,bz-6);sc.add(c);}
    const ped=mesh(box(56,3,10),stdMat(0xe4e0d6,.6));ped.position.set(bx,y0+13.5,bz-4);sc.add(ped);const s=signMesh('HARBOR BANK',30,4,'#1a1a1a','#e9c46a',1.2);s.position.set(bx,y0+13.5,bz-9.05);s.rotation.y=Math.PI;sc.add(s);
    const stp=mesh(box(50,.5,6),stdMat(0xd8d4cc,.8),false,true);stp.position.set(bx,y0+.25,bz-12);sc.add(stp);addCollider(bx-28,bx+28,bz-9,bz-3,y0+15);}
-  else if(sp==='showroom'){const g=mesh(box(56,10,20),M.glass);g.position.set(bx,y0+5,bz-18);sc.add(g);addCollider(bx-28,bx+28,bz-28,bz-8,y0+10);const rf=mesh(box(58,.8,22),stdMat(0x202226,.4,.6));rf.position.set(bx,y0+10.4,bz-18);sc.add(rf);
-   const s=signMesh('APEX MOTORS',22,3,'#0d0d10','#ffffff',1.5);s.position.set(bx,y0+12.5,bz-6.9);sc.add(s);const pad=mesh(box(56,.12,26),new THREE.MeshPhysicalMaterial({color:0x2a2c30,roughness:.15,metalness:.4,clearcoat:1}),false,true);pad.position.set(bx,y0+.14,bz+14);sc.add(pad);}
+  else if(sp==='showroom'){buildDealer(bx,bz,y0);}
   else if(sp==='medical'){bld(bx,bz-8,50,40,18,'white');const s=signMesh('+ MEDICAL',16,3.4,'#ffffff','#1f9d55',1);s.position.set(bx,y0+15,bz+12.05);sc.add(s);}
   else if(sp==='plaza'){const gr=mesh(box(58,.3,58),stdMat(0x4e7b35,.95),false,true);gr.position.set(bx,y0+.1,bz);sc.add(gr);
    const f1=mesh(cyl(7,7.4,1,32),stdMat(0xcfc9bd,.7),true,true);f1.position.set(bx,y0+.5,bz);sc.add(f1);const fw=mesh(cyl(6.3,6.3,.2,32),new THREE.MeshStandardMaterial({color:0x2a7aa0,roughness:.05,metalness:.3}),false);fw.position.set(bx,y0+.95,bz);sc.add(fw);
@@ -1211,7 +1215,7 @@ function updateVehicles(dt){
   if(v.ai&&v.ai.traffic){trafficStep(v,dt);if(!far)syncVehicle(v,dt);continue;}
   let I=vInput(v);if(v.ai&&v.ai.cop)I=policeAI(v,dt);else if(v.ai&&v.ai.racer)I=racerAI(v,dt);
   if(!v.driver&&!(v.ai&&(v.ai.cop||v.ai.racer))&&Math.abs(v.speed)<.05&&v.type!=='heli'&&v.type!=='plane'&&v.vel.lengthSq()<.01&&v.vy===0)continue;
-  if(v.type==='heli')heliPhys(v,dt,I);else if(v.type==='plane')planePhys(v,dt,I);else if(v.type==='rocket')rocketPhys(v,dt,I);else groundPhys(v,dt,I);
+  if(v.type==='heli')heliPhys(v,dt,I);else if(v.type==='plane')planePhys(v,dt,I);else if(v.type==='rocket')rocketPhys(v,dt,I);else if(v.spec&&v.spec.fly)flyPhys(v,dt,I);else groundPhys(v,dt,I);
   syncVehicle(v,dt);}
  for(let i=world.vehicles.length-1;i>=0;i--)if(world.vehicles[i].remove)removeVehicle(world.vehicles[i]);
  const vs=world.vehicles;for(let i=0;i<vs.length;i++){const a=vs[i];if(a.dead>0)continue;for(let j=i+1;j<vs.length;j++){const b=vs[j];if(b.dead>0)continue;if(Math.abs(a.speed)<.5&&Math.abs(b.speed)<.5)continue;
@@ -1521,7 +1525,7 @@ function interactInfo(){if(P.dead||P.sky)return null;
   if(P.bag>0&&d2(P.pos,SPOTS.safe)<5.5){if(W.stars>0)return{text:'Lose the cops before you stash the loot!'};return{key:'E',text:`Stash ${P.bag} ⚡ at the Safehouse`,act:()=>{const n=P.bag;P.bag=0;earn(n);SAVE.stats.heists++;persist();track('heist');SND.buy();toast(`+${n} Volts banked!`);if(m.mode==='chase')endMatch('win','CLEAN GETAWAY','The cash is safe.',{});}};}}
  if(m.mission==='intel'&&m.stage===0&&d2(P.pos,PEAK)<2.6)return{key:'E',hold:3,text:'Hold E to grab the intel',act:()=>{m.stage=1;world.scene.remove(m.intelRing);m.wps=[{pos:new V3(SPOTS.pad.x,12,SPOTS.pad.z),label:'Extract',cls:''}];toast('Intel secured! Get to the City Helipad');world.intelMesh.visible=false;
   for(let i=0;i<4;i++){const p=randLand(P.pos.x,P.pos.z,60,2);makeBot({role:'hostile',team:9,skin:'syndicate',x:p.x,z:p.z,acc:.24,dmg:7,name:'Syndicate Reinforcement'}).target=PE;}}};
- const dr=doorInfo();if(dr)return dr;const gi=gangInfo();if(gi)return gi;const ci=careerInfo();if(ci)return ci;const pk=pickupSwapInfo();if(pk)return pk;
+ const dr=doorInfo();if(dr)return dr;const gi=gangInfo();if(gi)return gi;const dli=dealerInfo();if(dli)return dli;const ci=careerInfo();if(ci)return ci;const pk=pickupSwapInfo();if(pk)return pk;
  const v=nearestVehicle();if(v&&v.lockH&&!ownsH(v.lockH))return{text:`Buy the ${HOUSES.find(h=>h.id===v.lockH).name} to drive this ${v.spec.name}`};if(v){const steal=v.ai&&(v.ai.traffic||v.ai.cop);return{key:'E',text:(steal?'Steal ':'Drive ')+v.spec.name,act:()=>enterVehicle(v)};}
  return careerFishInfo();}
 /* end */
@@ -1616,7 +1620,7 @@ function updateCamera(dt){mouseIdle+=dt;let tx,ty,tz,dist,fov=62;const fx=Math.s
 
 /* ================= GAME LOOP ================= */
 function updateGame(dt){T+=dt;DT=dt;ENTS=[PE,...bots.filter(b=>b.alive),...netEnts()];
- updatePlayer(dt);updateVehicles(dt);for(const b of bots)updateBot(b,dt);if(frameN%120===0)bots=bots.filter(b=>!b.removed);updatePeds(dt);updateMode(dt);updatePickups(dt);updateRockets(dt);updateBirds(dt);updateBuild(dt);updatePowers(dt);if(world.MP.isles){updateGarages(dt);updateSecrets(dt);updateDream(dt);updateMoonEnv();}updateBooths(dt);updateFX(dt);if(NET.inMatch)netUpdate(dt);updateCamera(dt);updateHUD(dt);}
+ updatePlayer(dt);updateVehicles(dt);for(const b of bots)updateBot(b,dt);if(frameN%120===0)bots=bots.filter(b=>!b.removed);updatePeds(dt);updateMode(dt);updatePickups(dt);updateRockets(dt);updateBirds(dt);updateBuild(dt);updatePowers(dt);updateDealer(dt);if(world.MP.isles){updateGarages(dt);updateSecrets(dt);updateDream(dt);updateMoonEnv();}updateBooths(dt);updateFX(dt);if(NET.inMatch)netUpdate(dt);updateCamera(dt);updateHUD(dt);}
 
 /* ================= LOBBY ================= */
 const lobby={scene:new THREE.Scene(),char:null,mates:[],car:null,carIdx:0,rot:0,drag:false,emote:null,emoteT:0,tab:'play',camT:new V3(0,1.35,4.6),look:new V3(0,1.05,0)};
@@ -3174,7 +3178,7 @@ function buyPass(P2){passSave();if(SAVE.passes[P2.id]&&SAVE.passes[P2.id].own)re
 function rewardLabel(r){if(!r)return{t:'?',k:'',c:'#888'};if(r.v)return{t:`${r.v.toLocaleString()} Volts`,k:'Volts',c:'#ffd23f'};
  if(r.paint){const p=PAINTS.find(x=>x.id===r.paint);return{t:p.n,k:'Car paint',c:hex(p.c)};}
  if(r.skin){const s=SKINS.find(x=>x.id===r.skin);return{t:s.name,k:s.season?'Season 1 Outfit':s.power?'Outfit · ✨ Power':'Outfit',c:RAR[s.rar][1],skin:s.id};}return{t:'?',k:'',c:'#888'};}
-const POWER_TXT={gold:'✨ Gold touch: vehicles, builds, people and bots you touch turn to solid gold (bots freeze for a few seconds).',ice:'❄️ Ice touch: everything you touch freezes into ice (bots freeze solid for a few seconds).',ghost:'👻 Press X (or the 👻 button) to turn invisible for 12 seconds. Bots can\'t see you, and anything you touch turns see-through.'};
+const POWER_TXT={gold:'✨ Gold touch: vehicles, builds, people and bots you touch turn to solid gold (bots freeze for a few seconds).',ice:'❄️ Ice touch: people and bots you touch freeze solid for 30 seconds. Vehicles you touch stay frozen in ice until the match restarts.',ghost:'👻 Press X (or the 👻 button) to turn invisible for 12 seconds. Bots can\'t see you, and anything you touch turns see-through.'};
 function renderPasses(){passSave();const L=passLevel(),into=SAVE.xp-L*XP_LEVEL;const sel=passSel;
  const cards=PASSES.map(P2=>{const own=SAVE.passes[P2.id]&&SAVE.passes[P2.id].own;return`<button class="passcard${sel===P2.id?' on':''}" data-pass="${P2.id}" style="--pc:${P2.color}"><span class="pi">${P2.icon}</span><b>${P2.name}</b><small>${own?'✓ Owned':'⚡ '+P2.price.toLocaleString()}</small></button>`;}).join('')+`<button class="passcard${sel==='free'?' on':''}" data-pass="free" style="--pc:#9aa4b4"><span class="pi">🎁</span><b>Free Track</b><small>Everyone gets it</small></button>`;
  let body='';
@@ -3203,7 +3207,7 @@ function untouch(root){root.traverse(o=>{if(o.isMesh&&o.userData.pm0!==undefined
 const myPower=()=>{const s=SKINS.find(x=>x.id===(P.charSkin||SAVE.skin));return s&&s.power||null;};
 function powerFx(pos,k){for(let i=0;i<10;i++)puff(pos.x+rnd(-1,1),pos.y+rnd(.2,1.8),pos.z+rnd(-1,1),{life:.8,vx:rnd(-2,2),vy:rnd(1,3),vz:rnd(-2,2),size:.35,grow:.4,color:k==='gold'?0xffd76a:k==='ice'?0xbfefff:0xb48cff,a:.8});}
 function powerTouch(root,pos,k){if(!root||root.userData.pw===k)return false;touchify(root,k);powerFx(pos,k);SND.tone(k==='gold'?1300:k==='ice'?1700:500,.18,'sine',.06,k==='ice'?2400:900);return true;}
-function updatePowers(dt){if(state!=='game'||!match||P.dead)return;const k=myPower();
+function updatePowers(dt){if(state!=='game'||!match)return;for(const p of peds){if(p.statueT>0){p.statueT-=dt;if(p.statueT<=0){p.statue=0;untouch(p.char.root);powerFx(p.pos,'ice');}}}if(P.dead)return;const k=myPower();
  if(!k){if(P.invis>0)endInvis();return;}
  if(!match.powHint){match.powHint=1;setTimeout(()=>toast(POWER_TXT[k],5200),1500);}
  if(k==='ghost'){if(P.invis>0){P.invis-=dt;if(P.invis<=0)endInvis();}else P.invCD=Math.max(0,(P.invCD||0)-dt);}
@@ -3211,8 +3215,8 @@ function updatePowers(dt){if(state!=='game'||!match||P.dead)return;const k=myPow
  if(P.char&&P.char.p.gun&&P.char.p.gun.userData.pw!==touchK&&k!=='ghost')touchify(P.char.p.gun,touchK);
  if(P.veh){if(P.veh.vis&&!P.veh.vis.rocket)powerTouch(P.veh.vis.root,P.veh.pos,touchK);return;}
  for(const v of world.vehicles){if(v.vis.rocket||v.vis.yacht||v.vis.cruise)continue;const r=(VRAD[v.type]||2.5)+.9;if(Math.abs(v.pos.x-P.pos.x)>r+3||Math.abs(v.pos.z-P.pos.z)>r+3)continue;if(Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)<r&&Math.abs(v.pos.y-P.pos.y)<3)powerTouch(v.vis.root,v.pos,touchK);}
- for(const p of peds){if(p.dead||p.statue)continue;if(Math.hypot(p.pos.x-P.pos.x,p.pos.z-P.pos.z)<1.3&&Math.abs(p.pos.y-P.pos.y)<2){powerTouch(p.char.root,p.pos,touchK);if(touchK!=='ghost')p.statue=1;}}
- for(const b of bots){if(!b.alive||b.role==='mate')continue;if(Math.hypot(b.pos.x-P.pos.x,b.pos.z-P.pos.z)<1.5&&Math.abs(b.pos.y-P.pos.y)<2){if(touchK==='ghost'){powerTouch(b.char.root,b.pos,'ghost');}else if(!(b.frozenT>0)){powerTouch(b.char.root,b.pos,touchK);b.frozenT=4;}}}
+ for(const p of peds){if(p.dead||p.statue)continue;if(Math.hypot(p.pos.x-P.pos.x,p.pos.z-P.pos.z)<1.3&&Math.abs(p.pos.y-P.pos.y)<2){powerTouch(p.char.root,p.pos,touchK);if(touchK!=='ghost'){p.statue=1;if(touchK==='ice')p.statueT=30;}}}
+ for(const b of bots){if(!b.alive||b.role==='mate')continue;if(Math.hypot(b.pos.x-P.pos.x,b.pos.z-P.pos.z)<1.5&&Math.abs(b.pos.y-P.pos.y)<2){if(touchK==='ghost'){powerTouch(b.char.root,b.pos,'ghost');}else if(!(b.frozenT>0)){powerTouch(b.char.root,b.pos,touchK);b.frozenT=touchK==='ice'?30:4;}}}
  if(typeof BUILD!=='undefined'){const pre=NET.active?(NET.host?'h':myPeerId()):'l';for(const pc of BUILD.pieces){if(pc.pw||!String(pc.id).startsWith(pre+'-'))continue;pc.pw=1;if(touchK==='ghost')continue;for(const m2 of pc.meshes){m2.userData.pm0=m2.material;m2.material=pmats()[touchK];}}}}
 function startInvis(){if(state!=='game'||myPower()!=='ghost'||P.dead)return;if(P.invis>0)return;if((P.invCD||0)>0){toast(`Invisibility recharging… ${Math.ceil(P.invCD)}s`,1200);return;}
  P.invis=12;touchify(P.char.root,'ghost');powerFx(P.pos,'ghost');SND.tone(700,.5,'sine',.1,200);bigMsg('INVISIBLE','12 seconds · bots can\'t see you',1.4);}
@@ -3220,6 +3224,135 @@ function endInvis(){P.invis=0;P.invCD=15;if(P.char)untouch(P.char.root);SND.tone
 addEventListener('keydown',e=>{if(e.code==='KeyX'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))startInvis();});
 (function(){const b=document.createElement('button');b.id='powBtn';b.className='hidden';b.textContent='👻';b.title='Turn invisible (X)';b.onclick=e=>{e.preventDefault();startInvis();};b.addEventListener('touchstart',e=>{e.preventDefault();startInvis();},{passive:false});document.body.appendChild(b);})();
 setInterval(()=>{const b=$('#powBtn');if(b)b.classList.toggle('hidden',!(state==='game'&&!paused&&myPower()==='ghost'));},400);
+/* ================= APEX MOTORS: luxury cars, supercars, pickups, flying cars + dealership ================= */
+Object.assign(CARS,{
+ regent:{name:'Regent Sovereign',sub:'Two-tone luxury limousine',type:'car',custom:'luxe',color:0x0b0b0e,top:0xf2f0ea,hood:0x0b0b0e,metal:.6,L:5.8,W:2.06,wr:.42,rim:0xd8dce2,max:70,accel:10,steer:1.5,price:30000,cat:'Luxury'},
+ regent_w:{name:'Regent Sovereign Blanc',sub:'Pearl white with a black hood',type:'car',custom:'luxe',color:0xf2f0ea,top:0xf2f0ea,hood:0x0b0b0e,metal:.3,L:5.8,W:2.06,wr:.42,rim:0x15161a,max:70,accel:10,steer:1.5,price:32000,cat:'Luxury'},
+ furia:{name:'Vortek Furia',sub:'Gold V10 supercar',type:'car',custom:'wedge',color:0xe0a81c,metal:.6,L:4.55,W:2.04,wr:.36,rim:0x141414,max:94,accel:17,steer:2.0,price:40000,cat:'Supercar'},
+ solare:{name:'Vortek Solare',sub:'Yellow V12 hybrid flagship',type:'car',custom:'wedge',color:0xf2c018,metal:.55,L:4.9,W:2.08,wr:.37,rim:0x1a1a1a,max:98,accel:18,steer:1.95,price:50000,cat:'Supercar',hex:1},
+ scorpio:{name:'Vortek Scorpio',sub:'Racing-green with scissor doors',type:'car',custom:'wedge',color:0x1d4a2c,metal:.7,L:4.9,W:2.08,wr:.37,rim:0xc8ccd2,caliper:0xff6a1a,max:100,accel:18.5,steer:2.0,price:55000,cat:'Supercar',hex:1,scissor:1},
+ workhorse:{name:'Workhorse XL',sub:'Silver crew-cab work truck',type:'car',custom:'pickup',color:0xbfc4c8,metal:.6,L:5.9,W:2.15,wr:.44,lift:0,rim:0xc8ccd2,max:58,accel:9,steer:1.45,price:9000,cat:'Pickup'},
+ trailhand:{name:'Trailhand',sub:'Compact extended-cab pickup',type:'car',custom:'pickup',color:0xdfe2e4,metal:.4,L:5.4,W:2.0,wr:.42,lift:0,rim:0x2a2a2a,max:56,accel:9,steer:1.6,price:8000,cat:'Pickup',short:1},
+ ridgeback_b:{name:'Ridgeback Rebel',sub:'Blue off-road pickup',type:'car',custom:'pickup',color:0x2a6ad8,metal:.5,L:5.9,W:2.2,wr:.5,lift:.18,rim:0x1a1a1a,flares:1,max:62,accel:10.5,steer:1.5,price:14000,cat:'Pickup'},
+ trailmaster:{name:'Trailmaster',sub:'Sage-green trail truck',type:'car',custom:'pickup',color:0x8fae6a,metal:.35,L:5.6,W:2.15,wr:.5,lift:.25,rim:0x2a2a2a,flares:1,lightbar:1,max:60,accel:10,steer:1.55,price:15000,cat:'Pickup'},
+ ridgeback:{name:'Ridgeback 1500 TR',sub:'Olive-green super truck',type:'car',custom:'pickup',color:0x3a4a2e,metal:.5,L:6.0,W:2.25,wr:.52,lift:.3,rim:0x1a1a1a,flares:1,max:70,accel:12,steer:1.5,price:18000,cat:'Pickup'},
+ dunestalker:{name:'Dune Stalker',sub:'Long-travel desert jumper',type:'car',custom:'pickup',color:0x1e2124,metal:.45,L:5.9,W:2.3,wr:.55,lift:.42,rim:0x2a2a2a,flares:1,lightbar:1,max:72,accel:12.5,steer:1.55,price:22000,cat:'Pickup'},
+ demon:{name:'Ridgeback Demon',sub:'Blacked-out 700hp monster',type:'car',custom:'pickup',color:0x101113,metal:.5,L:6.0,W:2.25,wr:.52,lift:.25,rim:0x0e0e0e,flares:1,max:80,accel:14,steer:1.5,price:25000,cat:'Pickup'},
+ aether:{name:'Aether GT',sub:'Drives AND flies · press F',type:'car',custom:'wedge',fly:1,color:0x1a1f2e,metal:.8,L:4.8,W:2.1,wr:.36,rim:0x3ec7ff,glow:0x3ec7ff,max:90,accel:16,steer:2.0,flyMax:70,price:70000,cat:'Flying car',hex:1},
+ celestia:{name:'Celestia X',sub:'Ultimate flying hypercar · press F',type:'car',custom:'wedge',fly:1,color:0xf4f4f6,metal:.3,L:5.0,W:2.12,wr:.37,rim:0xffc640,glow:0xffc640,max:105,accel:19,steer:2.1,flyMax:110,price:100000,cat:'Flying car',hex:1,scissor:1},
+});
+const DEALER_CARS=['trailhand','workhorse','ridgeback_b','trailmaster','ridgeback','dunestalker','demon','regent','regent_w','furia','solare','scorpio','aether','celestia'];
+function dealerSave(){SAVE.cars??=[];}dealerSave();
+/* ---------- models ---------- */
+function extrudeSide(shape,W){const g=new THREE.ExtrudeGeometry(shape,{depth:W,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:3,curveSegments:16});g.translate(0,0,-W/2);return g;}
+function buildCustomCar(s,color,rim){const root=new THREE.Group(),model=new THREE.Group();model.rotation.y=-Math.PI/2;root.add(model);
+ const L=s.L,W=s.W,h=L/2,col=color??s.color,pm=paint(col,s.metal??.55,.22);const add=(g,m,x,y,z,sh=true)=>{const o=mesh(g,m,sh);o.position.set(x,y,z);model.add(o);return o;};
+ const wheels=[],out={root,model,wheels,hideRider:true,camDist:8,camH:1.8,radius:2.5};let xf,xr,wr=s.wr,lift=0;
+ if(s.custom==='luxe'){xf=h-1.05;xr=-h+1.1;
+  const b=new THREE.Shape();b.moveTo(-h,.42);b.lineTo(xr-.55,.42);b.absarc(xr,wr,.55,Math.PI,0,true);b.lineTo(xf-.55,.42);b.absarc(xf,wr,.55,Math.PI,0,true);b.lineTo(h,.42);b.lineTo(h+.02,1.0);b.lineTo(h-.15,1.06);b.lineTo(-h+.4,1.08);b.quadraticCurveTo(-h,1.06,-h,.9);b.lineTo(-h,.42);
+  add(extrudeSide(b,W-.1),pm,0,0,0);
+  const hm=paint(s.hood,.6,.2);add(box(1.9,.06,W*.82),hm,h-1.05,1.08,0);
+  const g=new THREE.Shape();g.moveTo(h*.28,1.06);g.lineTo(h*.06,1.68);g.lineTo(-h*.5,1.7);g.lineTo(-h*.7,1.08);g.lineTo(h*.28,1.06);add(extrudeSide(g,W*.82),M.glass,0,0,0,false);
+  add(box(L*.4,.07,W*.8),paint(s.top,.5,.2),-h*.21,1.74,0);for(const z of[-1,1])add(box(L*.4,.6,.04),paint(s.top,.5,.2),-h*.21,1.4,z*W*.41,false);
+  const gr=new THREE.Group();gr.position.set(h+.06,.74,0);model.add(gr);const ch=M.chrome;gr.add(mesh(box(.12,.62,W*.42),ch));for(let i=-5;i<=5;i++){const bar=mesh(box(.05,.54,.03),stdMat(0x111111,.4,.6),false);bar.position.set(.05,0,i*W*.036);gr.add(bar);}
+  add(box(.1,.04,W*.42),ch,h+.1,1.06,0,false);
+  for(const z of[-1,1]){add(box(.06,.06,W*.2),M.head,h+.02,.92,z*W*.34,false);add(box(.05,.035,W*.2),M.head,h+.03,.8,z*W*.34,false);add(box(L*.7,.03,.02),ch,0,.55,z*(W/2+.03),false);add(box(.06,.28,W*.18),M.tail,-h-.02,.82,z*W*.36,false);}
+  add(box(.05,.12,.08),ch,h+.12,1.15,0,false);
+  out.camDist=9;out.camH=1.9;}
+ else if(s.custom==='wedge'){xf=h-.9;xr=-h+.95;
+  const b=new THREE.Shape();b.moveTo(-h,.34);b.lineTo(xr-.48,.34);b.absarc(xr,wr,.48,Math.PI,0,true);b.lineTo(xf-.48,.34);b.absarc(xf,wr,.48,Math.PI,0,true);b.lineTo(h-.1,.3);b.lineTo(h+.05,.44);b.lineTo(h-.35,.66);b.lineTo(h*.3,.82);b.lineTo(-h*.55,.9);b.lineTo(-h+.08,.86);b.lineTo(-h,.5);b.lineTo(-h,.34);
+  add(extrudeSide(b,W-.1),pm,0,0,0);
+  const g=new THREE.Shape();g.moveTo(h*.34,.82);g.quadraticCurveTo(h*.05,1.12,-h*.22,1.14);g.lineTo(-h*.55,1.0);g.lineTo(-h*.75,.88);g.lineTo(h*.34,.82);add(extrudeSide(g,W*.7),M.glass,0,0,0,false);
+  const carb=M.carbon;for(const z of[-1,1]){const it=add(box(.9,.24,.06),carb,-h*.22,.56,z*(W/2-.0),false);it.rotation.y=z*.08;
+   const l1=add(box(.5,.035,.03),s.glow?glowMat(s.glow,2.6):M.head,h-.32,.56,z*W*.33,false);l1.rotation.y=-z*.35;l1.rotation.z=-.15;const l2=add(box(.04,.18,.03),s.glow?glowMat(s.glow,2.6):M.head,h-.1,.48,z*W*.42,false);l2.rotation.z=.6;
+   if(s.hex){const t=add(box(.04,.05,W*.25),M.tail,-h-.02,.66,z*W*.24,false);}if(s.caliper){const c=mesh(box(.32,.18,.05),stdMat(s.caliper,.5,.3),false);c.position.set(xf,wr+.08,z*(W/2-.32));model.add(c);}}
+  if(!s.hex)add(box(.04,.05,W*.8),M.tail,-h-.01,.7,0,false);
+  add(box(.3,.18,W*.72),carb,-h+.06,.34,0,false);add(box(.5,.05,W*.85),carb,h-.1,.32,0,false);
+  const wing=add(box(.3,.03,W*.86),carb,-h+.25,.95,0,false);
+  if(s.scissor){out.doors=[];for(const z of[-1,1]){const pv=new THREE.Group();pv.position.set(h*.3,.82,z*(W/2-.02));model.add(pv);const d=mesh(box(1.35,.46,.05),pm);d.position.set(-.68,-.2,0);pv.add(d);const dw=mesh(box(.9,.26,.03),M.glass,false);dw.position.set(-.6,.06,0);pv.add(dw);out.doors.push(pv);}}
+  if(s.fly){const gm=glowMat(s.glow,2.8);out.flyFx=[];for(const z of[-1,1]){const n=add(cyl(.17,.22,.4,14).rotateZ(Math.PI/2),M.chrome,-h-.1,.58,z*.55,false);const f=mesh(new THREE.ConeGeometry(.16,1.2,10,1,true).rotateZ(Math.PI/2),new THREE.MeshBasicMaterial({color:s.glow,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}),false);f.position.set(-h-.85,.58,z*.55);f.visible=false;model.add(f);out.flyFx.push(f);
+    const wg=new THREE.Group();wg.position.set(-h*.35,.55,z*(W/2));model.add(wg);const wm=mesh(box(1.1,.04,.9),pm);wm.position.set(0,0,z*.45);wg.add(wm);const ws=mesh(box(1.0,.02,.04),gm,false);ws.position.set(0,.02,z*.88);wg.add(ws);wg.scale.z=.01;out.flyFx.push({wing:wg});}
+   const ul=add(box(L*.7,.02,W*.6),gm,0,.24,0,false);out.under=ul;ul.visible=false;}}
+ else{lift=s.lift||0;xf=h-1.0;xr=s.short?-h+1.15:-h+1.25;out.camDist=10;out.camH=2.4;out.radius=3;
+  const y=lift,cabF=h-1.75,cabR=s.short?-h*.12:-h*.32,bedR=-h;const hood=paint(col,s.metal,.25),trim=s.flares?stdMat(0x1a1a1a,.8):M.trim;
+  add(box(L-.1,.5,W-.1),pm,0,y+.72,0);add(box(h-cabF+.05,.42,W-.12),pm,(h+cabF)/2,y+1.18,0);
+  add(box(cabF-cabR,.92,W-.14),pm,(cabF+cabR)/2,y+1.42,0);add(box(cabF-cabR-.4,.55,W-.1),M.glass,(cabF+cabR)/2-.1,y+1.58,0,false);
+  add(box(cabF-cabR-.2,.08,W-.12),pm,(cabF+cabR)/2-.05,y+1.96,0);add(box(.05,.62,W-.26),M.glass,cabF+.01,y+1.58,0,false);
+  for(const z of[-1,1])add(box(cabR-bedR,.55,.08),pm,(cabR+bedR)/2,y+1.25,z*(W/2-.08));add(box(.08,.55,W-.1),pm,bedR+.05,y+1.25,0);add(box(cabR-bedR,.05,W-.2),stdMat(0x1a1a1a,.9),(cabR+bedR)/2,y+.98,0);
+  const gm=s.color<0x333333||s.flares?stdMat(0x0c0c0c,.5,.3):M.chrome;add(box(.1,.55,W*.7),gm,h+.02,y+1.1,0);if(s.flares){for(let i=-2;i<=2;i++)add(box(.03,.4,.08),M.head,h+.08,y+1.1,i*.32,false);}
+  for(const z of[-1,1]){add(box(.08,.12,.36),M.head,h+.03,y+1.22,z*W*.36,false);add(box(.06,.4,.12),M.tail,-h-.02,y+1.22,z*(W/2-.1),false);}
+  add(box(.18,.18,W),trim,h+.06,y+.55,0);add(box(.16,.16,W),trim,-h-.05,y+.55,0);
+  if(s.flares)for(const x of[xf,xr])for(const z of[-1,1])add(box(1.35,.16,.14),trim,x,y+wr+.05+.32,z*(W/2+.02));
+  if(s.lightbar){add(box(.12,.1,W*.8),stdMat(0x111111,.5),cabF-.2,y+2.06,0);add(box(.04,.06,W*.76),M.head,cabF-.13,y+2.06,0,false);}
+  for(const z of[-1,1]){const m=add(box(.14,.16,.1),pm,cabF-.1,y+1.6,z*(W/2+.08));}}
+ for(const [x,front] of[[xf,1],[xr,0]])for(const z of[-1,1]){const w=makeWheel(wr,s.custom==='pickup'?.34:.3,rim??s.rim,s.custom==='luxe'?10:s.custom==='pickup'?6:7);w.steer.position.set(x,wr,z*(W/2-.18));model.add(w.steer);wheels.push({...w,front});}
+ return out;}
+/* ---------- flying ---------- */
+function flyPhys(v,dt,I){const s=v.spec,on=v.driver==='player';v.lift=lerp(v.lift||0,v.flying?1:0,dt*2);
+ if(v.vis.flyFx)for(const f of v.vis.flyFx){if(f.wing)f.wing.scale.z=Math.max(.01,v.lift);else{f.visible=v.flying;f.scale.set(.8+Math.random()*.4,1,1);}}if(v.vis.under)v.vis.under.visible=v.lift>.3;
+ for(const w of v.vis.wheels)w.steer.rotation.x=v.lift*Math.PI/2*(w.steer.position.z>0?1:-1);
+ if(!v.flying){groundPhys(v,dt,I);return;}
+ const fx=Math.sin(v.heading),fz=Math.cos(v.heading);const g=Math.max(groundH(v.pos.x,v.pos.z),roofAt(v.pos.x,v.pos.z,v.pos.y),0);
+ const fw=on?I.f-I.b:0;v.heading+=(on?I.steer:0)*1.6*dt;const mx=s.flyMax||80;
+ v.vel.x+=fx*fw*mx*.9*dt;v.vel.z+=fz*fw*mx*.9*dt;const sp=Math.hypot(v.vel.x,v.vel.z);if(sp>mx){v.vel.x*=mx/sp;v.vel.z*=mx/sp;}
+ v.vel.x*=1-.6*dt;v.vel.z*=1-.6*dt;const vy=on?(I.up?1:0)-(I.dn?1:0):-.3;v.vel.y+=vy*22*dt;v.vel.y*=1-2.4*dt;
+ v.pos.addScaledVector(v.vel,dt);if(v.pos.y>700){v.pos.y=700;v.vel.y=0;}
+ const wet=groundH(v.pos.x,v.pos.z)<.3&&roofAt(v.pos.x,v.pos.z,v.pos.y)<-1e8;const gf=wet?1.2:g;if(v.pos.y<=gf){v.pos.y=gf;v.vel.y=Math.max(0,v.vel.y);if(wet){if(I.dn&&!v.wetT){v.wetT=1;toast('Can\'t land on water, fly over land first',1500);}}else if(I.dn||!on){v.flying=false;toast('Landed · driving mode',1200);}}if(!wet)v.wetT=0;
+ const hit=pushOut(v.pos,v.radius*.8,v.pos.y+.4);if(hit){v.vel.x*=.3;v.vel.z*=.3;}
+ v.speed=fx*v.vel.x+fz*v.vel.z;v.pitch=lerp(v.pitch,-fw*.12+(v.vel.y*.01),dt*3);v.roll=lerp(v.roll,-(on?I.steer:0)*.25,dt*3);
+ if(Math.random()<.5)puff(v.pos.x-fx*2.8,v.pos.y+.5,v.pos.z-fz*2.8,{life:.3,vx:-fx*5,vz:-fz*5,size:.4,grow:.6,color:s.glow,add:1});}
+addEventListener('keydown',e=>{if(e.code!=='KeyF'||e.repeat||state!=='game'||!P.veh||!P.veh.spec||!P.veh.spec.fly)return;const v=P.veh;
+ if(!v.flying){v.flying=true;v.vel.y=Math.max(v.vel.y,6);v.vel.x=Math.sin(v.heading)*Math.max(0,v.speed||0);v.vel.z=Math.cos(v.heading)*Math.max(0,v.speed||0);bigMsg('FLIGHT MODE','Space up · Shift down · W/S speed · F to land',1.8);SND.tone(400,.6,'sawtooth',.08,900);}
+ else{const wet=groundH(v.pos.x,v.pos.z)<.3&&roofAt(v.pos.x,v.pos.z,v.pos.y)<-1e8;if(wet){toast('Can\'t land on water, fly over land first',1500);return;}v.flying=false;toast('Landing… driving mode',1400);}});
+/* scissor doors open when parked & empty */
+function updateDealer(dt){for(const v of world.vehicles){const d=v.vis.doors;if(!d)continue;const want=!v.driver&&Math.hypot(v.pos.x-P.pos.x,v.pos.z-P.pos.z)<9?1:0;v.doorK=lerp(v.doorK||0,want,dt*3);for(const pv of d)pv.rotation.z=-v.doorK*1.15;}
+ for(const t of world.dealerTables||[])t.rotation.y+=dt*.35;}
+/* ---------- dealership building (replaces the old APEX MOTORS glass block) ---------- */
+function buildDealer(bx,bz,y0){const sc=world.scene,IM=isleMats(),K=makeKit();const x0=bx-28,x1=bx+28,z0=bz-28,z1=bz-8,H=10;world.dealer={x:bx,z:bz,y:y0,desk:{x:bx,z:z0+3},lot:{x:bx,z:bz+24}};
+ K.add('floor',56,.2,20,bx,y0+.1,(z0+z1)/2);K.add('roofD',58,.8,22,bx,y0+H+.4,(z0+z1)/2);addCollider(x0-1,x1+1,z0-1,z1+1,y0+H+.8,{bot:y0+H});
+ K.add('wallD',56,H,.4,bx,y0+H/2,z0+.2);addCollider(x0,x1,z0,z0+.4,y0+H);
+ for(const x of[x0,x1]){K.add('glassT',.1,H,20,x+(x===x0?.05:-.05),y0+H/2,(z0+z1)/2);addCollider(x-.15,x+.15,z0,z1,y0+H,{bot:y0});}
+ for(const [a,b] of[[x0,bx-6],[bx+6,x1]]){K.add('glassT',b-a,H,.1,(a+b)/2,y0+H/2,z1);addCollider(a,b,z1-.15,z1+.15,y0+H,{bot:y0});}
+ K.add('glassT',12,H-4.5,.1,bx,y0+4.5+(H-4.5)/2,z1);
+ for(let x=x0;x<=x1+.1;x+=7)K.add('steelD',.25,H,.25,x,y0+H/2,z1);
+ K.add('desk',6,1.1,1.4,bx,y0+.55,z0+3);addCollider(bx-3,bx+3,z0+2.3,z0+3.7,y0+1.1,{bot:y0});K.add('glowD',6.05,.06,1.45,bx,y0+1.12,z0+3);
+ K.done(sc,{...IM,floor:new THREE.MeshPhysicalMaterial({color:0xe8e8ea,roughness:.12,clearcoat:1}),roofD:stdMat(0x202226,.4,.6),wallD:stdMat(0x4a4e58,.6,.3),steelD:stdMat(0x2a2c30,.4,.7),desk:stdMat(0x111114,.3,.5),glowD:glowMat(0xffc640,2)});
+ const s=signMesh('APEX MOTORS',22,3,'#0d0d10','#ffc640',1.5);s.position.set(bx,y0+12.5,z1+1.1);sc.add(s);
+ const s2=signMesh('CAR SHOP · PRESS E AT THE DESK',9,1.2,'#0d0d10','#ffffff',.5);s2.position.set(bx,y0+4.2,z0+.45);sc.add(s2);
+ const pad=mesh(box(56,.12,26),new THREE.MeshPhysicalMaterial({color:0x2a2c30,roughness:.15,metalness:.4,clearcoat:1}),false,true);pad.position.set(bx,y0+.14,bz+14);sc.add(pad);
+ world.dealerTables=[];for(const [id,dx] of[['scorpio',-17],['celestia',0],['regent',17]]){const t=new THREE.Group();t.position.set(bx+dx,y0+.2,(z0+z1)/2+1);sc.add(t);t.add(mesh(cyl(3.4,3.4,.25,32),stdMat(0x111114,.3,.6),false,true));const ring=mesh(new THREE.TorusGeometry(3.4,.05,6,48),glowMat(0xffc640,2),false);ring.rotation.x=Math.PI/2;ring.position.y=.13;t.add(ring);
+  const vis=buildVehicle(id);vis.root.position.y=.13;if(vis.doors)for(const d of vis.doors)d.rotation.z=-1.15;t.add(vis.root);world.dealerTables.push(t);addCollider(bx+dx-3,bx+dx+3,(z0+z1)/2-2,(z0+z1)/2+4,y0+1.3,{bot:y0});
+  const lb=signMesh(CARS[id].name.toUpperCase()+' · ⚡'+CARS[id].price.toLocaleString(),6,.7,'#0d0d10','#ffc640',.4);lb.position.set(bx+dx,y0+.9,(z0+z1)/2+4.6);sc.add(lb);}}
+function dealerInfo(){const D=world.dealer;if(!D||P.veh||P.dead)return null;if(Math.hypot(P.pos.x-D.desk.x,P.pos.z-(D.desk.z+1.4))<2.4&&Math.abs(P.pos.y-D.y)<2)return{key:'E',text:'Open the Apex Motors car shop',act:()=>openDealer(true)};return null;}
+/* ---------- shop UI ---------- */
+let dealerInGame=false,dealerCat='All';
+function openDealer(inGame){dealerInGame=!!inGame;if(inGame){paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();}$('#dealerModal').classList.remove('hidden');renderDealer();SND.ui();}
+function closeDealer(){$('#dealerModal').classList.add('hidden');if(dealerInGame){paused=false;if(state==='game'&&!IS_TOUCH)lockPointer();}}
+const CAR_THUMBS={};
+function carThumb(id){if(CAR_THUMBS[id])return CAR_THUMBS[id];try{initThumbScene();const vis=buildVehicle(id);if(vis.doors)for(const d of vis.doors)d.rotation.z=-1.15;vis.root.rotation.y=-.75;thumbScene.background=rarityBg(CARS[id].fly?'legendary':CARS[id].cat==='Pickup'?'rare':'epic');thumbScene.add(vis.root);
+ const L=CARS[id].L;thumbCam.position.set(0,1.9+L*.1,L*1.05+2.2);thumbCam.lookAt(0,.75,0);const ex=renderer.toneMappingExposure;renderer.toneMappingExposure=1;CAR_THUMBS[id]=snap(thumbScene,thumbCam,320,200,30);renderer.toneMappingExposure=ex;thumbScene.remove(vis.root);restoreFrame();}catch(e){console.error(e);CAR_THUMBS[id]='';}return CAR_THUMBS[id];}
+function renderDealer(){dealerSave();const cats=['All','Pickup','Luxury','Supercar','Flying car'];const list=DEALER_CARS.filter(id=>dealerCat==='All'||CARS[id].cat===dealerCat);
+ $('#dealerBody').innerHTML=`<div class="row" style="justify-content:space-between;margin:0 0 10px"><div class="dtabs">${cats.map(c=>`<button class="dtab${c===dealerCat?' on':''}" data-dcat="${c}">${c==='Flying car'?'✈️ Flying':c}</button>`).join('')}</div><b class="dvolts">⚡ ${SAVE.volts.toLocaleString()}</b></div>
+ <div class="dgrid">${list.map(id=>{const c=CARS[id],own=SAVE.cars.includes(id);const img=carThumb(id);return`<div class="dcar${own?' own':''}">${img?`<img src="${img}" alt="">`:''}<div class="dinfo"><small>${c.cat}${c.fly?' · FLIES':''}</small><b>${c.name}</b><span>${c.sub}</span><span class="dstat">Top speed ${Math.round(c.max*3.6)} km/h${c.fly?` · flies ${Math.round(c.flyMax*3.6)} km/h`:''}</span></div>
+  ${own?(dealerInGame?`<button class="btn y" data-dout="${id}">🔑 Drive it out</button>`:`<span class="downed">✓ Owned</span>`):`<button class="btn${SAVE.volts>=c.price?' y':''}" data-dbuy="${id}">⚡ ${c.price.toLocaleString()}</button>`}</div>`;}).join('')}</div>
+ <p class="mpnote">${dealerInGame?'Cars you own can be driven out of any Apex Motors in the city. They park on the lot in front.':'Cars you buy can be driven out at Apex Motors in any city map (and the 📱 Call My Car button in a match).'} Flying cars: press <b>F</b> to take off and land.</p>`;}
+(function(){const m=$('#dealerModal');if(!m)return;m.addEventListener('click',e=>{const c=e.target.closest('[data-dcat]');if(c){dealerCat=c.dataset.dcat;renderDealer();SND.ui();return;}
+ const b=e.target.closest('[data-dbuy]');if(b){const id=b.dataset.dbuy,c2=CARS[id];if(SAVE.volts<c2.price){toast(`Need ⚡${(c2.price-SAVE.volts).toLocaleString()} more for the ${c2.name}`,2600);return;}
+  confirmBox(`Buy the ${c2.name}?`,`Costs ⚡${c2.price.toLocaleString()}. You have ⚡${SAVE.volts.toLocaleString()}.`,()=>{SAVE.volts-=c2.price;SAVE.cars.push(id);persist();SND.buy();renderDealer();if(typeof renderLobbyUI==='function'&&state!=='game')renderLobbyUI();toast(`The ${c2.name} is yours!${dealerInGame?' Tap Drive it out.':''}`,3000);},carThumb(id));return;}
+ const o=e.target.closest('[data-dout]');if(o){closeDealer();driveOut(o.dataset.dout);}});$('#dealerClose').onclick=closeDealer;})();
+function driveOut(id,near){let x,z,h=0,y;const D=world.dealer;
+ if(!near&&D){x=D.lot.x+rnd(-24,-12);z=D.lot.z+rnd(-1,1);h=Math.PI/2;y=D.y+.2;}else{const a=camYaw;x=P.pos.x+Math.sin(a+Math.PI/2)*5;z=P.pos.z+Math.cos(a+Math.PI/2)*5;h=camYaw+Math.PI;y=Math.max(groundH(x,z),roofAt(x,z,P.pos.y+2),0);}
+ if(match.myCar&&world.vehicles.includes(match.myCar)&&!match.myCar.driver)removeVehicle(match.myCar);
+ const v=spawnVehicle(id,x,z,h,{temp:1,y});match.myCar=v;if(!near&&D){P.pos.set(x+3,y+.2,z+4);P.vel.set(0,0,0);}fxFlash&&fxFlash();bigMsg(CARS[id].name.toUpperCase(),'Your car is ready',1.6);SND.buy();}
+function callCar(){if(state!=='game'||!match||P.veh||P.dead)return;dealerSave();if(!SAVE.cars.length){toast('Buy a car at Apex Motors first (lobby → Garage → Car Shop, or the dealership in the city)',3000);return;}
+ if(match.cfg&&['br','race'].includes(match.mode)){toast('You can\'t call your car in this mode',1800);return;}
+ openCallMenu();}
+function openCallMenu(){paused=true;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock();const m=$('#callModal');m.classList.remove('hidden');
+ $('#callBody').innerHTML=`<div class="opts">${SAVE.cars.map(id=>`<button class="opt" data-call="${id}">${CARS[id].fly?'✈️ ':''}${CARS[id].name}</button>`).join('')}</div>`;}
+(function(){const m=$('#callModal');if(!m)return;m.addEventListener('click',e=>{const b=e.target.closest('[data-call]');if(b){m.classList.add('hidden');paused=false;if(!IS_TOUCH)lockPointer();driveOut(b.dataset.call,true);}});$('#callClose').onclick=()=>{m.classList.add('hidden');paused=false;if(!IS_TOUCH)lockPointer();};})();
+addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&state==='game'&&!paused&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))callCar();});
+setInterval(()=>{const b=$('#callBtn');if(b)b.classList.toggle('hidden',!(state==='game'&&!paused&&match&&!['br','race'].includes(match.mode)&&(SAVE.cars||[]).length));},500);
+(function(){const b=$('#carShopBtn');if(b)b.onclick=()=>openDealer(false);const c=$('#callBtn');if(c){c.onclick=e=>{e.preventDefault();callCar();};}})();
 
 
 }

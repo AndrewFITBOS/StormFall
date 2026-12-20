@@ -210,6 +210,7 @@ body.touch #touch{display:block}
 .cbar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;margin-top:6px;overflow:hidden}.cbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff9a3c)}.cbar.big{height:14px}
 .passtop{margin-bottom:10px}.passtop>div:first-child{display:flex;justify-content:space-between;align-items:baseline}.passtop b{font-size:22px}.chal>div:first-child{display:flex;justify-content:space-between;gap:10px}.chal>div:first-child span{opacity:.75;font-size:14px}.chal em{display:block;text-align:right;margin-top:4px}.passgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.dcar{background:#141b2c;border:1px solid var(--ln);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.dcar.own{border-color:#5fd068}.dcar img{width:100%;display:block}.dinfo{padding:8px 10px;display:flex;flex-direction:column;gap:2px}.dinfo small{color:var(--a);font-weight:700;letter-spacing:1px;font-size:11px}.dinfo b{font-size:18px}.dinfo span{font-size:13px;opacity:.8}.dinfo .dstat{opacity:.6;font-size:12px}.dcar .btn{margin:0 10px 10px}.downed{margin:0 10px 12px;color:#5fd068;font-weight:800}.dcar .dret{background:#2a1d3a;color:#ffd23f;border:1px solid #ffd23f66;font-size:13px;padding:6px}.dtabs{display:flex;gap:6px;flex-wrap:wrap}.dtab{background:#141b2c;color:#fff;border:1px solid var(--ln);border-radius:20px;padding:6px 12px;font:inherit;cursor:pointer}.dtab.on{background:var(--a);color:#111;border-color:var(--a)}.dvolts{color:var(--a);font-size:18px}
+#dmgHud{position:fixed;left:50%;transform:translateX(-50%);bottom:118px;background:#0d1220cc;border:1px solid #ff8a3d88;border-radius:10px;padding:5px 12px;font-size:14px;color:#fff;z-index:20;pointer-events:none}#dmgHud.hidden{display:none}#dmgHud b{color:#ff8a3d}.rrow{display:flex;align-items:center;gap:10px;background:#141b2c;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:6px 0}.rrow div{flex:1}.rrow small{display:block;opacity:.7}.rbar{height:6px;background:#2a3246;border-radius:3px;margin-top:4px;overflow:hidden}.rbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#ff3b3b)}
 #callBtn{position:fixed;right:20px;bottom:222px;width:58px;height:58px;border-radius:50%;border:2px solid #ffc640;background:#1a1408cc;font-size:26px;z-index:30;cursor:pointer}#callBtn.hidden{display:none}
 .passcards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 12px}.passcard{background:#141b2c;border:2px solid var(--ln);border-radius:12px;padding:10px 6px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit}.passcard .pi{font-size:28px}.passcard b{font-size:14px}.passcard small{opacity:.75;font-size:12px}.passcard.on{border-color:var(--pc);box-shadow:0 0 0 2px var(--pc) inset,0 6px 22px rgba(0,0,0,.4);background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 22%,#141b2c),#141b2c)}
 .passhead{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 25%,#0f1522),#0f1522);border:1px solid var(--pc);border-radius:12px;padding:12px 14px;margin:10px 0}.passhead h3{margin:0 0 4px;color:var(--pc)}.passhead p{margin:2px 0;font-size:13px;opacity:.9}.passhead .perk{color:var(--pc);font-weight:700}.passhead .owned{font-weight:800;color:#5fd068;white-space:nowrap}
@@ -314,6 +315,8 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
 <div id="dealerModal" class="modal hidden"><div class="mbox" style="width:min(980px,96vw);max-height:92vh;overflow:auto"><h2>🏁 APEX MOTORS</h2><div id="dealerBody"></div><div class="row"><button class="btn" id="dealerClose">Close</button></div></div></div>
 <div id="callModal" class="modal hidden"><div class="mbox" style="width:min(520px,94vw)"><h2>📱 Call my car</h2><p class="mpnote">It shows up right next to you.</p><div id="callBody"></div><div class="row"><button class="btn" id="callClose">Cancel</button></div></div></div>
 <button id="callBtn" class="hidden" title="Call my car (C)">📱</button>
+<div id="repairModal" class="modal hidden"><div class="mbox" style="width:min(640px,95vw);max-height:90vh;overflow:auto"><h2>🔧 FIXIT AUTO REPAIR</h2><div id="repairBody"></div><div class="row"><button class="btn" id="repairClose">Close</button></div></div></div>
+<div id="dmgHud" class="hidden"></div>
 <div id="gangModal" class="modal hidden"><div class="mbox" style="width:min(560px,94vw)"><h2 id="gangTitle">THE JOB</h2><div id="gangBody"></div><div class="row"><button class="btn" id="gangNo">Not now</button><button class="btn y" id="gangYes">Take the job</button></div></div></div>
 <div id="telModal" class="modal hidden"><div class="mbox" style="width:min(720px,95vw)"><h2>Teleport Booth</h2><div id="telBody"></div><div class="row"><button class="btn" id="telCancel">Open door</button><button class="btn y" id="telGo">Teleport</button></div></div></div>
 <div id="telFlash" style="position:fixed;inset:0;background:radial-gradient(circle,#fff,#a855f7);opacity:0;pointer-events:none;z-index:30"></div>
@@ -969,6 +972,7 @@ function buildCity(R,MP){const sc=world.scene,y0=CITY_H;
  const styles=Object.keys(FACADES);
  for(const bx of BLOCKS)for(const bz of BLOCKS){const sp=SPECIAL[bx+','+bz];const dist=Math.hypot(bx,bz);const tall=()=>Math.max(10,lerp(95,20,dist/290)*(.45+R()*.75));
   if(OPEN_BLOCKS.includes(bx+','+bz)){const fl=3+Math.floor(R()*3);buildEnterable({x:bx,z:bz-8,w:30,d:24,floors:fl,y0:y0,ruin:false,rng:R,name:'Open building'});bld(bx,bz+21,50,14,tall()*.7,styles[Math.floor(R()*styles.length)]);continue;}
+  if(MP.isles&&bx===120&&bz===-120){buildRepairShop(bx,bz,y0);continue;}
   if(!sp){const r=R();const st=()=>styles[Math.floor(R()*styles.length)];
    if(r<.3)bld(bx,bz,48+R()*6,48+R()*6,tall()*1.2,st());
    else if(r<.65){bld(bx-14,bz,24,50,tall(),st());bld(bx+14,bz,24,50,tall(),st());}
@@ -1160,8 +1164,8 @@ function syncVehicle(v,dt){v.root.position.copy(v.pos);v.root.rotation.set(-v.pi
  if(vis.prop)vis.prop.rotation.x+=(.2+v.throttle)*dt*40*(v.driver?1:0);}
 function vInput(v){if(v.driver!=='player'||(match&&match.freeze))return{f:0,b:0,steer:0,hb:v.driver==='player'?1:0,up:0,dn:0,nitro:0};
  return{nitro:keys.ShiftLeft||keys.ShiftRight?1:0,f:keys.KeyW||keys.ArrowUp?1:0,b:keys.KeyS||keys.ArrowDown?1:0,steer:(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0),hb:keys.Space?1:0,up:keys.Space?1:0,dn:keys.ShiftLeft||keys.ShiftRight?1:0};}
-function groundPhys(v,dt,I){const s=v.spec;const thr=I.f-I.b;
- if(v.nitro===undefined)v.nitro=1;const nit=!!I.nitro&&v.nitro>.02&&thr>0&&v.type!=='truck';v.boost=nit;v.nitro=clamp(v.nitro+(nit?-dt/3:dt/9),0,1);const MX=s.max*(nit?1.35:1);
+function groundPhys(v,dt,I){const s=v.spec;const wreck=v.driver==='player'&&typeof carWrecked==='function'&&carWrecked(v);const thr=wreck?0:I.f-I.b;
+ if(v.nitro===undefined)v.nitro=1;const nit=!!I.nitro&&v.nitro>.02&&thr>0&&v.type!=='truck';v.boost=nit;v.nitro=clamp(v.nitro+(nit?-dt/3:dt/9),0,1);const MX=s.max*(nit?1.35:1)*(v.driver==='player'&&typeof carDmgMul==='function'?carDmgMul(v):1);
  if(nit){const bx=Math.sin(v.heading),bz=Math.cos(v.heading);if(Math.random()<.8)puff(v.pos.x-bx*(v.radius+.2),v.pos.y+.5,v.pos.z-bz*(v.radius+.2),{life:.25,vx:-bx*6,vz:-bz*6,size:.5,grow:.8,color:pick([0x66ccff,0xffa040,0xffffff]),add:1});}
  if(thr>0)v.speed+=(v.speed<0?s.accel*2.2:s.accel*(nit?2:1)*(1-Math.max(0,v.speed)/MX*.55))*dt;
  else if(thr<0)v.speed-=(v.speed>0?s.accel*2.2:s.accel*.6)*dt;
@@ -1179,7 +1183,7 @@ function groundPhys(v,dt,I){const s=v.spec;const thr=I.f-I.b;
   if(sp>8&&Math.random()<.6)puff(v.pos.x-fx*3.6+rnd(-1,1),.3,v.pos.z-fz*3.6+rnd(-1,1),{life:.9,vy:rnd(1,3),size:.8,grow:2,color:0xffffff,a:.7});return;}
  if(gh<-1.4){v.speed*=-.25;v.vel.multiplyScalar(-.25);}else{v.pos.x=nx;v.pos.z=nz;}
  const hit=pushOut(v.pos,v.radius,v.pos.y+.6);
- if(hit){const imp=Math.abs(v.speed);if(imp>12&&v.driver==='player'){P.shake=Math.min(imp/40,1);SND.tone(70,.25,'square',.25);}v.speed*=.35;const dot=v.vel.x*hit.nx+v.vel.z*hit.nz;if(dot<0){v.vel.x-=hit.nx*dot*1.3;v.vel.z-=hit.nz*dot*1.3;}}
+ if(hit){const imp=Math.abs(v.speed);if(v.driver==='player'&&typeof carHit==='function')carHit(v,imp,null);if(imp>12&&v.driver==='player'){P.shake=Math.min(imp/40,1);SND.tone(70,.25,'square',.25);}v.speed*=.35;const dot=v.vel.x*hit.nx+v.vel.z*hit.nz;if(dot<0){v.vel.x-=hit.nx*dot*1.3;v.vel.z-=hit.nz*dot*1.3;}}
  const L=v.type==='truck'?3:v.type==='bike'?.8:1.5;const g0=groundH(v.pos.x,v.pos.z),hf=groundH(v.pos.x+fx*L,v.pos.z+fz*L),hb=groundH(v.pos.x-fx*L,v.pos.z-fz*L);
  const gy=Math.max(g0,(hf+hb)/2);v.vy-=24*dt;v.pos.y+=v.vy*dt;if(v.pos.y<=gy){v.pos.y=gy;v.vy=0;}
  v.pitch=lerp(v.pitch,Math.atan2(hf-hb,2*L),Math.min(1,dt*8));
@@ -1207,7 +1211,7 @@ function planePhys(v,dt,I){const on=v.driver==='player';
  if(v.pos.y<=gg){const vy=fy*v.speed-(1-lift)*14;if((!onG&&vy<-12&&v.speed>20)||(g<-1&&v.speed>8)){crashVehicle(v);return;}v.pos.y=gg;if(v.pitch<0)v.pitch=0;}
  for(const b of colsNear(v.pos.x,v.pos.z))if(v.pos.x>b.x0-3&&v.pos.x<b.x1+3&&v.pos.z>b.z0-3&&v.pos.z<b.z1+3&&v.pos.y<b.top){if(v.speed>15){crashVehicle(v);return;}pushOut(v.pos,v.radius,v.pos.y);v.speed=0;}
  if(v.pos.y>900)v.pos.y=900;}
-function crashVehicle(v){explode(v.pos);if(v.driver==='player'){const p=v.pos.clone();exitVehicle(true);P.pos.copy(p);P.pos.y=Math.max(groundH(p.x,p.z),0)+1;damagePlayer(35,null);}
+function crashVehicle(v){explode(v.pos);if(v.driver==='player'){if(typeof carHit==='function')carHit(v,999,null);const p=v.pos.clone();exitVehicle(true);P.pos.copy(p);P.pos.y=Math.max(groundH(p.x,p.z),0)+1;damagePlayer(35,null);}
  v.dead=8;v.root.visible=false;v.speed=0;v.vel.set(0,0,0);}
 function updateVehicles(dt){
  for(const v of world.vehicles){if(v.driver==='remote')continue;if(v.dead>0){v.dead-=dt;if(v.dead<=0){if(v.temp)v.remove=1;else resetVehicle(v);}continue;}
@@ -1223,7 +1227,7 @@ function updateVehicles(dt){
   const nx=dx/d,nz=dz/d,ov=rr-d;const am=a.ai&&a.ai.traffic?0:1,bm=b.ai&&b.ai.traffic?0:1;
   if(a.ai&&a.ai.traffic&&b.driver==='player')a.ai=null;if(b.ai&&b.ai.traffic&&a.driver==='player')b.ai=null;
   const tot=(am+bm)||1;a.pos.x-=nx*ov*(am/tot);a.pos.z-=nz*ov*(am/tot);b.pos.x+=nx*ov*(bm/tot);b.pos.z+=nz*ov*(bm/tot);
-  const rel=Math.abs(a.speed-b.speed);a.speed*=.6;b.speed*=.6;if(rel>10&&(a.driver==='player'||b.driver==='player')){P.shake=.6;SND.tone(80,.2,'square',.25);}}}}
+  const rel=Math.abs(a.speed-b.speed);if(typeof carHit==='function'){if(a.driver==='player')carHit(a,rel,b);else if(b.driver==='player')carHit(b,rel,a);}a.speed*=.6;b.speed*=.6;if(rel>10&&(a.driver==='player'||b.driver==='player')){P.shake=.6;SND.tone(80,.2,'square',.25);}}}}
 /* traffic on city lanes */
 function trafficStep(v,dt){const t=v.ai;const fx=t.axis==='x'?t.dir:0,fz=t.axis==='z'?t.dir:0;let block=false;
  const chk=(px,pz)=>{const dx=px-v.pos.x,dz=pz-v.pos.z,al=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx);if(al>0&&al<11&&lat<2.6)block=true;};
@@ -1525,7 +1529,7 @@ function interactInfo(){if(P.dead||P.sky)return null;
   if(P.bag>0&&d2(P.pos,SPOTS.safe)<5.5){if(W.stars>0)return{text:'Lose the cops before you stash the loot!'};return{key:'E',text:`Stash ${P.bag} ⚡ at the Safehouse`,act:()=>{const n=P.bag;P.bag=0;earn(n);SAVE.stats.heists++;persist();track('heist');SND.buy();toast(`+${n} Volts banked!`);if(m.mode==='chase')endMatch('win','CLEAN GETAWAY','The cash is safe.',{});}};}}
  if(m.mission==='intel'&&m.stage===0&&d2(P.pos,PEAK)<2.6)return{key:'E',hold:3,text:'Hold E to grab the intel',act:()=>{m.stage=1;world.scene.remove(m.intelRing);m.wps=[{pos:new V3(SPOTS.pad.x,12,SPOTS.pad.z),label:'Extract',cls:''}];toast('Intel secured! Get to the City Helipad');world.intelMesh.visible=false;
   for(let i=0;i<4;i++){const p=randLand(P.pos.x,P.pos.z,60,2);makeBot({role:'hostile',team:9,skin:'syndicate',x:p.x,z:p.z,acc:.24,dmg:7,name:'Syndicate Reinforcement'}).target=PE;}}};
- const dr=doorInfo();if(dr)return dr;const gi=gangInfo();if(gi)return gi;const dli=dealerInfo();if(dli)return dli;const ci=careerInfo();if(ci)return ci;const pk=pickupSwapInfo();if(pk)return pk;
+ const dr=doorInfo();if(dr)return dr;const gi=gangInfo();if(gi)return gi;const dli=dealerInfo();if(dli)return dli;const rpi=repairInfo();if(rpi)return rpi;const ci=careerInfo();if(ci)return ci;const pk=pickupSwapInfo();if(pk)return pk;
  const v=nearestVehicle();if(v&&v.lockH&&!ownsH(v.lockH))return{text:`Buy the ${HOUSES.find(h=>h.id===v.lockH).name} to drive this ${v.spec.name}`};if(v){const steal=v.ai&&(v.ai.traffic||v.ai.cop);return{key:'E',text:(steal?'Steal ':'Drive ')+v.spec.name,act:()=>enterVehicle(v)};}
  return careerFishInfo();}
 /* end */
@@ -1620,7 +1624,7 @@ function updateCamera(dt){mouseIdle+=dt;let tx,ty,tz,dist,fov=62;const fx=Math.s
 
 /* ================= GAME LOOP ================= */
 function updateGame(dt){T+=dt;DT=dt;ENTS=[PE,...bots.filter(b=>b.alive),...netEnts()];
- updatePlayer(dt);updateVehicles(dt);for(const b of bots)updateBot(b,dt);if(frameN%120===0)bots=bots.filter(b=>!b.removed);updatePeds(dt);updateMode(dt);updatePickups(dt);updateRockets(dt);updateBirds(dt);updateBuild(dt);updatePowers(dt);updateDealer(dt);if(world.MP.isles){updateGarages(dt);updateSecrets(dt);updateDream(dt);updateMoonEnv();}updateBooths(dt);updateFX(dt);if(NET.inMatch)netUpdate(dt);updateCamera(dt);updateHUD(dt);}
+ updatePlayer(dt);updateVehicles(dt);for(const b of bots)updateBot(b,dt);if(frameN%120===0)bots=bots.filter(b=>!b.removed);updatePeds(dt);updateMode(dt);updatePickups(dt);updateRockets(dt);updateBirds(dt);updateBuild(dt);updatePowers(dt);updateDealer(dt);updateRepair(dt);if(world.MP.isles){updateGarages(dt);updateSecrets(dt);updateDream(dt);updateMoonEnv();}updateBooths(dt);updateFX(dt);if(NET.inMatch)netUpdate(dt);updateCamera(dt);updateHUD(dt);}
 
 /* ================= LOBBY ================= */
 const lobby={scene:new THREE.Scene(),char:null,mates:[],car:null,carIdx:0,rot:0,drag:false,emote:null,emoteT:0,tab:'play',camT:new V3(0,1.35,4.6),look:new V3(0,1.05,0)};
@@ -2756,7 +2760,7 @@ function tpClick(e){const b=e.target.closest('button');if(!b)return;const d=b.da
  else if(d.gear){const g=GEAR.find(x=>x.id===d.gear);if(SAVE.volts<g.price){toast(`Need ${g.price-SAVE.volts} more Volts`);return;}SAVE.volts-=g.price;SAVE.gear[g.id]=1;SND.buy();toast(g.n+' bought!');}
  else if(d.trade){const t=TRADES[+d.trade];for(const [k,n] of Object.entries(t.give))SAVE.fishBag[k]-=n;if(t.get.volts)pay(t.get.volts);if(t.get.item){SAVE.gear[t.get.item]=1;SND.buy();}toast(`Traded with ${t.who}!`);}
  else if(d.buyy||d.selly||d.buyh||d.sellh){const id=d.buyy||d.selly||d.buyh||d.sellh,isY=!!(d.buyy||d.selly),item=(isY?YACHTS:HOUSES).find(x=>x.id===id),list=isY?SAVE.props.yachts:SAVE.props.houses;
-  if(d.buyy||d.buyh){if(SAVE.volts<item.price){toast(`Need ${item.price-SAVE.volts} more Volts — work a job or fish to earn more!`,2600);return;}confirmBox('Buy '+item.name+'?',`This costs ${item.price} Volts. You have ${SAVE.volts}. You can sell it back any time for the full price.`,()=>{SAVE.volts-=item.price;list.push(id);persist();SND.buy();refreshProps(true);renderTP();toast(item.name+' is yours!'+(isY?' It has its own teleport booth on deck.':''),2800);});return;}
+  if(d.buyy||d.buyh){if((SAVE.repairDebt||0)>0){toast(`Pay your ⚡${Math.ceil(SAVE.repairDebt).toLocaleString()} damage bill at FixIt Auto Repair first`,3200);return;}if(SAVE.volts<item.price){toast(`Need ${item.price-SAVE.volts} more Volts — work a job or fish to earn more!`,2600);return;}confirmBox('Buy '+item.name+'?',`This costs ${item.price} Volts. You have ${SAVE.volts}. You can sell it back any time for the full price.`,()=>{SAVE.volts-=item.price;list.push(id);persist();SND.buy();refreshProps(true);renderTP();toast(item.name+' is yours!'+(isY?' It has its own teleport booth on deck.':''),2800);});return;}
   if(P.veh&&(P.veh.Y===item||P.veh.parentY&&P.veh.parentY.Y===item)){toast('Get off it before you sell it');return;}
   confirmBox('Sell '+item.name+'?',`You get ${item.price} Volts back.`,()=>{list.splice(list.indexOf(id),1);earn(item.price);persist();SND.buy();refreshProps(true);renderTP();toast(item.name+' sold');});return;}
  persist();renderTP();}
@@ -2876,7 +2880,7 @@ function boothInfo(){if(!world.booths||P.veh||P.dead)return null;for(const v of 
  for(const b of world.booths){if(!boothOn(b))continue;const d=Math.hypot(P.pos.x-b.x,P.pos.z-b.z);if(Math.abs(P.pos.y-b.y)>2)continue;
   if(d<.95)return{key:'E',text:'Shut the door · choose where to teleport',act:()=>openTel(b)};if(d<3.2)return{text:'Step inside the teleport booth'};}return null;}
 let telFrom=null,telPick=null;
-function boothOn(b){return !b.gangOnly||(match&&match.mode==='gang');}
+function boothOn(b){return (!b.gangOnly||(match&&match.mode==='gang'))&&(!b.careerOnly||(match&&match.mode==='career'));}
 function telDests(){const L=[];const seen=new Set();for(const b of world.booths){if(!boothOn(b))continue;const nm=b.name.startsWith('City ·')?null:b.name;if(!nm||seen.has(nm))continue;seen.add(nm);L.push(b);}return L;}
 function openTel(b){telFrom=b;telPick=null;b.door.visible=true;SND.tone(300,.25,'sine',.1,600);paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();
  $('#telModal').classList.remove('hidden');renderTel();}
@@ -3295,6 +3299,7 @@ function buildCustomCar(s,color,rim){const root=new THREE.Group(),model=new THRE
 function flyPhys(v,dt,I){const s=v.spec,on=v.driver==='player';v.lift=lerp(v.lift||0,v.flying?1:0,dt*2);
  if(v.vis.flyFx)for(const f of v.vis.flyFx){if(f.wing)f.wing.scale.z=Math.max(.01,v.lift);else{f.visible=v.flying;f.scale.set(.8+Math.random()*.4,1,1);}}if(v.vis.under)v.vis.under.visible=v.lift>.3;
  for(const w of v.vis.wheels)w.steer.rotation.x=v.lift*Math.PI/2*(w.steer.position.z>0?1:-1);
+ if(v.flying&&on&&typeof carWrecked==='function'&&carWrecked(v))v.flying=false;
  if(!v.flying){groundPhys(v,dt,I);return;}
  const fx=Math.sin(v.heading),fz=Math.cos(v.heading);const g=Math.max(groundH(v.pos.x,v.pos.z),roofAt(v.pos.x,v.pos.z,v.pos.y),0);
  const fw=on?I.f-I.b:0;v.heading+=(on?I.steer:0)*1.6*dt;const mx=s.flyMax||80;
@@ -3302,7 +3307,7 @@ function flyPhys(v,dt,I){const s=v.spec,on=v.driver==='player';v.lift=lerp(v.lif
  v.vel.x*=1-.6*dt;v.vel.z*=1-.6*dt;const vy=on?(I.up?1:0)-(I.dn?1:0):-.3;v.vel.y+=vy*22*dt;v.vel.y*=1-2.4*dt;
  v.pos.addScaledVector(v.vel,dt);if(v.pos.y>700){v.pos.y=700;v.vel.y=0;}
  const wet=groundH(v.pos.x,v.pos.z)<.3&&roofAt(v.pos.x,v.pos.z,v.pos.y)<-1e8;const gf=wet?1.2:g;if(v.pos.y<=gf){v.pos.y=gf;v.vel.y=Math.max(0,v.vel.y);if(wet){if(I.dn&&!v.wetT){v.wetT=1;toast('Can\'t land on water, fly over land first',1500);}}else if(I.dn||!on){v.flying=false;toast('Landed · driving mode',1200);}}if(!wet)v.wetT=0;
- const hit=pushOut(v.pos,v.radius*.8,v.pos.y+.4);if(hit){v.vel.x*=.3;v.vel.z*=.3;}
+ const hit=pushOut(v.pos,v.radius*.8,v.pos.y+.4);if(hit){if(on&&typeof carHit==='function')carHit(v,Math.hypot(v.vel.x,v.vel.z),null);v.vel.x*=.3;v.vel.z*=.3;}
  v.speed=fx*v.vel.x+fz*v.vel.z;v.pitch=lerp(v.pitch,-fw*.12+(v.vel.y*.01),dt*3);v.roll=lerp(v.roll,-(on?I.steer:0)*.25,dt*3);
  if(Math.random()<.5)puff(v.pos.x-fx*2.8,v.pos.y+.5,v.pos.z-fz*2.8,{life:.3,vx:-fx*5,vz:-fz*5,size:.4,grow:.6,color:s.glow,add:1});}
 addEventListener('keydown',e=>{if(e.code!=='KeyF'||e.repeat||state!=='game'||!P.veh||!P.veh.spec||!P.veh.spec.fly)return;const v=P.veh;
@@ -3348,7 +3353,7 @@ function returnCar(id){const c=CARS[id];if(!SAVE.cars.includes(id))return;if(car
   if(state==='game'&&match){for(const v of [...world.vehicles])if(v.id===id&&v!==P.veh&&v.temp!==false&&(v===match.myCar||(match.homeV||[]).includes(v)||(match.estateV||[]).includes(v)))removeVehicle(v);if(match.mode==='career'){try{houseExtras();estateExtras();}catch(e){}}}
   renderDealer();if(state!=='game'&&typeof renderLobbyUI==='function')renderLobbyUI();toast(`Returned the ${c.name}. +⚡${back.toLocaleString()}`,2600);},carThumb(id));}
 (function(){const m=$('#dealerModal');if(!m)return;m.addEventListener('click',e=>{const c=e.target.closest('[data-dcat]');if(c){dealerCat=c.dataset.dcat;renderDealer();SND.ui();return;}
- const b=e.target.closest('[data-dbuy]');if(b){const id=b.dataset.dbuy,c2=CARS[id];if(SAVE.volts<c2.price){toast(`Need ⚡${(c2.price-SAVE.volts).toLocaleString()} more for the ${c2.name}`,2600);return;}
+ const b=e.target.closest('[data-dbuy]');if(b){const id=b.dataset.dbuy,c2=CARS[id];if((SAVE.repairDebt||0)>0){toast(`Pay your ⚡${Math.ceil(SAVE.repairDebt).toLocaleString()} damage bill at FixIt Auto Repair first`,3200);return;}if(SAVE.volts<c2.price){toast(`Need ⚡${(c2.price-SAVE.volts).toLocaleString()} more for the ${c2.name}`,2600);return;}
   confirmBox(`Buy the ${c2.name}?`,`Costs ⚡${c2.price.toLocaleString()}. You have ⚡${SAVE.volts.toLocaleString()}.`,()=>{SAVE.volts-=c2.price;SAVE.cars.push(id);persist();SND.buy();renderDealer();if(state==='game'&&match&&match.mode==='career'){try{houseExtras();estateExtras();}catch(e){}}if(typeof renderLobbyUI==='function'&&state!=='game')renderLobbyUI();toast(`The ${c2.name} is yours!${dealerInGame?' Tap Drive it out.':''}`,3000);},carThumb(id));return;}
  const rt=e.target.closest('[data-dret]');if(rt){returnCar(rt.dataset.dret);return;}const o=e.target.closest('[data-dout]');if(o){closeDealer();driveOut(o.dataset.dout);}});$('#dealerClose').onclick=closeDealer;})();
 function driveOut(id,near){let x,z,h=0,y;const D=world.dealer;
@@ -3364,6 +3369,56 @@ function openCallMenu(){paused=true;for(const k in keys)keys[k]=false;if(documen
 addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&state==='game'&&!paused&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))callCar();});
 setInterval(()=>{const b=$('#callBtn');if(b)b.classList.toggle('hidden',!(state==='game'&&!paused&&match&&!['br','race'].includes(match.mode)&&(SAVE.cars||[]).length));},500);
 (function(){const b=$('#carShopBtn');if(b)b.onclick=()=>openDealer(false);const c=$('#callBtn');if(c){c.onclick=e=>{e.preventDefault();callCar();};}})();
+/* ================= CAREER: vehicle damage + FixIt Auto Repair ================= */
+const FULL_FIX={bike:50000,heli:150000,plane:150000,boat:40000,truck:60000};
+function fullCost(id){const s=CARS[id];if(!s)return 20000;if(s.repairFull)return s.repairFull;if(s.price)return s.price*(s.fly?4:5);
+ if(s.type==='bike')return 50000;if(s.hero)return id==='tourbill'?180000:220000;if(s.jetski)return 15000;return FULL_FIX[s.type]||20000;}
+function repairSave(){SAVE.carDmg??={};SAVE.repairDebt??=0;}repairSave();
+const careerOn=()=>state==='game'&&match&&match.mode==='career';
+function isMine(v){if(!v||!match)return false;if(SAVE.cars&&SAVE.cars.includes(v.id))return true;if(v===match.myCar)return true;if((match.homeV||[]).includes(v))return true;if((match.estateV||[]).includes(v)&&!v.lockH)return true;if(v.lockH&&typeof ownsH==='function'&&ownsH(v.lockH))return true;return false;}
+function vDmg(v){return isMine(v)?(SAVE.carDmg[v.id]||0):(v.dmg||0);}
+function carDmgMul(v){if(!careerOn())return 1;const d=vDmg(v);return d<40?1:1-(d-40)/120;}
+function carWrecked(v){return careerOn()&&vDmg(v)>=100;}
+function addDmg(v,d){if(v.vis&&v.vis.yacht||v.vis&&v.vis.cruise||v.type==='rocket')return 0;const was=vDmg(v),now=Math.min(100,was+d),real=now-was;if(real<=0)return 0;
+ const cost=fullCost(v.id)*real/100;if(isMine(v))SAVE.carDmg[v.id]=now;else{v.dmg=now;SAVE.repairDebt=(SAVE.repairDebt||0)+cost;}return cost;}
+function carHit(v,imp,other){if(!careerOn()||imp<4.5)return;const t=performance.now();if(v.hitT&&t-v.hitT<450)return;v.hitT=t;
+ const d=imp>=999?100:Math.min(100,(imp-4)*1.6);const mine=addDmg(v,d);let theirs=0;if(other){other.hitT=t;theirs=addDmg(other,d*.8);}persist();
+ const wreck=vDmg(v)>=100;const parts=[];if(mine>0)parts.push(`${isMine(v)?'your':'this'} car ⚡${Math.round(mine).toLocaleString()}`);if(theirs>0)parts.push(`their car ⚡${Math.round(theirs).toLocaleString()}`);
+ if(parts.length)toast(`💥 Crash damage: ${parts.join(' + ')}${wreck?' · WRECKED! Get it fixed at FixIt Auto Repair':''}`,wreck?3800:2200);if(wreck)SND.tone(60,.6,'sawtooth',.2,40);}
+let dmgHudT=0;
+function updateRepair(dt){const h=$('#dmgHud');if(!h)return;dmgHudT-=dt;if(dmgHudT>0)return;dmgHudT=.25;
+ const show=careerOn()&&(P.veh&&P.veh.type!=='rocket'&&!(P.veh.vis&&(P.veh.vis.yacht||P.veh.vis.cruise))||(SAVE.repairDebt||0)>0);h.classList.toggle('hidden',!show);if(!show)return;
+ const bits=[];if(P.veh&&!(P.veh.vis&&(P.veh.vis.yacht||P.veh.vis.cruise))&&P.veh.type!=='rocket'){const d=vDmg(P.veh);bits.push(`🔧 Car health <b>${Math.round(100-d)}%</b>${d>=100?' · <b>WRECKED</b>':''}`);
+  if(d>50&&Math.random()<.9)puff(P.veh.pos.x+rnd(-.5,.5),P.veh.pos.y+1.2,P.veh.pos.z+rnd(-.5,.5),{life:1.6,vy:2,size:.6,grow:2,color:d>=100?0x222222:0x777777,a:.6});}
+ if((SAVE.repairDebt||0)>0)bits.push(`Damage bill <b>⚡${Math.ceil(SAVE.repairDebt).toLocaleString()}</b>`);h.innerHTML=bits.join(' · ');}
+/* ---------- FixIt Auto Repair building (Paradise Isles, block 120,-120) ---------- */
+function buildRepairShop(bx,bz,y0){const sc=world.scene,IM=isleMats(),K=makeKit();const W=46,D=30,H=8,x0=bx-W/2,x1=bx+W/2,z0=bz-D/2-4,z1=bz+D/2-4;
+ K.add('lotR',58,.12,58,bx,y0+.08,bz);K.add('floorR',W,.2,D,bx,y0+.12,(z0+z1)/2);
+ K.add('wallR',W,H,.4,bx,y0+H/2,z0+.2);addCollider(x0,x1,z0,z0+.4,y0+H);for(const x of[x0,x1]){K.add('wallR',.4,H,D,x,y0+H/2,(z0+z1)/2);addCollider(x-.2,x+.2,z0,z1,y0+H);}
+ K.add('roofR',W+1,.6,D+1,bx,y0+H+.3,(z0+z1)/2);addCollider(x0-.5,x1+.5,z0-.5,z1+.5,y0+H+.6,{bot:y0+H});
+ const bays=[-15,0,15];let last=x0;for(const c of bays){const a=c-5.5+bx,b=c+5.5+bx;if(a>last){K.add('wallR',a-last,H,.4,(a+last)/2,y0+H/2,z1-.2);addCollider(last,a,z1-.4,z1,y0+H);}K.add('wallR',11,H-5.2,.4,bx+c,y0+5.2+(H-5.2)/2,z1-.2);K.add('doorR',11,.6,.5,bx+c,y0+5.0,z1-.2);last=b;}
+ K.add('wallR',x1-last,H,.4,(x1+last)/2,y0+H/2,z1-.2);addCollider(last,x1,z1-.4,z1,y0+H);
+ for(const c of bays){K.add('liftR',.3,2.2,.3,bx+c-2.4,y0+1.1,(z0+z1)/2);K.add('liftR',.3,2.2,.3,bx+c+2.4,y0+1.1,(z0+z1)/2);K.add('stripe',10,.02,.25,bx+c,y0+.24,z1-6);K.add('stripe',.25,.02,12,bx+c-5,y0+.24,z1-8);}
+ for(let i=0;i<4;i++){K.add('toolR',1.6,1.4,.7,x0+3+i*2.2,y0+.7,z0+.9);K.add('toolT',1.62,.06,.72,x0+3+i*2.2,y0+1.43,z0+.9);}addCollider(x0+2,x0+11.6,z0+.4,z0+1.3,y0+1.45,{bot:y0});
+ K.add('tireR',1,1,1,x1-4,y0+.4,z0+2,0,new THREE.CylinderGeometry(.55,.55,.8,16));K.add('tireR',1,1,1,x1-4,y0+1.2,z0+2,0,new THREE.CylinderGeometry(.55,.55,.8,16));
+ const desk={x:x1-6,z:z0+6};K.add('deskR',4,1.1,1.2,desk.x,y0+.55,desk.z);K.add('stripe',4.05,.06,1.25,desk.x,y0+1.12,desk.z);addCollider(desk.x-2,desk.x+2,desk.z-.6,desk.z+.6,y0+1.1,{bot:y0});
+ K.done(sc,{...IM,lotR:stdMat(0x3a3c40,.9),floorR:stdMat(0x8a8c90,.6,.1),wallR:stdMat(0x2a5aa8,.6,.2),roofR:stdMat(0x22252b,.7),doorR:stdMat(0xd8d8d8,.4,.5),liftR:stdMat(0xd84a20,.5,.4),stripe:stdMat(0xffd23f,.6),toolR:stdMat(0xc41a1a,.4,.4),toolT:stdMat(0x333333,.5,.6),tireR:stdMat(0x151515,.9),deskR:stdMat(0x1a1c22,.5,.3)});
+ const sg=signMesh('FIXIT AUTO REPAIR',20,2.6,'#0d1220','#ffd23f',1.2);sg.position.set(bx,y0+H+1.8,z1+.2);sc.add(sg);
+ const s2=signMesh('🔧 PAY & FIX · PRESS E AT THE COUNTER',7,.9,'#0d1220','#ffffff',.4);s2.position.set(desk.x,y0+2.6,z0+.45);sc.add(s2);
+ world.repair={x:bx,z:bz,y:y0,desk};const tb=buildBooth(bx-22,z1+10,'🔧 FixIt Auto Repair',0,y0+.14);tb.careerOnly=1;}
+function repairInfo(){const R=world.repair;if(!R||!careerOn()||P.veh||P.dead)return null;if(Math.hypot(P.pos.x-R.desk.x,P.pos.z-(R.desk.z+1.4))<2.4&&Math.abs(P.pos.y-R.y)<2)return{key:'E',text:'FixIt Auto Repair · pay & fix your cars',act:openRepair};return null;}
+function repairList(){repairSave();return Object.entries(SAVE.carDmg).filter(([id,d])=>d>0&&CARS[id]).map(([id,d])=>({id,d,cost:Math.ceil(fullCost(id)*d/100)}));}
+function openRepair(){paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();$('#repairModal').classList.remove('hidden');renderRepair();SND.ui();}
+function closeRepair(){$('#repairModal').classList.add('hidden');paused=false;if(state==='game'&&!IS_TOUCH)lockPointer();}
+function renderRepair(){const L=repairList(),debt=Math.ceil(SAVE.repairDebt||0),total=L.reduce((a,b)=>a+b.cost,0)+debt;
+ $('#repairBody').innerHTML=`<p class="mpnote">Every crash costs money. Your cars get slower when they're badly damaged and won't drive at all once they're wrecked. Damage you do to other people's cars goes on your bill, and you can't buy cars, yachts or houses until it's paid. Drive carefully!</p>
+ <div class="rrow"><div><b>Damage to other people's cars</b><small>Cars you hit, plus any car that wasn't yours that you crashed</small></div><b>⚡${debt.toLocaleString()}</b>${debt>0?`<button class="btn y" data-rpay="debt">Pay</button>`:'<span style="color:#5fd068">✓ Paid</span>'}</div>
+ ${L.length?L.map(r=>`<div class="rrow"><div><b>${CARS[r.id].name}</b><small>${r.d>=100?'WRECKED':Math.round(100-r.d)+'% health'} · full rebuild ⚡${fullCost(r.id).toLocaleString()}</small><div class="rbar"><i style="width:${r.d}%"></i></div></div><b>⚡${r.cost.toLocaleString()}</b><button class="btn y" data-rfix="${r.id}">Fix</button></div>`).join(''):'<p style="opacity:.75">None of your cars are damaged. 👍</p>'}
+ <div class="row" style="justify-content:space-between;margin-top:10px"><b>You have ⚡${SAVE.volts.toLocaleString()}</b>${total>0?`<button class="btn y" data-rpay="all">Fix everything · ⚡${total.toLocaleString()}</button>`:''}</div>`;}
+function payRepair(what){repairSave();let cost=0;const L=repairList();if(what==='debt')cost=Math.ceil(SAVE.repairDebt);else if(what==='all')cost=Math.ceil(SAVE.repairDebt)+L.reduce((a,b)=>a+b.cost,0);else{const r=L.find(x=>x.id===what);if(!r)return;cost=r.cost;}
+ if(SAVE.volts<cost){toast(`You need ⚡${(cost-SAVE.volts).toLocaleString()} more. Work some jobs and come back!`,2800);return;}
+ SAVE.volts-=cost;if(what==='debt'||what==='all'){SAVE.repairDebt=0;for(const v of world.vehicles)v.dmg=0;}if(what==='all')SAVE.carDmg={};else if(what!=='debt')delete SAVE.carDmg[what];persist();SND.buy();renderRepair();toast(`🔧 All fixed! -⚡${cost.toLocaleString()}`,2200);}
+(function(){const m=$('#repairModal');if(!m)return;m.addEventListener('click',e=>{const p=e.target.closest('[data-rpay]');if(p){payRepair(p.dataset.rpay);return;}const f=e.target.closest('[data-rfix]');if(f)payRepair(f.dataset.rfix);});$('#repairClose').onclick=closeRepair;})();
 
 
 }

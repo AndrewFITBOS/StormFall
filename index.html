@@ -323,6 +323,7 @@ body.touch #emoteWheel{pointer-events:auto;grid-template-columns:repeat(4,92px);
 <div id="scanModal" class="modal hidden"><div class="mbox" style="width:min(460px,94vw);text-align:center"><h2>🔬 Biometric scanner</h2><div id="scanStep"></div><div class="row"><button class="btn" id="scanClose">Close</button></div></div></div>
 <div id="gpadModal" class="modal hidden"><div class="mbox" style="width:min(340px,92vw);text-align:center"><h2>🔐 Crystal Cove Gate</h2><p id="gpadMsg"></p><div id="gpadShow" style="font-size:30px;letter-spacing:6px;margin:8px 0 12px">• • • •</div><div class="gpad"><button class="btn" data-gk="1">1</button><button class="btn" data-gk="2">2</button><button class="btn" data-gk="3">3</button><button class="btn" data-gk="4">4</button><button class="btn" data-gk="5">5</button><button class="btn" data-gk="6">6</button><button class="btn" data-gk="7">7</button><button class="btn" data-gk="8">8</button><button class="btn" data-gk="9">9</button><button class="btn" data-gk="c">C</button><button class="btn" data-gk="0">0</button><button class="btn y" data-gk="ok">OK</button></div><div class="row"><button class="btn" data-gk="x">Cancel</button></div></div></div>
 <div id="elevModal" class="modal hidden"><div class="mbox" style="width:min(380px,92vw)"><h2>🛗 Elevator</h2><div class="opts" id="elevBody"></div><div class="row"><button class="btn" id="elevClose">Cancel</button></div></div></div>
+<div id="movieModal" class="modal hidden"><div class="mbox" style="width:min(460px,94vw)"><h2>🎬 Home theater</h2><div class="opts" id="movieBody"></div><div class="row"><button class="btn" id="movieClose">Close</button></div></div></div>
 <div id="sleepFade" class="hidden"><b id="sleepTxt">💤 Sleeping…</b></div><div id="clockHud" class="hidden"></div><div id="limitHud" class="hidden"></div>
 <div id="gangModal" class="modal hidden"><div class="mbox" style="width:min(560px,94vw)"><h2 id="gangTitle">THE JOB</h2><div id="gangBody"></div><div class="row"><button class="btn" id="gangNo">Not now</button><button class="btn y" id="gangYes">Take the job</button></div></div></div>
 <div id="telModal" class="modal hidden"><div class="mbox" style="width:min(720px,95vw)"><h2>Teleport Booth</h2><div id="telBody"></div><div class="row"><button class="btn" id="telCancel">Open door</button><button class="btn y" id="telGo">Teleport</button></div></div></div>
@@ -864,7 +865,7 @@ function genH(x,z,sd,pk){let h=rawH(x,z,sd);
  h=lerp(h,lerp(CITY_H,3.2,smooth(280,470,x)),rectMask(x,z,270,480,-10,10,30));
  h=lerp(h,3.2,rectMask(x,z,470,660,-170,170,40));
  h=lerp(h,-9,rectMask(x,z,668,3000,-140,140,14));
- h=lerp(h,pk,1-smooth(18,45,Math.hypot(x-PEAK.x,z-PEAK.z)));if(world&&world.MP&&world.MP.isles){h=estateFlat(h,x,z);h=launchFlat(h,x,z);h=hoodFlat(h,x,z);h=abyssFlat(h,x,z);h=Math.max(h,isleH(x,z));}return h;}
+ h=lerp(h,pk,1-smooth(18,45,Math.hypot(x-PEAK.x,z-PEAK.z)));if(world&&world.MP&&world.MP.isles){h=estateFlat(h,x,z);h=launchFlat(h,x,z);h=hoodFlat(h,x,z);h=hoodRoadFlat(h,x,z);h=abyssFlat(h,x,z);h=Math.max(h,isleH(x,z));}return h;}
 function groundH(x,z){const dg=world.dig;if(dg&&x>dg.x0&&x<dg.x1&&z>dg.z0&&z<dg.z1)return dg.y;const g=world.grid;const fx=(x+g.half)/g.cell,fz=(z+g.half)/g.cell;if(fx<0||fz<0||fx>=g.N||fz>=g.N)return -45;
  const ix=fx|0,iz=fz|0,u=fx-ix,v=fz-iz,W=g.N+1,h=g.h;const ha=h[iz*W+ix],hb=h[(iz+1)*W+ix],hc=h[(iz+1)*W+ix+1],hd=h[iz*W+ix+1];
  return u+v<=1?ha+(hd-ha)*u+(hb-ha)*v:hc+(hb-hc)*(1-u)+(hd-hc)*(1-v);}
@@ -1041,7 +1042,7 @@ function buildNature(R,MP){const sc=world.scene;if(MP.desert){buildDesertNature(
  const palmC=mergeGeos(leaves),palmT=mergeGeos([[new THREE.CylinderGeometry(.16,.3,9,7),mat4(0,4.5,0,0,0,.06)]]);
  const trees=[],palms=[];
  const F=MP.forest;for(let i=0;i<(F?22000:9000)&&trees.length+palms.length<(F?7500:3200);i++){const a=R()*TAU,r=Math.sqrt(R())*1150,x=Math.cos(a)*r,z=Math.sin(a)*r;const h=groundH(x,z);if(h<2.4||h>160)continue;
-  if(F){if(nearForestPad(x,z)||Math.hypot(x-PEAK.x,z-PEAK.z)<30)continue;}else if(Math.max(Math.abs(x),Math.abs(z))<CH+15||rectMask(x,z,-370,370,-700,-490,1)>.5||rectMask(x,z,460,670,-180,180,1)>.5||Math.hypot(x-PEAK.x,z-PEAK.z)<30||rectMask(x,z,-14,14,-520,-270,1)>.5||rectMask(x,z,270,480,-14,14,1)>.5||MP.isles&&(rectMask(x,z,ESTATE.x-70,ESTATE.x+70,ESTATE.z-82,ESTATE.z+58,1)>.5||rectMask(x,z,LAUNCH.x-60,LAUNCH.x+60,LAUNCH.z-60,LAUNCH.z+60,1)>.5||inHood(x,z,30)))continue;
+  if(F){if(nearForestPad(x,z)||Math.hypot(x-PEAK.x,z-PEAK.z)<30)continue;}else if(Math.max(Math.abs(x),Math.abs(z))<CH+15||rectMask(x,z,-370,370,-700,-490,1)>.5||rectMask(x,z,460,670,-180,180,1)>.5||Math.hypot(x-PEAK.x,z-PEAK.z)<30||rectMask(x,z,-14,14,-520,-270,1)>.5||rectMask(x,z,270,480,-14,14,1)>.5||MP.isles&&(rectMask(x,z,ESTATE.x-70,ESTATE.x+70,ESTATE.z-82,ESTATE.z+58,1)>.5||rectMask(x,z,LAUNCH.x-60,LAUNCH.x+60,LAUNCH.z-60,LAUNCH.z+60,1)>.5||inHood(x,z,30)||hoodRoadNear(x,z)))continue;
   if(Math.abs(groundH(x+4,z)-h)>3.5||Math.abs(groundH(x,z+4)-h)>3.5)continue;
   if(h<8&&R()<(F?.4:.85))palms.push([x,h,z]);else if(F||fbm(x*.006,z*.006,2)>-.15)trees.push([x,h,z]);}
  if(world.plazaTrees)for(const [x,z] of world.plazaTrees)trees.push([x,CITY_H,z]);
@@ -2731,7 +2732,7 @@ function updateCareer(dt){const m=match,J=m.job;updateFishing(dt);m.wps=[];
  m.ctxt=J.type==='fish'?`Fish from a pier, beach or fishing boat (F) · Bag ${bag}/${BAG_MAX} · Sell at the Trading Post`:`Explore! The Trading Post sells yachts & mansions${bagT}`;
  if(canFish()&&!m.fishing)m.ctxt=(IS_TOUCH?'Tap FISH to cast':'Press F to cast your line')+bagT;
  if(m.fishing)m.ctxt=m.fishing.st==='bite'?(IS_TOUCH?'BITE! Tap FISH!':'BITE! Press F!'):'Waiting for a bite…';
- if(d2(P.pos,MARINA.shop)>60)m.wps.push({pos:new V3(MARINA.shop.door.x,9,MARINA.shop.door.z),label:'Trading Post',cls:''});}
+ if(typeof hoodWaypoints==='function')hoodWaypoints(m);}
 /* ---------- prompts ---------- */
 function careerVehInfo(){const v=P.veh;if(!v||!match||match.mode!=='career')return null;
  if(v.vis.yacht){const s=parkSpot(v);if(s)return{key:'E',text:'Park at '+s.n,act:()=>exitVehicle()};}
@@ -3463,19 +3464,20 @@ function payRepair(what){repairSave();let cost=0;const L=repairList();if(what===
  SAVE.volts-=cost;SAVE.carDents??={};if(what==='debt'||what==='all'){SAVE.repairDebt=0;for(const v of world.vehicles){v.dmg=0;if(!isMine(v))clearDents(v);}}if(what==='all'){SAVE.carDmg={};SAVE.carDents={};for(const v of world.vehicles)if(isMine(v))clearDents(v);}else if(what!=='debt'){delete SAVE.carDmg[what];delete SAVE.carDents[what];for(const v of world.vehicles)if(v.id===what)clearDents(v);}persist();SND.buy();renderRepair();toast(`🔧 All fixed! -⚡${cost.toLocaleString()}`,2200);}
 (function(){const m=$('#repairModal');if(!m)return;m.addEventListener('click',e=>{const p=e.target.closest('[data-rpay]');if(p){payRepair(p.dataset.rpay);return;}const f=e.target.closest('[data-rfix]');if(f)payRepair(f.dataset.rfix);});$('#repairClose').onclick=closeRepair;})();
 /* ================= CRYSTAL COVE ESTATES: gated neighborhood, Mega House, realty, Face ID, sleep, movies, day/night ================= */
-const HOOD={name:'Crystal Cove Estates',x0:-215,x1:395,z0:-935,z1:-690,y0:6,gate:{x:193,z:-690},code:'2468',tax:50000};
-const MEGA={id:'cc_sovereign',cx:-140,cz:-805,W:64,D:44,F:4,y0:6,BD:5.5};
+const HDX=-345,HDZ=1375,HY=45;
+const HOOD={name:'Crystal Cove Estates',x0:-215+HDX,x1:395+HDX,z0:-935+HDZ,z1:-690+HDZ,y0:HY,gate:{x:193+HDX,z:-690+HDZ},code:'2468',tax:50000};
+const MEGA={id:'cc_sovereign',cx:-140+HDX,cz:-805+HDZ,W:64,D:44,F:4,y0:HY,BD:5.5};
 const HOOD_HOUSES=[
- {id:'cc_1',name:'The Hale Residence',owner:'Victoria Hale',job:'Tech CEO',sale:0,price:85000,style:'modern',w:36,d:24,floors:3,cx:-10,cz:-760},
- {id:'cc_2',name:'Bellwood Manor',owner:'Marcus Bell',job:'Retired quarterback',sale:1,price:70000,style:'chateau',w:34,d:22,floors:3,cx:70,cz:-760},
- {id:'cc_3',name:'Villa Rosa',owner:'Elena Ruiz',job:'Fashion designer',sale:1,price:60000,style:'med',w:34,d:22,floors:2,cx:150,cz:-760},
- {id:'cc_4',name:'Patel House',owner:'Dr. Raj Patel',job:'Heart surgeon',sale:0,price:75000,style:'cliff',w:32,d:22,floors:3,cx:255,cz:-760},
- {id:'cc_5',name:'Monroe Estate',owner:'Jack & Lily Monroe',job:'Hotel owners',sale:1,price:90000,style:'modern',w:38,d:24,floors:3,cx:335,cz:-760},
- {id:'cc_6',name:'Grant Glasshouse',owner:'Sophia Grant',job:'Pop singer',sale:0,price:100000,style:'cliff',w:36,d:24,floors:3,cx:-10,cz:-870},
- {id:'cc_7',name:'Nakamura Villa',owner:'Theo Nakamura',job:'Video game studio founder',sale:1,price:80000,style:'modern',w:36,d:22,floors:3,cx:70,cz:-870},
- {id:'cc_8',name:'Okafor Chateau',owner:'Grace Okafor',job:'Airline owner',sale:0,price:95000,style:'chateau',w:36,d:24,floors:3,cx:150,cz:-870},
- {id:'cc_9',name:'Casa Romano',owner:'"Big Lou" Romano',job:'Pizza chain king',sale:1,price:50000,style:'med',w:32,d:22,floors:2,cx:255,cz:-870},
- {id:'cc_10',name:'Sterling House',owner:'Ava Sterling',job:'Movie director',sale:0,price:65000,style:'chateau',w:34,d:22,floors:2,cx:335,cz:-870}];
+ {id:'cc_1',name:'The Hale Residence',owner:'Victoria Hale',job:'Tech CEO',sale:0,price:85000,style:'modern',w:36,d:24,floors:3,cx:-10+HDX,cz:-760+HDZ},
+ {id:'cc_2',name:'Bellwood Manor',owner:'Marcus Bell',job:'Retired quarterback',sale:1,price:70000,style:'chateau',w:34,d:22,floors:3,cx:70+HDX,cz:-760+HDZ},
+ {id:'cc_3',name:'Villa Rosa',owner:'Elena Ruiz',job:'Fashion designer',sale:1,price:60000,style:'med',w:34,d:22,floors:2,cx:150+HDX,cz:-760+HDZ},
+ {id:'cc_4',name:'Patel House',owner:'Dr. Raj Patel',job:'Heart surgeon',sale:0,price:75000,style:'cliff',w:32,d:22,floors:3,cx:255+HDX,cz:-760+HDZ},
+ {id:'cc_5',name:'Monroe Estate',owner:'Jack & Lily Monroe',job:'Hotel owners',sale:1,price:90000,style:'modern',w:38,d:24,floors:3,cx:335+HDX,cz:-760+HDZ},
+ {id:'cc_6',name:'Grant Glasshouse',owner:'Sophia Grant',job:'Pop singer',sale:0,price:100000,style:'cliff',w:36,d:24,floors:3,cx:-10+HDX,cz:-870+HDZ},
+ {id:'cc_7',name:'Nakamura Villa',owner:'Theo Nakamura',job:'Video game studio founder',sale:1,price:80000,style:'modern',w:36,d:22,floors:3,cx:70+HDX,cz:-870+HDZ},
+ {id:'cc_8',name:'Okafor Chateau',owner:'Grace Okafor',job:'Airline owner',sale:0,price:95000,style:'chateau',w:36,d:24,floors:3,cx:150+HDX,cz:-870+HDZ},
+ {id:'cc_9',name:'Casa Romano',owner:'"Big Lou" Romano',job:'Pizza chain king',sale:1,price:50000,style:'med',w:32,d:22,floors:2,cx:255+HDX,cz:-870+HDZ},
+ {id:'cc_10',name:'Sterling House',owner:'Ava Sterling',job:'Movie director',sale:0,price:65000,style:'chateau',w:34,d:22,floors:2,cx:335+HDX,cz:-870+HDZ}];
 const MEGA_INFO={id:MEGA.id,name:'The Sovereign',owner:'Maxwell Crane',job:'Billionaire investor',sale:1,price:400000,mega:1};
 const HOOD_ALL=()=>[...HOOD_HOUSES,MEGA_INFO];
 function hoodSave(){SAVE.hood??=[];}hoodSave();
@@ -3487,9 +3489,9 @@ const inHood=(x,z,m=0)=>x>HOOD.x0-m&&x<HOOD.x1+m&&z>HOOD.z0-m&&z<HOOD.z1+m;
 function buildHood(){const sc=world.scene,IM=isleMats(),K=makeKit(),y=HOOD.y0,H=HOOD;world.hood={fence:[],gate:null,neighbors:[],screens:[],beds:[]};
  /* streets */
  const road=(x0,x1,z0,z1)=>{K.add('road',x1-x0,.06,z1-z0,(x0+x1)/2,y+.03,(z0+z1)/2);};
- road(-60,380,-821,-809);road(-60,380,-911,-899);road(187,199,-911,-690);road(-100,-60,-821,-809);
- for(let x=-55;x<380;x+=8){K.add('line',4,.02,.25,x,y+.07,-815);K.add('line',4,.02,.25,x,y+.07,-905);}
- for(const z of[-815,-905])for(let x=-40;x<=380;x+=40)for(const s of[-1,1]){K.add('lampP',.2,6,.2,x,y+3,z+s*8);K.add('lampH',.9,.25,.5,x,y+6.1,z+s*8);}
+ const X=v=>v+HDX,Z=v=>v+HDZ;road(X(-60),X(380),Z(-821),Z(-809));road(X(-60),X(380),Z(-911),Z(-899));road(X(187),X(199),Z(-911),Z(-690));road(X(-100),X(-60),Z(-821),Z(-809));
+ for(let x=-55;x<380;x+=8){K.add('line',4,.02,.25,X(x),y+.07,Z(-815));K.add('line',4,.02,.25,X(x),y+.07,Z(-905));}
+ for(const z of[Z(-815),Z(-905)])for(let x=X(-40);x<=X(380);x+=40)for(const s of[-1,1]){K.add('lampP',.2,6,.2,x,y+3,z+s*8);K.add('lampH',.9,.25,.5,x,y+6.1,z+s*8);}
  /* perimeter fence: tall iron bars + stone pillars, plus an invisible wall for non-owners */
  const FH2=12.2;const segs=[[H.x0,H.z0,H.x1,H.z0],[H.x1,H.z0,H.x1,H.z1],[H.x0,H.z0,H.x0,H.z1],[H.x0,H.z1,H.gate.x-7,H.z1],[H.gate.x+7,H.z1,H.x1,H.z1]];
  for(const [ax,az,bx,bz] of segs){const L=Math.hypot(bx-ax,bz-az),n=Math.floor(L/1.2),dx=(bx-ax)/L,dz=(bz-az)/L;
@@ -3510,8 +3512,8 @@ function buildHood(){const sc=world.scene,IM=isleMats(),K=makeKit(),y=HOOD.y0,H=
  /* guard booth inside */
  K.add('booth',4,3.2,4,G.x+14,y+1.6,G.z-8);addCollider(G.x+12,G.x+16,G.z-10,G.z-6,y+3.2,{bot:y});K.add('cap',4.6,.3,4.6,G.x+14,y+3.35,G.z-8);
  /* trees & hedges along streets */
- const tr=mulberry(77);for(let i=0;i<60;i++){const x=lerp(H.x0+8,H.x1-8,tr()),z=pick([-822,-808,-898,-912,-700]);if(Math.abs(x-193)<10)continue;K.add('hedge',1.6,1.6,1.6,x,y+.8,z+(z<-850?-2:2)*(z===-700?0:1),0,new THREE.SphereGeometry(.9,8,6));}
- for(let i=0;i<26;i++){const x=lerp(H.x0+10,H.x1-10,i/25);if(Math.abs(x-193)<12)continue;for(const z of[-818,-812]){K.add('trunkP',.35,7,.35,x,y+3.5,z===-818?-826:-804);K.add('palmL',3,1,3,x,y+7.2,z===-818?-826:-804,0,new THREE.ConeGeometry(2.2,1.6,7));}}
+ const tr=mulberry(77);for(let i=0;i<60;i++){const x=lerp(H.x0+8,H.x1-8,tr()),z0=pick([-822,-808,-898,-912,-700]),z=Z(z0);if(Math.abs(x-X(193))<10)continue;K.add('hedge',1.6,1.6,1.6,x,y+.8,z+(z0<-850?-2:2)*(z0===-700?0:1),0,new THREE.SphereGeometry(.9,8,6));}
+ for(let i=0;i<26;i++){const x=lerp(H.x0+10,H.x1-10,i/25);if(Math.abs(x-X(193))<12)continue;for(const z of[Z(-818),Z(-812)]){K.add('trunkP',.35,7,.35,x,y+3.5,z===Z(-818)?Z(-826):Z(-804));K.add('palmL',3,1,3,x,y+7.2,z===Z(-818)?Z(-826):Z(-804),0,new THREE.ConeGeometry(2.2,1.6,7));}}
  K.done(sc,{...IM,road:stdMat(0x2b2d31,.92),line:stdMat(0xf2f2ea,.6),lampP:stdMat(0x22252a,.4,.7),lampH:glowMat(0xfff2c0,2),pillar:IM.stone,cap:stdMat(0xd8d2c4,.6),bar:new THREE.MeshStandardMaterial({color:0x1a1c20,metalness:.8,roughness:.35}),rail:new THREE.MeshStandardMaterial({color:0x1a1c20,metalness:.8,roughness:.35}),arch:IM.stone,post:stdMat(0x2a2c30,.5,.6),kpad:stdMat(0x111316,.3,.6),booth:IM.white,trunkP:IM.trunk,palmL:IM.leaf});
  /* the 10 mansions */
  for(const Hh of HOOD_HOUSES){const cx=Hh.cx,cz=Hh.cz,x0=cx-Hh.w/2,x1=cx+Hh.w/2,z0=cz-Hh.d/2,z1=cz+Hh.d/2;
@@ -3521,7 +3523,7 @@ function buildHood(){const sc=world.scene,IM=isleMats(),K=makeKit(),y=HOOD.y0,H=
  buildMega();
  const ib=buildBooth(G.x-14,G.z-10,'🏡 Crystal Cove (inside)',Math.PI,y+.02);ib.hoodOnly=1;ib.careerOnly=1;
  const ob=buildBooth(G.x-16,G.z+16,'🏡 Crystal Cove Gate',0,y+.02);ob.careerOnly=1;
- setFenceForOwner();}
+ buildHoodRoad();setFenceForOwner();}
 function setFenceForOwner(){if(!world.hood)return;const own=ownsAnyHood();for(const c of world.hood.fence)c.top=own?HOOD.y0+12.4:3000;}
 /* ---------- the Mega House ---------- */
 function buildMega(){const M=MEGA,sc=world.scene,IM=isleMats(),K=makeKit(),y=M.y0,x0=M.cx-M.W/2,x1=M.cx+M.W/2,z0=M.cz-M.D/2,z1=M.cz+M.D/2,T=.4,FH3=4.6,BY=y-M.BD;
@@ -3588,7 +3590,7 @@ let MOVIE=null;
 function movieMat(){if(MOVIE)return MOVIE.mat;const c=document.createElement('canvas');c.width=384;c.height=216;const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;MOVIE={c,ctx:c.getContext('2d'),tex,t:0,acc:0,mat:new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),music:0};drawMovie(0);return MOVIE.mat;}
 function addTheater(x,z,y,s){const sc=world.scene;const fr=mesh(box(.2,3.4*s,6*s),stdMat(0x0a0a0c,.4),false);fr.position.set(x+.1,y+2.4*s,z);sc.add(fr);const sr=mesh(new THREE.PlaneGeometry(5.6*s,3.15*s),movieMat(),false);sr.position.set(x+.22,y+2.4*s,z);sr.rotation.y=Math.PI/2;sc.add(sr);world.hood.screens.push({x:x+4*s,z,y,house:HOUSE_TAG,r:7*s});}
 const MOVIE_LEN=120;
-function drawMovie(t){const g=MOVIE.ctx,W=384,H=216;const sc=Math.floor(t/20),u=(t%20)/20;g.save();g.clearRect(0,0,W,H);const r=mulberry(sc*7+3);
+function drawStorm(t){const g=MOVIE.ctx,W=384,H=216;const sc=Math.floor(t/20),u=(t%20)/20;g.save();g.clearRect(0,0,W,H);const r=mulberry(sc*7+3);
  const stars=(n,sp)=>{for(let i=0;i<n;i++){const x=(r()*W-t*sp*(.3+r()))%W;g.fillStyle=`rgba(255,255,255,${.4+r()*.6})`;g.fillRect((x+W)%W,r()*H,1.5,1.5);}};
  const txt=(s,y,sz,col='#fff',a=1)=>{g.globalAlpha=a;g.fillStyle=col;g.font=`bold ${sz}px Impact, Arial Black, sans-serif`;g.textAlign='center';g.fillText(s,W/2,y);g.globalAlpha=1;};
  if(sc===0){g.fillStyle='#05060c';g.fillRect(0,0,W,H);stars(140,8);if(Math.sin(t*3.1)>.93){g.fillStyle='rgba(180,200,255,.5)';g.fillRect(0,0,W,H);}g.strokeStyle='#9ad8ff';g.lineWidth=2;if(Math.sin(t*2.3)>.7){g.beginPath();let x=W*.7,y=0;g.moveTo(x,y);while(y<H*.6){x+=r()*20-10;y+=18;g.lineTo(x,y);}g.stroke();}
@@ -3610,10 +3612,10 @@ function drawMovie(t){const g=MOVIE.ctx,W=384,H=216;const sc=Math.floor(t/20),u=
  else{g.fillStyle='#05060c';g.fillRect(0,0,W,H);stars(80,0);if(u<.5){g.fillStyle='#ffd23f';g.beginPath();g.moveTo(W/2,40);g.lineTo(W/2-10,80);g.lineTo(W/2+2,80);g.lineTo(W/2-8,120);g.lineTo(W/2+14,70);g.lineTo(W/2+2,70);g.lineTo(W/2+10,40);g.fill();txt('THE END',170,38,'#ffffff',Math.min(1,u*4));}
   else{const cy=H-(u-.5)*2*(H+260);const lines=['STORMFALL · THE MOVIE','','Created by','ANDREW SANFORD','','Starring','YOU','','Rocket','Nova Lancer','','Filmed on location in','Paradise Isles','','Thanks for watching!'];lines.forEach((l,i)=>txt(l,cy+i*18,l===l.toUpperCase()&&l?15:12,i===3?'#ffd23f':'#ffffff'));}}
  g.restore();MOVIE.tex.needsUpdate=true;}
-function updateMovie(dt){if(!MOVIE||!world.hood)return;let near=1e9;for(const s of world.hood.screens){const d=Math.hypot(P.pos.x-s.x,P.pos.z-s.z)+Math.abs(P.pos.y-s.y)*3;if(d<near)near=d;}if(near>45)return;
+function _updateMovieOld(dt){if(!MOVIE||!world.hood)return;let near=1e9;for(const s of world.hood.screens){const d=Math.hypot(P.pos.x-s.x,P.pos.z-s.z)+Math.abs(P.pos.y-s.y)*3;if(d<near)near=d;}if(near>45)return;
  MOVIE.t=(MOVIE.t+dt)%MOVIE_LEN;MOVIE.acc+=dt;if(MOVIE.acc<1/15)return;MOVIE.acc=0;drawMovie(MOVIE.t);
  if(MOVIE.music&&near<18){const beat=Math.floor(MOVIE.t*2);if(beat!==MOVIE.lastBeat){MOVIE.lastBeat=beat;const sc=Math.floor(MOVIE.t/20);const scale=[[220,277,330,440],[196,247,294,392],[262,330,392,523],[175,220,262,349],[147,185,220,294],[220,262,330,440]][sc];SND.tone(scale[beat%4],.35,'triangle',.035);if(beat%4===0)SND.tone(scale[0]/2,.6,'sine',.05);}}}
-function movieInfo(){if(!world.hood||P.veh)return null;for(const s of world.hood.screens){if(Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<(s.r||6)&&Math.abs(P.pos.y-s.y)<2.5)return{key:'E',text:MOVIE.music?'🎬 Restart the movie':'🎬 Play the movie (with sound)',act:()=>{MOVIE.t=0;MOVIE.music=1;bigMsg('NOW PLAYING','STORMFALL · The Movie (2 min)',1.6);}};}return null;}
+function _movieInfoOld(){if(!world.hood||P.veh)return null;for(const s of world.hood.screens){if(Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<(s.r||6)&&Math.abs(P.pos.y-s.y)<2.5)return{key:'E',text:MOVIE.music?'🎬 Restart the movie':'🎬 Play the movie (with sound)',act:()=>{MOVIE.t=0;MOVIE.music=1;bigMsg('NOW PLAYING','STORMFALL · The Movie (2 min)',1.6);}};}return null;}
 /* ---------- beds + sleeping, career day/night clock ---------- */
 let HOUSE_TAG=null;
 function bedOwned(b){if(!b.house)return false;if(b.house==='moon'||b.house==='sub')return true;return ownsHood(b.house)||(typeof ownsH==='function'&&ownsH(b.house));}
@@ -3690,6 +3692,21 @@ function hoodExtras(){if(!match)return;for(const v of match.hoodV||[])if(v!==P.v
  const mine=(SAVE.cars||[]).filter(id=>CARS[id]);for(const h of HOOD_ALL()){if(!ownsHood(h.id))continue;const gs=h.mega?world.mega.garages:world.houses[h.id].garages.map(g=>({x:g.x,z:g.z+.5}));
   const picks=mine.length?mine.slice(0,2):['vanta','monolith'];picks.forEach((id,i)=>{const g=gs[i];if(!g)return;match.hoodV.push(spawnVehicle(id,g.x,g.z,Math.PI,{temp:1,y:HOOD.y0}));});}}
 function updateHood(dt){if(world.abyss){updateAbyss(dt);updateUnderwater();}updateTraffic(dt);if(!world.hood)return;updateGate(dt);updateElevator(dt);updateMovie(dt);updateNeighbors(dt);if(careerOn()){const c=$('#clockHud');if(c){c.classList.remove('hidden');c.textContent='🕐 '+clockText();}}else{const c=$('#clockHud');if(c)c.classList.add('hidden');}}
+
+/* ---------- steep dirt road up to the gate ---------- */
+const HROAD=[[80,246,6],[80,380,8],[88,520,HY],[88,HOOD.z1+28,HY],[HOOD.gate.x,HOOD.z1+28,HY],[HOOD.gate.x,HOOD.z1+2,HY]];
+function roadSeg(x,z){let best=null;for(let i=0;i<HROAD.length-1;i++){const [ax,az,ah]=HROAD[i],[bx,bz,bh]=HROAD[i+1];const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz;let t=((x-ax)*dx+(z-az)*dz)/L2;t=clamp(t,0,1);const d=Math.hypot(x-(ax+dx*t),z-(az+dz*t));if(!best||d<best.d)best={d,h:lerp(ah,bh,t)};}return best;}
+function hoodRoadFlat(h,x,z){if(x<HOOD.gate.x-30||x>140||z<200||z>HOOD.z1+60)return h;const r=roadSeg(x,z);if(!r||r.d>16)return h;return lerp(h,r.h,smooth(16,6,r.d));}
+const hoodRoadNear=(x,z,m=12)=>x>HOOD.gate.x-30&&x<140&&z>200&&z<HOOD.z1+60&&roadSeg(x,z).d<m;
+function buildHoodRoad(){const pts=[];for(let i=0;i<HROAD.length-1;i++){const [ax,az]=HROAD[i],[bx,bz]=HROAD[i+1];const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/2));for(let k=0;k<n;k++){const t=k/n;pts.push([ax+(bx-ax)*t,az+(bz-az)*t]);}}pts.push(HROAD[HROAD.length-1].slice(0,2));
+ const pos=[],idx=[];for(let i=0;i<pts.length;i++){const [x,z]=pts[i],[nx,nz]=pts[Math.min(i+1,pts.length-1)],[px,pz]=pts[Math.max(i-1,0)];let dx=nx-px,dz=nz-pz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  for(const s of[-1,1]){const vx=x-dz*4.2*s,vz=z+dx*4.2*s;pos.push(vx,groundH(vx,vz)+.07,vz);}if(i>0){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+ const tex=canvasTex(128,128,(c,w,h)=>{c.fillStyle='#8a6a48';c.fillRect(0,0,w,h);const r=mulberry(4);for(let i=0;i<900;i++){const v=r();c.fillStyle=v<.5?'rgba(60,40,25,.35)':'rgba(190,160,120,.3)';c.fillRect(r()*w,r()*h,2+r()*3,2+r()*3);}});
+ const m=new THREE.MeshStandardMaterial({map:tex,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});const ms=mesh(g,m,false,true);world.scene.add(ms);
+ const sg=signMesh('⛰ CRYSTAL COVE ESTATES · PRIVATE ROAD ↑',12,1.4,'#3a2a18','#f2e0b4',.5);sg.position.set(HROAD[0][0]+8,HROAD[0][2]+3.2,HROAD[0][1]+12);sg.rotation.y=Math.PI;world.scene.add(sg);
+ const pl=mesh(box(.3,3,.3),stdMat(0x6a4a2a,.9),false);pl.position.set(HROAD[0][0]+8,HROAD[0][2]+1.5,HROAD[0][1]+12);world.scene.add(pl);}
+function hoodWaypoints(m){if(!world.hood||!inHood(P.pos.x,P.pos.z,2))return;for(const h of HOOD_ALL()){if(!ownsHood(h.id))continue;let x,z;if(h.mega){x=MEGA.cx;z=MEGA.cz-MEGA.D/2-3;}else{const L=world.houses[h.id];x=(L.x0+L.x1)/2;z=L.z0-3;}m.wps.push({pos:new V3(x,HOOD.y0+6,z),label:'🏡 '+h.name,cls:''});}}
 /* ================= SUBMARINES + ABYSS MANSION (career) ================= */
 const ABYSS={x0:-210,x1:160,z0:1150,z1:1240,floor:-60,zc:1195,
  tA:{x0:-120,x1:-40,y0:-44,y1:-36},shaft:{x0:-40,x1:-28,y0:-44,y1:-20},tB:{x0:-28,x1:50,y0:-28,y1:-20},lock:{x0:50,x1:66,y0:-28,y1:-18},home:{x0:66,x1:146,z0:1175,z1:1215,y0:-28,y1:-20}};
@@ -3818,16 +3835,20 @@ function lightState(axis,t){const c=((t%LIGHT_CYC)+LIGHT_CYC)%LIGHT_CYC;if(axis=
 function buildTraffic(){const sc=world.scene,y=CITY_H,K=makeKit();world.traffic={ints:[]};
  const mk=c=>new THREE.MeshStandardMaterial({color:0x222222,emissive:c,emissiveIntensity:.08,roughness:.4});
  world.traffic.mats={x:{r:mk(0xff2020),y:mk(0xffb020),g:mk(0x20ff60)},z:{r:mk(0xff2020),y:mk(0xffb020),g:mk(0x20ff60)}};
- const bulb=new THREE.SphereGeometry(.22,10,8);
+ const bulb=new THREE.SphereGeometry(.22,12,10);
  for(const ix of ROADS)for(const iz of ROADS){const ring=Math.abs(ix)===240||Math.abs(iz)===240;const light=Math.abs(ix)<=160&&Math.abs(iz)<=160;if(!ring&&!light)continue;
-  if(light){const px=ix+7.2,pz=iz+7.2;K.add('pole',.25,6.5,.25,px,y+3.25,pz);K.add('pole',.18,.18,4.5,px,y+6.3,pz-2.2);K.add('pole',4.5,.18,.18,px-2.2,y+6.3,pz);
-   const head=(hx,hz,axis,ry)=>{K.add('housing',.6,1.7,.5,hx,y+6,hz,ry);const ms=world.traffic.mats[axis];['r','y','g'].forEach((k,i)=>{const b=mesh(bulb,ms[k],false);b.position.set(hx+(ry?.27:0),y+6.55-i*.55,hz+(ry?0:.27));sc.add(b);});};
-   head(px,pz-4.2,'z',0);head(px-4.2,pz,'x',1);
+  if(light){/* one signal per approach lane, hung over that lane on the far side, facing the drivers */
+   const appr=[[ 'x', 1,ix+8.5,iz+4.2,-1,0],['x',-1,ix-8.5,iz-4.2,1,0],['z',1,ix-4.2,iz+8.5,0,-1],['z',-1,ix+4.2,iz-8.5,0,1]];
+   for(const [axis,dir,hx,hz,fx,fz] of appr){const side=axis==='x'?(dir>0?1:-1):(dir>0?-1:1);const px=axis==='x'?hx:hx+side*5.2,pz=axis==='x'?hz+side*5.2:hz;
+    K.add('pole',.3,7.6,.3,px,y+3.8,pz);if(axis==='x')K.add('pole',.18,.18,Math.abs(pz-hz)+.4,px,y+7.3,(pz+hz)/2);else K.add('pole',Math.abs(px-hx)+.4,.18,.18,(px+hx)/2,y+7.3,pz);
+    K.add('back',axis==='x'?.12:1.25,2.6,axis==='x'?1.25:.12,hx-fx*.25,y+6.2,hz-fz*.25);K.add('housing',axis==='x'?.5:.85,2.2,axis==='x'?.85:.5,hx,y+6.2,hz);
+    const ms=world.traffic.mats[axis];['r','y','g'].forEach((k,i)=>{const b=mesh(bulb,ms[k],false);b.scale.setScalar(1.45);b.position.set(hx+fx*.27,y+6.9-i*.7,hz+fz*.27);sc.add(b);K.add('visor',axis==='x'?.35:.7,.06,axis==='x'?.7:.35,hx+fx*.45,y+7.22-i*.7,hz+fz*.45);});
+    const sb=axis==='x'?{x:ix-dir*8.2,z:hz,w:.5,d:3.6}:{x:hx,z:iz-dir*8.2,w:3.6,d:.5};K.add('stopbar',sb.w,.03,sb.d,sb.x,y+.06,sb.z);}
    world.traffic.ints.push({x:ix,z:iz,type:'light'});}
   else{for(const [sx,sz] of[[1,1],[-1,-1]]){const px=ix+sx*7.2,pz=iz+sz*7.2;K.add('pole',.12,2.6,.12,px,y+1.3,pz);const s=mesh(new THREE.CylinderGeometry(.55,.55,.06,8).rotateX(Math.PI/2),stdMat(0xd01818,.5),false);s.position.set(px,y+2.8,pz);s.rotation.y=sx>0?0:Math.PI;sc.add(s);
     const tx=signMesh('STOP',.8,.3,'#d01818','#ffffff',.2);tx.position.set(px,y+2.8,pz+(sx>0?.04:-.04));tx.rotation.y=sx>0?0:Math.PI;sc.add(tx);}
    world.traffic.ints.push({x:ix,z:iz,type:'stop'});}}
- K.done(sc,{pole:stdMat(0x2a2c30,.5,.6),housing:stdMat(0x1a1c1e,.6,.3)});}
+ K.done(sc,{pole:stdMat(0x2a2c30,.5,.6),housing:stdMat(0x1a1c1e,.6,.3),back:stdMat(0xffd23f,.6),visor:stdMat(0x111111,.6),stopbar:stdMat(0xf4f4f4,.6)});}
 function updateLights(){const T2=world.traffic;if(!T2||!match)return;const t=match.t;for(const ax of['x','z']){const st=lightState(ax,t);for(const k of['r','y','g']){const m=T2.mats[ax][k];m.emissiveIntensity=st===k?3:.08;}}}
 function fineFor(kind,extra){if(kind==='speed')return Math.min(MAX_FINE,150+Math.round(extra)*40);if(kind==='red')return 1000;if(kind==='stop')return 500;return 300;}
 function violation(kind,extra){if(TL.cool>0&&TL.mode===null)return;const f=fineFor(kind,extra);const txt=kind==='speed'?`Speeding: ${Math.round(LIMIT_MPH+extra)} mph in a ${LIMIT_MPH} zone`:kind==='red'?'Ran a red light':'Rolled through a stop sign';
@@ -3852,6 +3873,82 @@ function updateTraffic(dt){const h=$('#limitHud');if(!world.traffic||!careerOn()
   if(d>170)TL.far+=dt;else TL.far=Math.max(0,TL.far-dt*.5);
   if(TL.far>6||TL.t>70){const extra=Math.round(rnd(1000,2000)/100)*100,total=Math.min(MAX_FINE,TL.fine+extra);payFine(total,`📸 You got away… but a traffic camera got your plate. Fine for ${TL.reasons.join(' + ')} + running from police.`);bigMsg('YOU ESCAPED','But the ticket came in the mail',2.2);endStop();return;}
   if(Math.random()<.04)SND.tone(TL.t%1<.5?760:560,.18,'square',.05);}}
+/* ================= HOME THEATER: 3 movies with their own soundtracks ================= */
+const MOVIES=[
+ {id:'cove',title:'Welcome to Crystal Cove',sub:'A tour of the neighborhood',len:96,bpm:84,key:[[262,330,392],[220,262,330],[175,220,262],[196,247,294]],lead:'sine',feel:'calm'},
+ {id:'deal',title:'The Big Deal',sub:'Max & Rosa have a plan',len:112,bpm:100,key:[[220,277,330],[247,294,370],[196,247,294],[220,277,330]],lead:'triangle',feel:'swing'},
+ {id:'storm',title:'STORMFALL: The Movie',sub:'Rockets, the Moon & the deep sea',len:120,bpm:138,key:[[220,262,330],[175,220,262],[196,247,294],[165,196,247]],lead:'sawtooth',feel:'action'}];
+const DEAL=[[0,'','Diner · 9:00 AM'],[3,'max','Rosa. I have a plan. A BIG plan.'],[7.5,'rosa','Last time you had a plan, we ended up on the Moon.'],[12,'max','And it was awesome!'],[15.5,'rosa','We ran out of snacks in four minutes, Max.'],[20,'max','Okay, okay. This one is different. Ever heard of the Golden Marlin?'],[25.5,'rosa','The fish worth five thousand Volts? Nobody catches that.'],[30.5,'max','Nobody… until today.'],
+ [34,'','Driving to the docks · 9:40 AM'],[37,'rosa','So what happens when we catch it?'],[41,'max','We sell it, fix my car, and put a down payment on a YACHT.'],[46.5,'rosa','You still owe FixIt for the last time you hit a mailbox.'],[51,'max','That mailbox jumped out at me!'],[55,'rosa','It was a parked truck.'],
+ [58.5,'','Out at sea · 4:15 PM'],[61,'max','Six hours. Not one bite.'],[65,'rosa','Maybe the marlin heard about your driving.'],[69,'max','Wait… WAIT. Something huge just grabbed the line!'],[73.5,'rosa','Pull, Max! PULL!'],[77,'max','It\'s GOLD! It\'s actually GOLD!'],
+ [81,'','Crystal Cove · sunset'],[83.5,'rosa','I can\'t believe it worked.'],[87.5,'max','Told you. Big plan. Big deal.'],[91.5,'rosa','So… what\'s the next plan?'],[95,'max','Two words: underwater mansion.'],[99,'rosa','…I\'m getting snacks this time.'],[103,'','THE END']];
+const MV={sel:-1,t:0,acc:0,beat:-1,lastLine:-1,menuT:0};
+function fillBG(g,c1,c2,W,H){const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,W,H);}
+function caption(g,s,W,H,a=1){if(!s)return;g.globalAlpha=Math.max(0,a);g.font='bold 12px Arial,sans-serif';const words=s.split(' '),lines=[];let cur='';for(const w of words){const tr=cur?cur+' '+w:w;if(g.measureText(tr).width>W-36&&cur){lines.push(cur);cur=w;}else cur=tr;}lines.push(cur);
+ const bw=Math.max(...lines.map(l=>g.measureText(l).width))+18,bh=lines.length*15+7;g.fillStyle='rgba(0,0,0,.62)';g.fillRect((W-bw)/2,H-bh-6,bw,bh);g.fillStyle='#fff';g.textAlign='center';lines.forEach((l,i)=>g.fillText(l,W/2,H-bh+8+i*15));g.globalAlpha=1;}
+function title(g,s,y,sz,col,W,a=1){g.globalAlpha=Math.max(0,Math.min(1,a));g.fillStyle=col;g.font=`bold ${sz}px Impact,Arial Black,sans-serif`;g.textAlign='center';g.fillText(s,W/2,y);g.globalAlpha=1;}
+function person(g,x,y,s,shirt,skin,hair,talk,t,face=1,wave=0){g.save();g.translate(x,y);g.scale(s*face,s);
+ g.fillStyle=shirt;g.beginPath();g.moveTo(-18,60);g.quadraticCurveTo(-20,18,0,16);g.quadraticCurveTo(20,18,18,60);g.fill();
+ g.strokeStyle=skin;g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(14,26);if(wave){const a=Math.sin(t*9)*.5;g.lineTo(26,10);g.lineTo(26+Math.sin(a)*8,-8);}else g.lineTo(20,52);g.stroke();
+ g.fillStyle=skin;g.beginPath();g.arc(0,0,15,0,7);g.fill();g.fillStyle=hair;g.beginPath();g.arc(0,-4,15.5,Math.PI*1.05,Math.PI*1.95);g.fill();
+ const blink=(t*1.3)%4<.12;g.fillStyle='#1a1a1a';if(blink){g.fillRect(2,-2,5,1.5);g.fillRect(-7,-2,5,1.5);}else{g.beginPath();g.arc(5,-1,2,0,7);g.arc(-4,-1,2,0,7);g.fill();}
+ const mo=talk?Math.abs(Math.sin(t*16))*4.5+.8:1;g.fillStyle='#7a2a2a';g.beginPath();g.ellipse(1,7,4.5,mo,0,0,7);g.fill();g.restore();}
+function stars(g,n,W,H,seed,drift){const r=mulberry(seed);for(let i=0;i<n;i++){g.fillStyle=`rgba(255,255,255,${.3+r()*.7})`;g.fillRect(((r()*W-drift*(.3+r()))%W+W)%W,r()*H*.7,1.5,1.5);}}
+function house(g,x,y,w,h,col,roof,lit){g.fillStyle=col;g.fillRect(x,y-h,w,h);g.fillStyle=roof;g.beginPath();g.moveTo(x-6,y-h);g.lineTo(x+w/2,y-h-h*.45);g.lineTo(x+w+6,y-h);g.fill();
+ for(let wy=y-h+8;wy<y-10;wy+=16)for(let wx=x+8;wx<x+w-10;wx+=16){g.fillStyle=lit?'#ffd27a':'#8fd0ff';g.fillRect(wx,wy,9,10);}g.fillStyle='#5a3a22';g.fillRect(x+w/2-5,y-16,10,16);}
+function palm(g,x,y,s,t){g.strokeStyle='#7a5a3a';g.lineWidth=4*s;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+6*s,y-30*s,x+2*s,y-58*s);g.stroke();g.fillStyle='#2f8a3a';for(let i=0;i<6;i++){const a=i/6*Math.PI*2+Math.sin(t+i)*.08;g.beginPath();g.ellipse(x+2*s+Math.cos(a)*14*s,y-58*s+Math.sin(a)*5*s,16*s,4*s,a,0,7);g.fill();}}
+/* ---- movie 1: Crystal Cove tour ---- */
+function drawCove(g,t,W,H){const sc=Math.min(5,Math.floor(t/16)),u=(t%16)/16;
+ if(sc===0){fillBG(g,'#ff8a5a','#2a1a4a',W,H);g.fillStyle='#ffd27a';g.beginPath();g.arc(W/2,H*.62,40,0,7);g.fill();g.fillStyle='#1a1030';g.fillRect(0,H*.66,W,H);
+  g.fillStyle='#0a0a14';for(let i=0;i<24;i++){const x=40+i*13;g.fillRect(x,H*.42,2,H*.24);}g.fillRect(40,H*.42,300,3);title(g,'CRYSTAL COVE',62,40,'#e8d8a0',W,u*3);title(g,'ESTATES',88,18,'#ffffff',W,u*3-.5);caption(g,'Up the hill, past the dirt road… there is a place.',W,H,Math.min(1,u*3-1));}
+ else if(sc===1){fillBG(g,'#7ac8ff','#d8f0ff',W,H);g.fillStyle='#6aa04a';g.fillRect(0,H*.7,W,H);const open=Math.min(1,u*1.6);g.fillStyle='#8a6a48';g.beginPath();g.moveTo(W/2-30,H);g.lineTo(W/2-10,H*.7);g.lineTo(W/2+10,H*.7);g.lineTo(W/2+30,H);g.fill();
+  g.fillStyle='#d8d2c4';g.fillRect(W/2-70,H*.25,16,H*.45);g.fillRect(W/2+54,H*.25,16,H*.45);g.fillStyle='#1a1c20';for(const s of[-1,1])for(let i=0;i<8;i++){const x=W/2+s*(4+i*6+open*50);g.fillRect(x,H*.3,2,H*.4);}
+  for(let i=0;i<6;i++)palm(g,(i*70+t*20)%(W+60)-30,H*.72,.8,t);title(g,'40-FOOT GATE',40,26,'#1a2030',W,u*4);caption(g,'Passcode or Face ID only. Nobody gets in without one.',W,H);}
+ else if(sc===2){fillBG(g,'#6ab8ff','#bfe6ff',W,H);g.fillStyle='#5a9a3a';g.fillRect(0,H*.74,W,H);const pan=-u*260;
+  const cols=['#f2efe6','#e8c890','#f4f4f4','#d8b48a','#ffffff','#e8d8c0','#f0e6d8'];for(let i=0;i<7;i++){const x=20+i*90+pan;house(g,x,H*.74,70,58+(i%3)*12,cols[i],i%2?'#8a3a2a':'#4a5462',false);g.fillStyle='#3ab8e8';g.fillRect(x+8,H*.74+8,50,8);if(Math.random()<.6){g.fillStyle='#fff';g.fillRect(x+10+Math.random()*44,H*.74+9,3,2);}}
+  for(let i=0;i<9;i++)palm(g,10+i*50+pan*1.4+((i*50+pan*1.4)<-30?W+60:0),H*.78,.7,t);title(g,'TEN MANSIONS',40,26,'#ffffff',W,u*4);caption(g,'Pools, two garages, movie theaters. Even the neighbors are rich.',W,H);}
+ else if(sc===3){fillBG(g,'#1a2a4a','#ff9a6a',W,H);g.fillStyle='#2a3a2a';g.fillRect(0,H*.78,W,H);const bx=W/2-90;for(let f=0;f<5;f++){g.fillStyle='#f4f4f4';g.fillRect(bx-f*4,H*.78-(f+1)*22,180+f*8,3);g.fillStyle=f===0?'#2a2a30':'rgba(160,220,255,.55)';g.fillRect(bx-f*4,H*.78-(f+1)*22+3,180+f*8,19);}
+  const ey=H*.78-10-((t*14)%100);g.fillStyle='#ffd23f';g.fillRect(bx+20,ey,10,10);g.fillStyle='#3ec7ff';g.fillRect(bx+120,H*.78-118,30,3);title(g,'THE SOVEREIGN',36,26,'#e8d8a0',W,u*4);caption(g,'5 floors. Glass elevator. Basement movie theater. Rooftop pool.',W,H);}
+ else if(sc===4){fillBG(g,'#8ad0ff','#e8f6ff',W,H);g.fillStyle='#6aa04a';g.fillRect(0,H*.72,W,H);house(g,30,H*.72,110,80,'#f2efe6','#8a3a2a',false);house(g,W-150,H*.72,110,80,'#e8c890','#4a5462',false);
+  person(g,130,H*.6,1,'#e84a5a','#e8b890','#3a2a1a',u<.5,t,1,1);person(g,W-130,H*.6,1,'#3a7ad8','#8a5a3a','#1a1a1a',u>=.5,t,-1,1);
+  g.fillStyle='#fff';g.font='bold 12px Arial';g.textAlign='center';const bub=u<.5?'Hey neighbor! Pool party Saturday!':'Wouldn\'t miss it!';const bx2=u<.5?150:W-150;g.fillRect(bx2-80,30,160,26);g.fillStyle='#111';g.fillText(bub,bx2,48);caption(g,'Real neighbors. Real nice.',W,H);}
+ else{fillBG(g,'#05060c','#1a1030',W,H);stars(g,90,W,H,5,0);for(let i=0;i<6;i++){const ft=(t*1.2+i*.7)%3;if(ft<1.6){const fx=50+i*55,fy=H*.6-ft*60;const R=ft>1?(ft-1)*50:0;g.strokeStyle=['#ff3fa4','#ffd23f','#3ec7ff','#7fe8a0','#ff8a3d','#fff'][i];g.lineWidth=2;if(R){for(let k=0;k<12;k++){const a=k/12*7;g.beginPath();g.moveTo(fx+Math.cos(a)*R*.4,fy+Math.sin(a)*R*.4);g.lineTo(fx+Math.cos(a)*R,fy+Math.sin(a)*R);g.stroke();}}else{g.fillStyle='#fff';g.fillRect(fx,fy,2,4);}}}
+  for(let i=0;i<7;i++)house(g,i*58-6,H,50,40+(i%3)*10,'#1a1a24','#0a0a10',true);title(g,'CRYSTAL COVE',90,34,'#e8d8a0',W,u*3);title(g,'Passcode-only living',116,14,'#ffffff',W,u*3-.4);}}
+/* ---- movie 2: The Big Deal (dialogue) ---- */
+function dealLine(t){let k=0;for(let i=0;i<DEAL.length;i++)if(DEAL[i][0]<=t)k=i;return k;}
+function drawDeal(g,t,W,H){const k=dealLine(t),L=DEAL[k],next=DEAL[k+1];const since=t-L[0],dur=(next?next[0]:t+4)-L[0];const sc=t<34?0:t<58.5?1:t<81?2:3;
+ if(sc===0){fillBG(g,'#f2d8b0','#c89a6a',W,H);g.fillStyle='#e84a5a';g.fillRect(0,H*.62,W,8);g.fillStyle='#ffffff';g.fillRect(0,H*.64,W,H);for(let i=0;i<5;i++){g.fillStyle='#8fd0ff';g.fillRect(30+i*70,30,50,40);g.fillStyle='#fff';g.fillRect(54+i*70,30,2,40);}
+  g.fillStyle='#7a4a2a';g.fillRect(W/2-90,H*.66,180,10);g.fillStyle='#fff';g.beginPath();g.arc(W/2-30,H*.64,9,0,7);g.arc(W/2+30,H*.64,9,0,7);g.fill();}
+ else if(sc===1){fillBG(g,'#0a0f2a','#2a1a40',W,H);for(let i=0;i<20;i++){const x=((i*47-t*120)%(W+60)+W+60)%(W+60)-30;g.fillStyle=i%3?'#ffd27a':'#ff6a6a';g.beginPath();g.arc(x,40+(i*13)%60,3,0,7);g.fill();}
+  g.fillStyle='#2a6ad8';g.beginPath();g.moveTo(40,H);g.lineTo(60,H*.5);g.lineTo(W-60,H*.5);g.lineTo(W-40,H);g.fill();g.fillStyle='rgba(160,210,255,.35)';g.fillRect(70,H*.52,W-140,46);}
+ else if(sc===2){const fight=t>69&&t<81;fillBG(g,fight?'#ff9a5a':'#6ab8ff','#1a6aa8',W,H);g.fillStyle='#1a5a98';for(let i=0;i<8;i++){g.fillRect(0,H*.62+i*6+Math.sin(t*2+i)*2,W,3);}
+  g.fillStyle='#f2c018';g.beginPath();g.moveTo(30,H*.7);g.lineTo(W-30,H*.7);g.lineTo(W-60,H*.86);g.lineTo(60,H*.86);g.fill();g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(W/2+40,H*.5);g.lineTo(W-20,H*.2);g.stroke();
+  g.beginPath();g.moveTo(W-20,H*.2);g.lineTo(W-20+(fight?Math.sin(t*20)*6:0),H*.66);g.stroke();if(t>77){g.fillStyle='#ffd23f';g.beginPath();g.ellipse(W-40,H*.4+Math.sin(t*6)*8,26,10,Math.sin(t*4)*.4,0,7);g.fill();g.fillStyle='#fff';g.fillRect(W-30,H*.38,3,3);}}
+ else{fillBG(g,'#ff8a5a','#3a1a4a',W,H);g.fillStyle='#ffd27a';g.beginPath();g.arc(W*.75,H*.55,30,0,7);g.fill();g.fillStyle='#1a1030';g.fillRect(0,H*.7,W,H);for(let i=0;i<5;i++)house(g,i*80+4,H*.7,60,40,'#2a1a30','#140a18',true);}
+ if(t<103){const talker=L[1];person(g,W/2-70,sc===1?H*.46:H*.42,1.15,'#3a7ad8','#e8b890','#5a3a1a',talker==='max'&&since<dur-.4,t,1,sc===2&&t>77&&t<81);person(g,W/2+70,sc===1?H*.46:H*.42,1.15,'#ff8a3d','#c08a60','#1a1a1a',talker==='rosa'&&since<dur-.4,t,-1,0);
+  if(L[1]){caption(g,(L[1]==='max'?'MAX: ':'ROSA: ')+L[2],W,H,Math.min(1,since*4));}else title(g,L[2],40,20,'#ffffff',W,Math.min(1,since*2)*(since<2.5?1:Math.max(0,1-(since-2.5))));}
+ else{fillBG(g,'#05060c','#1a1030',W,H);title(g,'THE BIG DEAL',90,36,'#ffd23f',W,1);title(g,'Starring Max & Rosa · Created by Andrew Sanford',118,12,'#ffffff',W,1);}
+ if(k!==MV.lastLine){MV.lastLine=k;MV.voice=L[1]?{who:L[1],until:t+Math.min(dur-.4,L[2].length*.06)}:null;}}
+/* ---- dispatcher, menu, music ---- */
+function drawMenu(g,t,W,H){fillBG(g,'#0a0d1a','#1a1030',W,H);stars(g,60,W,H,9,t*6);title(g,'🎬 HOME THEATER',36,24,'#ffd23f',W);g.font='bold 14px Arial';g.textAlign='center';
+ MOVIES.forEach((m,i)=>{const y=74+i*44;g.fillStyle=['#3ec7ff','#ff8a3d','#e84a5a'][i];g.fillRect(40,y-16,W-80,34);g.fillStyle='#0a0d1a';g.fillText(`${i+1}. ${m.title}`,W/2,y);g.font='11px Arial';g.fillText(m.sub+' · '+Math.round(m.len/60*10)/10+' min',W/2,y+13);g.font='bold 14px Arial';});
+ g.fillStyle='rgba(255,255,255,'+(.5+Math.sin(t*3)*.4)+')';g.fillText('Walk up to the screen and press E to pick a movie',W/2,H-10);}
+function drawMovie(t){if(!MOVIE)return;const g=MOVIE.ctx,W=384,H=216;g.save();g.clearRect(0,0,W,H);
+ if(MV.sel<0)drawMenu(g,MV.menuT,W,H);else if(MV.sel===0)drawCove(g,MV.t,W,H);else if(MV.sel===1)drawDeal(g,MV.t,W,H);else{g.restore();drawStorm(MV.t);return;}
+ g.restore();MOVIE.tex.needsUpdate=true;}
+function music(m,beat,vol){const ch=m.key[Math.floor(beat/8)%m.key.length],b=beat%8;const V=vol;
+ if(m.feel==='calm'){if(b%2===0)SND.tone(ch[(b/2)%3]*2,.9,'sine',.03*V);if(b===0)SND.tone(ch[0]/2,1.6,'triangle',.05*V);if(b===4)SND.tone(ch[1]/2,1.2,'triangle',.04*V);}
+ else if(m.feel==='swing'){SND.tone(ch[0]/2*(b%2?1.5:1),.22,'triangle',.05*V);if(b%2===0)SND.nz&&SND.nz(SND.ctx.currentTime,.05,'highpass',7000,.05*V);if(b===2||b===6)SND.tone(ch[(b/2)%3]*2,.35,'square',.015*V);}
+ else{SND.tone(ch[0]/2,.18,'sawtooth',.045*V);if(b%4===0)SND.tone(110,.2,'sine',.12*V,45);if(b%4===2)SND.nz&&SND.nz(SND.ctx.currentTime,.12,'bandpass',1800,.09*V);SND.nz&&SND.nz(SND.ctx.currentTime,.03,'highpass',8000,.03*V);if(b===0||b===3||b===6)SND.tone(ch[b%3]*2,.2,'square',.02*V);}}
+function voiceBlip(vol){const v=MV.voice;if(!v||MV.t>v.until)return;if(Math.random()<.5)SND.tone((v.who==='max'?150:240)+Math.random()*60,.06,'triangle',.05*vol,(v.who==='max'?120:200));}
+function updateMovie(dt){if(!MOVIE||!world.hood)return;let near=1e9;for(const s of world.hood.screens){const d=Math.hypot(P.pos.x-s.x,P.pos.z-s.z)+Math.abs(P.pos.y-s.y)*3;if(d<near)near=d;}
+ if(MV.sel>=0){MV.t+=dt;if(MV.t>MOVIES[MV.sel].len){MV.sel=-1;MV.t=0;}}else MV.menuT+=dt;if(near>45)return;
+ MOVIE.acc+=dt;if(MOVIE.acc>=1/20){MOVIE.acc=0;drawMovie(0);}
+ if(MV.sel>=0&&near<20&&SND.ctx){const m=MOVIES[MV.sel],vol=clamp(1-(near-4)/16,.15,1),beat=Math.floor(MV.t*m.bpm/60*2);if(beat!==MV.beat){MV.beat=beat;music(m,beat,vol);}if(MV.sel===1)voiceBlip(vol);}}
+function movieInfo(){if(!world.hood||P.veh)return null;for(const s of world.hood.screens){if(Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<(s.r||6)&&Math.abs(P.pos.y-s.y)<2.5)return{key:'E',text:MV.sel>=0?`🎬 Now playing: ${MOVIES[MV.sel].title} · change movie`:'🎬 Pick a movie',act:openMovies};}return null;}
+function openMovies(){paused=true;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock();$('#movieModal').classList.remove('hidden');
+ $('#movieBody').innerHTML=MOVIES.map((m,i)=>`<button class="opt" data-mv="${i}"><b>${i+1}. ${m.title}</b><br><small>${m.sub} · ${Math.round(m.len/60*10)/10} min</small></button>`).join('')+(MV.sel>=0?'<button class="opt" data-mv="-1">⏹ Stop the movie</button>':'');}
+(function(){const m=$('#movieModal');if(!m)return;m.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b)return;MV.sel=+b.dataset.mv;MV.t=0;MV.beat=-1;MV.lastLine=-1;m.classList.add('hidden');paused=false;if(!IS_TOUCH)lockPointer();if(MV.sel>=0)bigMsg('NOW PLAYING',MOVIES[MV.sel].title,1.6);if(MOVIE)drawMovie(0);});$('#movieClose').onclick=()=>{m.classList.add('hidden');paused=false;if(!IS_TOUCH)lockPointer();};})();
 
 
 }

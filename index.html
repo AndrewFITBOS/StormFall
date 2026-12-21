@@ -3751,7 +3751,7 @@ function subPhys(v,dt,I){const on=v.driver==='player';const s=v.spec;const thr=o
  const A=ABYSS,inShaft=v.pos.x>A.shaft.x0&&v.pos.x<A.shaft.x1&&Math.abs(v.pos.z-A.zc)<6&&v.pos.y<A.shaft.y1;
  let vy=on?((I.up?1:0)-(I.dn?1:0))*5:0;if(inShaft){if(!v.jetDir)v.jetDir=v.pos.y>(A.shaft.y0+A.shaft.y1)/2?'down':'up';if(v.jetDir==='up')vy=Math.max(vy,v.pos.y<A.shaft.y1-4.5?14:0);else vy=Math.min(vy,v.pos.y>A.tA.y0+1?-14:0);if(Math.random()<.9)puff(v.pos.x+rnd(-4,4),v.pos.y-2,v.pos.z+rnd(-4,4),{life:1,vy:10,size:.3,grow:.3,color:0xffffff,a:.6});if(on&&!v.jetMsg){v.jetMsg=1;bigMsg('WATER JET!',v.jetDir==='up'?'Blasting you up…':'Pushing you down to the exit tunnel…',1.2);}}else{v.jetMsg=0;v.jetDir=null;}
  v.vel.y=lerp(v.vel.y||0,vy,Math.min(1,dt*3));v.vel.x=fx*v.speed;v.vel.z=fz*v.speed;
- const lk=world.abyss&&world.abyss.lock;if(lk&&lk.state!=='open'&&lk.state!=='flooding'&&v.pos.x>A.lock.x0-1&&v.pos.x<A.lock.x1){v.speed*=.5;}
+ const lk=world.abyss&&world.abyss.lock;if(lk&&lk.state!=='open'&&lk.state!=='flooding'&&v.pos.x>A.lock.x0-1&&v.pos.x<A.lock.x1&&Math.abs(v.pos.z-A.zc)<9&&v.pos.y<-10){v.speed*=.5;}
  v.pos.x+=v.vel.x*dt;v.pos.z+=v.vel.z*dt;v.pos.y+=v.vel.y*dt;
  const hit=pushOut(v.pos,2.1,v.pos.y+.5);if(hit){v.speed*=.4;if(on&&Math.abs(v.speed)>6&&typeof carHit==='function')carHit(v,Math.abs(v.speed),null,hit);}
  const fl=Math.max(groundH(v.pos.x,v.pos.z),roofAt(v.pos.x,v.pos.z,v.pos.y+.6));const ce=Math.min(-.35,ceilAt(v.pos.x,v.pos.z,v.pos.y+2.3)-2.5);

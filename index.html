@@ -3803,7 +3803,7 @@ function subExtras(){if(!match)return;for(const v of match.subV||[])if(v!==P.veh
  for(const H of HOUSES){if(H.estate)continue;const L=world.houses[H.id];if(!L||!L.pier)continue;let x=L.pier.x-11,z=L.pier.z0+34;match.subV.push(spawnVehicle('sub',x,z,0,{temp:1,y:-.4}));}
  const E=world.houses.estate;if(E&&E.pier)match.subV.push(spawnVehicle('sub',E.pier.x-11,E.pier.z0+34,0,{temp:1,y:-.4}));}
 /* ================= CAREER TRAFFIC LAWS: speed limit, stoplights, stop signs, tickets ================= */
-const LIMIT_MPH=70,MPS2MPH=2.237,LIGHT_CYC=25,MAX_FINE=3000;
+const LIMIT_MPH=135,MPS2MPH=2.237,LIGHT_CYC=25,MAX_FINE=3000;
 const TL={mode:null,cop:null,t:0,fine:0,reasons:[],cool:0,speedT:0,lastBox:null,stopT:99,still:0,far:0};
 function lightState(axis,t){const c=((t%LIGHT_CYC)+LIGHT_CYC)%LIGHT_CYC;if(axis==='x')return c<10?'g':c<12.5?'y':'r';return c<12.5?'r':c<22.5?'g':'y';}
 function buildTraffic(){const sc=world.scene,y=CITY_H,K=makeKit();world.traffic={ints:[]};
@@ -3829,9 +3829,9 @@ function payFine(n,msg){const take=Math.min(n,SAVE.volts);SAVE.volts-=take;persi
 function endStop(){if(TL.cop&&TL.cop.ai){TL.cop.ai.leave=1;}TL.cop=null;TL.mode=null;TL.cool=20;}
 function updateTraffic(dt){const h=$('#limitHud');if(!world.traffic||!careerOn()){if(h)h.classList.add('hidden');if(TL.mode)endStop();return;}updateLights();TL.cool=Math.max(0,TL.cool-dt);
  const v=P.veh,ground=v&&['car','bike','truck'].includes(v.type)&&!v.flying&&v.pos.y<60;
- if(h){h.classList.toggle('hidden',!ground);if(ground){const mph=Math.abs(v.speed)*MPS2MPH;h.innerHTML=`<i>LIMIT<br><b>${LIMIT_MPH}</b></i><span style="color:${mph>LIMIT_MPH+3?'#ff4d4d':'#fff'}">${Math.round(mph)} mph</span>`;}}
+ if(h){h.classList.toggle('hidden',!ground);if(ground){const mph=Math.abs(v.speed)*MPS2MPH;h.innerHTML=`<i>LIMIT<br><b>${LIMIT_MPH}</b></i><span style="color:${mph>LIMIT_MPH+5?'#ff4d4d':'#fff'}">${Math.round(mph)} mph</span>`;}}
  if(ground&&Math.abs(v.pos.x)<300&&Math.abs(v.pos.z)<300){const mph=Math.abs(v.speed)*MPS2MPH;
-  if(mph>LIMIT_MPH+3){TL.speedT+=dt;if(TL.speedT>1.5){violation('speed',mph-LIMIT_MPH);TL.speedT=0;}}else TL.speedT=0;
+  if(mph>LIMIT_MPH+5){TL.speedT+=dt;if(TL.speedT>1.5){violation('speed',mph-LIMIT_MPH);TL.speedT=0;}}else TL.speedT=0;
   if(Math.abs(v.speed)<1.5)TL.stopT=0;else TL.stopT+=dt;
   let box=null;for(const I of world.traffic.ints)if(Math.abs(v.pos.x-I.x)<6&&Math.abs(v.pos.z-I.z)<6){box=I;break;}
   if(box&&box!==TL.lastBox&&Math.abs(v.speed)>4){const axis=Math.abs(v.vel.x)>Math.abs(v.vel.z)?'x':'z';

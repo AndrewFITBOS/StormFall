@@ -3709,7 +3709,7 @@ function ceilAt(x,z,y){let c=1e9;for(const b of colsNear(x,z))if(x>b.x0&&x<b.x1&
 function subPhys(v,dt,I){const on=v.driver==='player';const s=v.spec;const thr=on?I.f-I.b:0;v.speed+=thr*s.accel*dt;v.speed-=v.speed*.6*dt;v.speed=clamp(v.speed,-6,s.max);
  v.heading+=(on?I.steer:0)*s.steer*dt*clamp(.4+Math.abs(v.speed)/8,0,1.2)*(v.speed<-.5?-1:1);const fx=Math.sin(v.heading),fz=Math.cos(v.heading);
  const A=ABYSS,inShaft=v.pos.x>A.shaft.x0&&v.pos.x<A.shaft.x1&&Math.abs(v.pos.z-A.zc)<6&&v.pos.y<A.shaft.y1;
- let vy=on?((I.up?1:0)-(I.dn?1:0))*5:0;if(inShaft){vy=Math.max(vy,v.pos.y<A.shaft.y1-4.5?14:0);if(Math.random()<.9)puff(v.pos.x+rnd(-4,4),v.pos.y-2,v.pos.z+rnd(-4,4),{life:1,vy:10,size:.3,grow:.3,color:0xffffff,a:.6});if(on&&!v.jetMsg){v.jetMsg=1;bigMsg('WATER JET!','Hold on…',1.2);}}else v.jetMsg=0;
+ let vy=on?((I.up?1:0)-(I.dn?1:0))*5:0;if(inShaft){if(!v.jetDir)v.jetDir=v.pos.y>(A.shaft.y0+A.shaft.y1)/2?'down':'up';if(v.jetDir==='up')vy=Math.max(vy,v.pos.y<A.shaft.y1-4.5?14:0);else vy=Math.min(vy,v.pos.y>A.tA.y0+1?-14:0);if(Math.random()<.9)puff(v.pos.x+rnd(-4,4),v.pos.y-2,v.pos.z+rnd(-4,4),{life:1,vy:10,size:.3,grow:.3,color:0xffffff,a:.6});if(on&&!v.jetMsg){v.jetMsg=1;bigMsg('WATER JET!',v.jetDir==='up'?'Blasting you up…':'Pushing you down to the exit tunnel…',1.2);}}else{v.jetMsg=0;v.jetDir=null;}
  v.vel.y=lerp(v.vel.y||0,vy,Math.min(1,dt*3));v.vel.x=fx*v.speed;v.vel.z=fz*v.speed;
  const lk=world.abyss&&world.abyss.lock;if(lk&&lk.state!=='open'&&lk.state!=='flooding'&&v.pos.x>A.lock.x0-1&&v.pos.x<A.lock.x1){v.speed*=.5;}
  v.pos.x+=v.vel.x*dt;v.pos.z+=v.vel.z*dt;v.pos.y+=v.vel.y*dt;
@@ -3754,7 +3754,7 @@ function buildAbyss(){const sc=world.scene,IM=isleMats(),K=makeKit(),A=ABYSS,zc=
  const door=mesh(box(.5,B.y1-B.y0,11),new THREE.MeshStandardMaterial({color:0x2a3440,metalness:.8,roughness:.3}),true,true);door.position.set(L.x0+.5,B.y1+(B.y1-B.y0)/2,zc);sc.add(door);
  for(let i=0;i<5;i++){const st=mesh(box(.52,.25,11),glowMat(0xffb02e,1.6),false);st.position.set(0,-(B.y1-B.y0)/2+.8+i*1.6,0);door.add(st);}
  const water=mesh(new THREE.BoxGeometry(L.x1-L.x0-.4,1,12),new THREE.MeshPhysicalMaterial({color:0x1a6aa8,transparent:true,opacity:.45,roughness:.1,depthWrite:false}),false);water.position.set((L.x0+L.x1)/2,L.y0,zc);water.scale.y=L.y1-L.y0;water.position.y=(L.y0+L.y1)/2;sc.add(water);
- world.abyss.lock={state:'open',t:0,door,water,col:null,dy:0};
+ world.abyss.lock={state:'shut',t:0,door,water,col:addCollider(A.lock.x0+.2,A.lock.x0+.8,zc-6,zc+6,A.tB.y1,{bot:A.tB.y0}),dir:'in'};
  /* glass mansion */
  const hx=(H.x0+H.x1)/2,hz=(H.z0+H.z1)/2,W=H.x1-H.x0,D=H.z1-H.z0;
  K.add('floorA',W,.5,D,hx,H.y0-.25,hz);addCollider(H.x0,H.x1,H.z0,H.z1,H.y0,{bot:H.y0-.5});K.add('floorA',L.x1-L.x0,.5,12,(L.x0+L.x1)/2,L.y0-.25+.01,zc);
@@ -3786,16 +3786,21 @@ function buildAbyss(){const sc=world.scene,IM=isleMats(),K=makeKit(),A=ABYSS,zc=
 function updateAbyss(dt){const W=world.abyss;if(!W)return;const A=ABYSS,L=W.lock,t=performance.now()/1000;
  for(const o of W.fish){const a=t*o.sp+o.ph;o.f.position.set(o.cx+Math.cos(a)*o.rx,o.cy+Math.sin(a*1.7)*o.ry,o.cz+Math.sin(a)*o.rz);o.f.rotation.y=-a+Math.PI;}
  for(const b of W.jet){b.position.y+=dt*9;if(b.position.y>A.shaft.y1-.5)b.position.y=A.shaft.y0;}if(W.buoy)W.buoy.position.y=Math.sin(t*1.3)*.25;
- const v=P.veh,inLock=v&&v.type==='sub'&&v.pos.x>A.lock.x0+3&&v.pos.x<A.lock.x1&&Math.abs(v.pos.z-A.zc)<6;
- if(L.state==='open'&&inLock){L.state='closing';L.t=0;bigMsg('AIRLOCK','Door closing behind you…',1.5);SND.tone(140,1.2,'sawtooth',.06,90);}
- else if(L.state==='closing'){L.t+=dt;if(L.t>1.6){L.state='draining';L.t=0;if(!L.col)L.col=addCollider(A.lock.x0+.2,A.lock.x0+.8,A.zc-6,A.zc+6,A.tB.y1,{bot:A.tB.y0});bigMsg('DRAINING','Pumping the water out…',2);}}
- else if(L.state==='draining'){L.t+=dt;if(L.t>4){L.state='dry';bigMsg('✅ DRY','Press E to get out · walk into the Abyss Mansion',2.4);SND.tone(660,.3,'sine',.08);}}
- else if(L.state==='dry'&&v&&v.type==='sub'&&inLock&&v.driver==='player'&&L.wasOut){L.state='flooding';L.t=0;bigMsg('FLOODING','Filling the airlock…',1.8);SND.tone(120,2,'sawtooth',.05,70);}
- else if(L.state==='flooding'){L.t+=dt;if(L.t>3.2){L.state='open';if(L.col){removeCollider(L.col);L.col=null;}bigMsg('DOOR OPEN','Drive out the way you came',1.6);}}
- L.wasOut=!(v&&v.type==='sub');
- const shut=L.state==='closing'?Math.min(1,L.t/1.6):L.state==='draining'||L.state==='dry'?1:L.state==='flooding'?1:0,open2=L.state==='flooding'?Math.max(0,1-(L.t-2.2)):1;const dh=A.tB.y1-A.tB.y0;
- L.door.position.y=A.tB.y1+dh/2-dh*shut*(L.state==='flooding'?open2:1);
- const lvl=L.state==='draining'?1-Math.min(1,L.t/4):L.state==='dry'?0:L.state==='flooding'?Math.min(1,L.t/2.2):1;L.water.visible=lvl>.02;L.water.scale.y=Math.max(.01,(A.lock.y1-A.lock.y0)*lvl);L.water.position.y=A.lock.y0+L.water.scale.y/2;}
+ const v=P.veh,sub=v&&v.type==='sub'&&v.driver==='player',inLock=sub&&v.pos.x>A.lock.x0+3&&v.pos.x<A.lock.x1&&Math.abs(v.pos.z-A.zc)<6,nearOut=sub&&v.pos.x<A.lock.x0&&v.pos.x>A.lock.x0-28&&Math.abs(v.pos.z-A.zc)<6&&v.pos.y>A.tB.y0-2,inDoor=sub&&Math.abs(v.pos.x-A.lock.x0)<5;
+ const setCol=on2=>{if(on2&&!L.col)L.col=addCollider(A.lock.x0+.2,A.lock.x0+.8,A.zc-6,A.zc+6,A.tB.y1,{bot:A.tB.y0});if(!on2&&L.col){removeCollider(L.col);L.col=null;}};
+ if(L.state==='shut'){setCol(true);if(nearOut){L.state='opening';L.t=0;L.dir='in';SND.tone(160,1,'sawtooth',.05,240);}}
+ else if(L.state==='opening'){L.t+=dt;if(L.t>1.2){L.state='open';L.t=0;setCol(false);if(L.dir==='in')bigMsg('AIRLOCK OPEN','Drive in',1.2);}}
+ else if(L.state==='open'){L.t+=dt;if(L.dir==='in'&&inLock){L.state='closing';L.t=0;bigMsg('AIRLOCK','Door closing behind you…',1.5);SND.tone(140,1.2,'sawtooth',.06,90);}
+  else if(L.dir==='out'){const left=Math.ceil(10-L.t);if(left!==L.cd&&left>0){L.cd=left;if(sub&&v.pos.x>A.lock.x0-30)bigMsg(String(left),'Door closes in '+left+'s · drive out',.9);}if(L.t>10&&!inDoor){L.state='closingOut';L.t=0;}}
+  else if(L.dir==='in'&&L.t>20&&!inDoor){L.state='closingOut';L.t=0;}}
+ else if(L.state==='closingOut'){L.t+=dt;if(L.t>1.2){L.state='shut';setCol(true);}}
+ else if(L.state==='closing'){L.t+=dt;if(L.t>1.6){L.state='draining';L.t=0;setCol(true);bigMsg('DRAINING','Pumping the water out…',2);}}
+ else if(L.state==='draining'){L.t+=dt;if(L.t>4){L.state='dry';L.empty=false;bigMsg('✅ DRY','Press E to get out · walk into the Abyss Mansion',2.4);SND.tone(660,.3,'sine',.08);}}
+ else if(L.state==='dry'){if(!sub)L.empty=true;if(inLock&&L.empty){L.empty=false;L.state='flooding';L.t=0;bigMsg('FLOODING','Filling the airlock so you can leave…',1.6);SND.tone(120,2,'sawtooth',.05,70);}}
+ else if(L.state==='flooding'){L.t+=dt;if(L.t>2.4){L.state='opening';L.t=0;L.dir='out';L.cd=0;}}
+ const doorK=L.state==='open'?0:L.state==='opening'?1-Math.min(1,L.t/1.2):L.state==='closingOut'?Math.min(1,L.t/1.2):L.state==='closing'?Math.min(1,L.t/1.6):1;const dh=A.tB.y1-A.tB.y0;
+ L.door.position.y=A.tB.y1+dh/2-dh*doorK;
+ const lvl=L.state==='draining'?1-Math.min(1,L.t/4):L.state==='dry'?0:L.state==='flooding'?Math.min(1,L.t/2.4):1;L.water.visible=lvl>.02;L.water.scale.y=Math.max(.01,(A.lock.y1-A.lock.y0)*lvl);L.water.position.y=A.lock.y0+L.water.scale.y/2;}
 /* underwater look */
 let uwOn=false,uwSave=null;
 function updateUnderwater(){const cy=camera.position.y,cx=camera.position.x,cz=camera.position.z;const sc=world.scene;if(!sc.fog)return;const A=ABYSS;

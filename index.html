@@ -1223,8 +1223,8 @@ function planePhys(v,dt,I){const on=v.driver==='player';
  const lift=clamp((v.speed-26)/22,0,1);const fx=Math.sin(v.heading)*Math.cos(v.pitch),fy=Math.sin(v.pitch),fz=Math.cos(v.heading)*Math.cos(v.pitch);
  v.pos.x+=fx*v.speed*dt;v.pos.z+=fz*v.speed*dt;v.pos.y+=(fy*v.speed-(1-lift)*14)*dt;
  const gg=Math.max(g,0);
- if(v.pos.y<=gg){const vy=fy*v.speed-(1-lift)*14;if((!onG&&vy<-12&&v.speed>20)||(g<-1&&v.speed>8)){crashVehicle(v);return;}v.pos.y=gg;if(v.pitch<0)v.pitch=0;}
- for(const b of colsNear(v.pos.x,v.pos.z))if(v.pos.x>b.x0-3&&v.pos.x<b.x1+3&&v.pos.z>b.z0-3&&v.pos.z<b.z1+3&&v.pos.y<b.top){if(v.speed>15){crashVehicle(v);return;}pushOut(v.pos,v.radius,v.pos.y);v.speed=0;}
+ if(v.pos.y<=gg){const vy=fy*v.speed-(1-lift)*14;if((!onG&&vy<-20&&v.speed>20)||(g<-1&&v.speed>8)){crashVehicle(v);return;}v.pos.y=gg;if(v.pitch<0)v.pitch=0;}
+ for(const b of colsNear(v.pos.x,v.pos.z))if(v.pos.x>b.x0-3&&v.pos.x<b.x1+3&&v.pos.z>b.z0-3&&v.pos.z<b.z1+3&&v.pos.y<b.top&&!(b.bot!=null&&v.pos.y+2<b.bot)){if(v.speed>15){crashVehicle(v);return;}pushOut(v.pos,v.radius,v.pos.y);v.speed=0;}
  if(v.pos.y>900)v.pos.y=900;}
 function crashVehicle(v){explode(v.pos);if(v.driver==='player'){if(typeof carHit==='function')carHit(v,999,null);const p=v.pos.clone();exitVehicle(true);P.pos.copy(p);P.pos.y=Math.max(groundH(p.x,p.z),0)+1;damagePlayer(35,null);}
  v.dead=8;v.root.visible=false;v.speed=0;v.vel.set(0,0,0);}
@@ -3005,7 +3005,7 @@ function codeKey(k){if(!codeDoor)return;if(k==='C'){codeBuf='';renderCode();retu
 function closeCode(){$('#codeModal').classList.add('hidden');codeDoor=null;paused=false;if(state==='game'&&!IS_TOUCH)lockPointer();}
 (function(){const m=$('#codeModal');if(!m)return;m.addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(b)codeKey(b.dataset.ck);if(e.target.id==='codeClose')closeCode();});
  addEventListener('keydown',e=>{if(!codeDoor)return;if(/^Digit\d$|^Numpad\d$/.test(e.code))codeKey(e.code.slice(-1));else if(e.code==='Enter'||e.code==='NumpadEnter')codeKey('OK');else if(e.code==='Backspace'){codeBuf=codeBuf.slice(0,-1);renderCode();}else if(e.code==='Escape')closeCode();e.stopPropagation();},true);
- const go=(inId='#pwIn',outId='#pwOut')=>{const v=($(inId).value||'').trim().toLowerCase();if(v===LOCKER_PW){$(outId).innerHTML=`<div class="pwok">🔓 <b>Secret Room codes</b><br>Vault: <b>${VAULT_CODES[0]}</b><br>Inner Vault: <b>${VAULT_CODES[1]}</b><br><span>Get to the Secret Room from any teleport booth on Paradise Isles. Vaults refill every 3 minutes.</span><br><br>🏡 <b>Crystal Cove gate</b><br>Passcode: <b>${typeof HOOD!=='undefined'?HOOD.code:'2468'}</b><br><span>Type it on the keypad in front of the gate (press F). Career mode.</span></div>`;SND.buy();}else{$(outId).innerHTML='<div class="pwbad">Wrong password</div>';SND.tone(160,.25,'square',.12);}};
+ const go=(inId='#pwIn',outId='#pwOut')=>{const v=($(inId).value||'').trim().toLowerCase();if(v===LOCKER_PW){$(outId).innerHTML=`<div class="pwok">🔓 <b>Secret Room codes</b><br>Vault: <b>${VAULT_CODES[0]}</b><br>Inner Vault: <b>${VAULT_CODES[1]}</b><br><span>Get to the Secret Room from any teleport booth on Paradise Isles. Vaults refill every 3 minutes.</span><br><br>🏡 <b>Crystal Cove gate</b><br>Passcode: <b>${typeof HOOD!=='undefined'?HOOD.code:'2468'}</b><br><span>Type it on the keypad in front of the gate (press F). Career mode.</span><br><br>⛰️ <b>Mountain Vault</b><br>Code: <b>${typeof MTV!=='undefined'?MTV.code:'7391'}</b><br><span>Hidden somewhere in the side of a mountain… ⚡20,000,000 inside, refills every 10 minutes. Career mode.</span></div>`;SND.buy();}else{$(outId).innerHTML='<div class="pwbad">Wrong password</div>';SND.tone(160,.25,'square',.12);}};
  const g2=()=>go('#pwIn2','#pwOut2');$('#pwGo2').onclick=g2;$('#pwIn2').addEventListener('keydown',e=>{if(e.key==='Enter')g2();e.stopPropagation();});$('#pwClose').onclick=closePw;$('#codesBtn').onclick=e=>{e.stopPropagation();openPw();};$('#pCodes').onclick=openPw;
  const b=$('#pwGo');if(b){b.onclick=()=>go();$('#pwIn').addEventListener('keydown',e=>{if(e.key==='Enter')go();e.stopPropagation();});}})();
 function openPw(){$('#pwIn2').value='';$('#pwOut2').innerHTML='';const wasPaused=!$('#pause').classList.contains('hidden');pwFromPause=wasPaused;paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();$('#pwModal').classList.remove('hidden');setTimeout(()=>$('#pwIn2').focus(),50);}
@@ -4101,7 +4101,7 @@ function job2Spawn(J,sl){const put=v=>{P.pos.set(v.pos.x,v.pos.y,v.pos.z);P.yaw=
   J.shop=new V3(PIZZA_SHOP.x,CITY_H,PIZZA_SHOP.z);J.shopRing=ring(J.shop.x,J.shop.z,6,0xff7a30,CITY_H+.15);}
  else if(J.type==='police'){const v=spawnVehicle('police',80,-100-sl*10,0,{temp:1});J.v=v;put(v);J.state='patrol';J.nextT=2;
   J.lb=[];for(const [sx,c] of[[-.35,0xff2020],[.35,0x2050ff]]){const l=mesh(box(.5,.15,.25),glowMat(c,2.4),false);l.position.set(sx,1.5,0);v.root.add(l);J.lb.push(l);}}
- else if(J.type==='pilot'){const v=spawnVehicle('plane',-290+sl*40,-560-sl*14,Math.PI/2,{temp:1,y:CITY_H});J.v=v;put(v);J.state='board';J.cp=0;J.ringM=null;toast('Welcome, Captain! Take off down the runway (hold W, then Space to lift)',3500);}}
+ else if(J.type==='pilot'){const v=spawnVehicle('plane',-210+sl*40,-560-sl*14,Math.PI/2,{temp:1,y:CITY_H});J.v=v;put(v);J.state='board';J.cp=0;J.ringM=null;toast('Welcome, Captain! Take off down the runway (hold W, then Space to lift)',3500);}}
 const _setupCareerJ=setupCareer;
 setupCareer=function(cfg){_setupCareerJ(cfg);const J=match.job;if(!J||!JOB2.includes(J.type))return;const sl=cfg.mp&&typeof NET!=='undefined'?Math.max(0,NET.players.findIndex(p=>p.id===myNetId())):0;try{job2Spawn(J,sl);}catch(e){console.warn(e);}};
 /* ---------- firefighter ---------- */
@@ -4151,7 +4151,9 @@ interactInfo=function(){const J=match&&match.mode==='career'&&match.job;if(J&&J.
 /* police officers on duty don't get traffic tickets or damage bills */
 const policeDuty=()=>careerOn()&&match.job&&match.job.type==='police';
 const _violationJ=violation;violation=function(kind,extra){if(policeDuty())return;return _violationJ(kind,extra);};
-const _addDmgJ=addDmg;addDmg=function(v,d,noBill){return _addDmgJ(v,d,noBill||policeDuty());};
+const jobVeh=v=>!!(v&&match&&match.job&&match.job.v===v);
+const _addDmgJ=addDmg;addDmg=function(v,d,noBill){return _addDmgJ(v,d,noBill||policeDuty()||jobVeh(v));};
+const _carHitJ=carHit;carHit=function(v,imp,other,hit){if(jobVeh(v)&&!other){if(imp>=999)toast('💥 You crashed the company '+(v.type==='plane'?'plane':'vehicle')+' — no charge. A new one is waiting for you!',3000);return;}return _carHitJ(v,imp,other,hit);};
 /* ================= WORLD EVENTS: Christmas (snow, lights, tree, Santa's sleigh), real storms (rain, lightning, tornadoes), pets ================= */
 const xmasOn=()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6);};
 CARS.sleigh=Object.assign({},CARS.aether,{name:'Santa’s Sleigh',sub:'Christmas only · press F to fly',color:0xb3121b,glow:0xffd23f,rim:0xffd23f,price:0,cat:'Holiday',flyMax:80});
@@ -4186,7 +4188,7 @@ function decorateSleigh(v){for(const c of v.vis.root.children)c.visible=false;co
   for(const lx of[-.2,.2])for(const lz of[-.6,.6]){const l=mesh(box(.15,1,.15),brown);l.position.set(lx,.5,lz);d.add(l);}for(const ax of[-.18,.18]){const an=mesh(box(.06,.6,.06),stdMat(0xe8d8b0));an.position.set(ax,2.5,.8);an.rotation.z=ax*2;d.add(an);}
   if(i===0){const n=mesh(new THREE.SphereGeometry(.12,8,6),glowMat(0xff2020,3),false);n.position.set(0,2,1.22);d.add(n);}g.add(d);}}
 /* ---------- snow ---------- */
-function updSnow(dt){const p=EV.snow;if(!p)return;const show=!(typeof uwOn!=='undefined'&&uwOn)&&camera.position.y<2500;p.visible=show;if(!show)return;p.position.set(camera.position.x,camera.position.y-20,camera.position.z);
+function updSnow(dt){const p=EV.snow;if(!p)return;const show=!(typeof uwOn!=='undefined'&&uwOn)&&camera.position.y<1400;p.visible=show;if(!show)return;p.position.set(camera.position.x,camera.position.y-20,camera.position.z);
  const a=p.geometry.attributes.position.array;for(let i=0;i<a.length;i+=3){a[i+1]-=dt*(2.2+(i%7)*.15);a[i]+=Math.sin(match.t+i)*dt*.3;if(a[i+1]<0)a[i+1]+=45;}p.geometry.attributes.position.needsUpdate=true;
  if(EV.star)EV.star.rotation.y+=dt;const blink=Math.floor(match.t*2)%2;for(const L of[EV.treeLights,EV.houseLights])if(L)L.forEach((m,i)=>m.material.emissiveIntensity=(i+blink)%2?2.8:1.2);}
 /* ---------- storms ---------- */
@@ -4200,7 +4202,7 @@ function startStorm(){const tor=Math.random()<.5;EV.storm={t:0,len:rnd(90,120),t
 function endStorm(){EV.storm=null;if(EV.rain)EV.rain.visible=false;if(EV.tor){world.scene.remove(EV.tor.g);EV.tor=null;}fxDiv().style.background='rgba(18,24,34,0)';toast('🌤️ The storm has passed',2200);EV.stormT=rnd(480,720);}
 function updStorm(dt){if(!stormModes())return;const S=EV.storm;if(!S){EV.stormT-=dt;if(EV.stormT<=0)startStorm();return;}
  S.t+=dt;const fade=Math.min(1,S.t/6,(S.len-S.t)/6);const d=fxDiv();if(!S.flash)d.style.background=`rgba(18,24,34,${(.38*Math.max(0,fade)).toFixed(2)})`;
- const under=typeof uwOn!=='undefined'&&uwOn;if(EV.rain){EV.rain.visible=!under&&camera.position.y<2500;EV.rain.position.set(camera.position.x,camera.position.y-18,camera.position.z);const a=EV.rain.geometry.attributes.position.array;for(let i=0;i<a.length;i+=6){a[i+1]-=dt*28;a[i+4]-=dt*28;if(a[i+1]<0){a[i+1]+=40;a[i+4]+=40;}}EV.rain.geometry.attributes.position.needsUpdate=true;}
+ const under=typeof uwOn!=='undefined'&&uwOn;if(EV.rain){EV.rain.visible=!under&&camera.position.y<1400;EV.rain.position.set(camera.position.x,camera.position.y-18,camera.position.z);const a=EV.rain.geometry.attributes.position.array;for(let i=0;i<a.length;i+=6){a[i+1]-=dt*28;a[i+4]-=dt*28;if(a[i+1]<0){a[i+1]+=40;a[i+4]+=40;}}EV.rain.geometry.attributes.position.needsUpdate=true;}
  S.ltT-=dt;if(S.ltT<=0&&!under){S.ltT=rnd(3,7);const p=playerPos();const lx=p.x+rnd(-45,45),lz=p.z+rnd(-45,45);d.style.transition='none';d.style.background='rgba(235,240,255,.55)';S.flash=1;setTimeout(()=>{d.style.transition='background .6s';S.flash=0;},120);
   const gy=Math.max(groundH(lx,lz),roofAt(lx,lz,400),0);for(let i=0;i<14;i++)puff(lx+rnd(-.4,.4),gy+i*3,lz+rnd(-.4,.4),{life:.25,size:1.1,color:0xdfe8ff,add:1});setTimeout(()=>SND.tone(55,1.8,'sawtooth',.13,28),300);
   if(Math.hypot(P.pos.x-lx,P.pos.z-lz)<5&&!covered()&&!P.dead){damagePlayer(15,null);toast('⚡ Lightning struck near you! Find cover',1800);}}
@@ -4457,6 +4459,53 @@ function updMyHouse(){if(!world||!match)return;if(MH.world!==world||MH.match!==m
  if(myhOwn()&&match.mode==='career'&&match.wps&&MH.sign){const pp=playerPos();const d=Math.hypot(pp.x-MYH.cx,pp.z-MYH.cz);if(d>60&&d<900)match.wps.push({pos:new V3(MYH.cx,MYH.y0+14,MYH.cz),label:'🏠 Your Dream House',cls:''});}}
 const _updateModeMh=updateMode;updateMode=function(dt){_updateModeMh(dt);try{updMyHouse();}catch(e){console.warn(e);}};
 const _interactInfoMh=interactInfo;interactInfo=function(){if(match&&!P.dead&&!P.sky){const a=myhInfo();if(a)return a;}return _interactInfoMh();};
+/* ================= SECRET MOUNTAIN VAULT — a steel door in the side of the tallest mountain on Paradise Isles. Code 7391. ⚡20,000,000, refills every 10 minutes ================= */
+const MTV={x:-240,z:334,code:'7391',total:20000000,orbs:10,period:600000,room:{x:-900,y:1600,z:-900,w:26,d:20,h:7}};
+const MVS={world:null,door:null,orbs:[],open:0,inside:false};
+const mvWin=()=>Math.floor(Date.now()/MTV.period);
+function mvState(){let s=SAVE.mvault;if(!s||s.w!==mvWin()){s=SAVE.mvault={w:mvWin(),got:[]};}return s;}
+const mvLeft=()=>{const ms=MTV.period-(Date.now()%MTV.period);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return m+':'+String(s).padStart(2,'0');};
+function buildMVault(){const sc=world.scene,y0=Math.max(groundH(MTV.x,MTV.z),0);MVS.y0=y0;const rock=stdMat(0x6b6259,.95),dark=stdMat(0x3a342f,.95),steel=stdMat(0x9aa3ad,.35,.85);
+ /* ledge + door set into the cliff */const led=mesh(box(12,2,9),rock);led.position.set(MTV.x,y0-1,MTV.z-3.5);sc.add(led);addCollider(MTV.x-6,MTV.x+6,MTV.z-8,MTV.z+1,y0);
+ const back=mesh(box(14,12,6),rock);back.position.set(MTV.x,y0+5,MTV.z+4);sc.add(back);addCollider(MTV.x-7,MTV.x+7,MTV.z+1.2,MTV.z+7,y0+11);
+ for(const sx of[-3.6,3.6]){const p=mesh(box(1.4,7.5,1.4),dark);p.position.set(MTV.x+sx,y0+3.75,MTV.z+.6);sc.add(p);}const lin=mesh(box(8.6,1.3,1.4),dark);lin.position.set(MTV.x,y0+7.6,MTV.z+.6);sc.add(lin);
+ const door=new THREE.Group();door.position.set(MTV.x-2.9,y0+3.4,MTV.z+.9);const disc=mesh(cyl(3,3,.6,32).rotateX(Math.PI/2),steel);disc.position.x=2.9;door.add(disc);
+ for(let i=0;i<6;i++){const a=i/6*TAU,b=mesh(box(.3,1.4,.3),steel);b.position.set(2.9+Math.cos(a)*1.4,Math.sin(a)*1.4,-.45);b.rotation.z=a+Math.PI/2;door.add(b);}const hub=mesh(cyl(.6,.6,.4,16).rotateX(Math.PI/2),stdMat(0xffd23f,.3,.8));hub.position.set(2.9,0,-.5);door.add(hub);
+ sc.add(door);MVS.door=door;MVS.doorCol=addCollider(MTV.x-3,MTV.x+3,MTV.z+.4,MTV.z+1.4,y0+7);
+ const kp=mesh(box(.7,1,.25),stdMat(0x222831,.4,.4));kp.position.set(MTV.x+4.8,y0+1.5,MTV.z+.2);sc.add(kp);const ks=mesh(box(.5,.25,.05),glowMat(0x3ec7ff,1.6),false);ks.position.set(MTV.x+4.8,y0+1.8,MTV.z+.05);sc.add(ks);MVS.keypad=new V3(MTV.x+4.8,y0,MTV.z-1.5);
+ for(let i=0;i<5;i++){const r=mesh(new THREE.DodecahedronGeometry(rnd(.8,1.8),0),rock);r.position.set(MTV.x+rnd(-6,6),y0+rnd(0,.5),MTV.z-rnd(6,8));sc.add(r);}
+ /* the vault room (hidden far away) */const R=MTV.room,ry=R.y;const flo=mesh(box(R.w,1,R.d),dark);flo.position.set(R.x,ry-.5,R.z);sc.add(flo);addCollider(R.x-R.w/2,R.x+R.w/2,R.z-R.d/2,R.z+R.d/2,ry,{bot:ry-1});
+ const cei=mesh(box(R.w,1,R.d),rock);cei.position.set(R.x,ry+R.h+.5,R.z);sc.add(cei);addCollider(R.x-R.w/2,R.x+R.w/2,R.z-R.d/2,R.z+R.d/2,ry+R.h+1,{bot:ry+R.h});
+ for(const [x0,x1,z0,z1] of[[-R.w/2-1,R.w/2+1,-R.d/2-1,-R.d/2],[-R.w/2-1,R.w/2+1,R.d/2,R.d/2+1],[-R.w/2-1,-R.w/2,-R.d/2,R.d/2],[R.w/2,R.w/2+1,-R.d/2,R.d/2]]){const w=mesh(box(x1-x0,R.h,z1-z0),rock);w.position.set(R.x+(x0+x1)/2,ry+R.h/2,R.z+(z0+z1)/2);sc.add(w);addCollider(R.x+x0,R.x+x1,R.z+z0,R.z+z1,ry+R.h,{bot:ry-1});}
+ const gold=stdMat(0xffc83a,.25,.9);for(let i=0;i<14;i++){const s=new THREE.Group();const n=2+Math.floor(Math.random()*3);for(let k=0;k<n;k++){const b=mesh(box(1.2,.45,.6),gold);b.position.set(rnd(-.2,.2),.23+k*.46,rnd(-.2,.2));b.rotation.y=rnd(-.3,.3);s.add(b);}const side=i%2?1:-1;s.position.set(R.x+side*(R.w/2-1.4),ry,R.z-R.d/2+2+Math.floor(i/2)*2.6);sc.add(s);}
+ for(const sx of[-.3,.3]){const l=new THREE.PointLight(0xffd59a,1.6,30);l.position.set(R.x+sx*R.w,ry+R.h-1,R.z);sc.add(l);}const sg=signMesh('⛰️ MOUNTAIN VAULT',8,1.3,'#3a342f','#ffd23f',.5);sg.position.set(R.x,ry+R.h-1.6,R.z+R.d/2-.6);sg.rotation.y=Math.PI;sc.add(sg);
+ const ex=mesh(box(4,5,.3),steel);ex.position.set(R.x,ry+2.5,R.z-R.d/2+.2);sc.add(ex);MVS.exit=new V3(R.x,ry,R.z-R.d/2+2);
+ MVS.orbs=[];for(let i=0;i<MTV.orbs;i++){const a=i/MTV.orbs*TAU;const o=mesh(new THREE.SphereGeometry(.7,16,12),glowMat(0xffd23f,2.6),false);o.position.set(R.x+Math.cos(a)*6.5,ry+1.3,R.z+Math.sin(a)*4.8);sc.add(o);MVS.orbs.push(o);}
+ const ped=mesh(cyl(1.6,2,1.2,16),dark);ped.position.set(R.x,ry+.6,R.z);sc.add(ped);const big=mesh(new THREE.OctahedronGeometry(1.1,0),glowMat(0x3ec7ff,2.4),false);big.position.set(R.x,ry+2.4,R.z);sc.add(big);MVS.gem=big;}
+/* keypad */
+function ensureMvPad(){if($('#mvPad'))return;document.body.insertAdjacentHTML('beforeend',`<div id="mvPad" class="modal hidden"><div class="mbox" style="width:min(340px,92vw);text-align:center"><h2>⛰️ Mountain Vault</h2><p id="mvMsg">Enter the 4-digit code</p><div id="mvShow" style="font-size:30px;letter-spacing:6px;margin:8px 0 12px">• • • •</div><div class="gpad">${['1','2','3','4','5','6','7','8','9','c','0','ok'].map(k=>`<button class="btn${k==='ok'?' y':''}" data-mk="${k}">${k==='c'?'C':k==='ok'?'OK':k}</button>`).join('')}</div><div class="row"><button class="btn" data-mk="x">Cancel</button></div></div></div>`);
+ const m=$('#mvPad');const press=k=>{let v=m.dataset.v||'';if(k==='x'){closeMvPad();return;}if(k==='c')v='';else if(k==='ok'){if(v===MTV.code){closeMvPad();openMVault();return;}$('#mvMsg').textContent='❌ Wrong code';SND.tone(150,.3,'square',.08);v='';}else if(v.length<4){v+=k;SND.tone(700+(+k)*40,.06,'sine',.06);}
+  m.dataset.v=v;$('#mvShow').textContent=v?v.replace(/./g,'●')+' '+'• '.repeat(4-v.length):'• • • •';};
+ m.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b)press(b.dataset.mk);});
+ addEventListener('keydown',e=>{if(m.classList.contains('hidden'))return;e.stopImmediatePropagation();e.preventDefault();if(/^Digit\d$|^Numpad\d$/.test(e.code))press(e.code.slice(-1));else if(e.code==='Enter'||e.code==='NumpadEnter')press('ok');else if(e.code==='Backspace')press('c');else if(e.code==='Escape')press('x');},true);}
+function openMvPad(){ensureMvPad();paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();const m=$('#mvPad');m.dataset.v='';$('#mvShow').textContent='• • • •';$('#mvMsg').textContent='Enter the 4-digit code';m.classList.remove('hidden');SND.ui();}
+function closeMvPad(){$('#mvPad').classList.add('hidden');paused=false;if(state==='game'&&!IS_TOUCH)lockPointer();}
+function openMVault(){MVS.open=8;bigMsg('🔓 VAULT UNLOCKED','Walk in through the door',1.8);SND.tone(300,.5,'sawtooth',.08,120);setTimeout(()=>SND.buy(),400);}
+function enterMVault(){const R=MTV.room;MVS.inside=true;P.pos.set(MVS.exit.x,R.y+.1,MVS.exit.z+1);P.vel.set(0,0,0);P.yaw=camYaw=0;const st=mvState();const left=MTV.orbs-st.got.length;
+ bigMsg('⛰️ MOUNTAIN VAULT',left?`${left} Volt orbs · ⚡${(left*MTV.total/MTV.orbs).toLocaleString()} inside`:`Empty — refills in ${mvLeft()}`,2.6);}
+function leaveMVault(){MVS.inside=false;MVS.open=0;P.pos.set(MTV.x,MVS.y0+.2,MTV.z-4);P.vel.set(0,0,0);P.yaw=camYaw=Math.PI;toast('The vault door seals behind you',1600);}
+function mvInfo(){if(!MVS.world||P.veh||P.dead)return null;
+ if(MVS.inside){if(Math.hypot(P.pos.x-MVS.exit.x,P.pos.z-MVS.exit.z)<3)return{key:'E',text:`Leave the vault · refills in ${mvLeft()}`,act:leaveMVault};return null;}
+ if(MVS.keypad&&Math.hypot(P.pos.x-MVS.keypad.x,P.pos.z-MVS.keypad.z)<3.2&&Math.abs(P.pos.y-MVS.y0)<3){if(!careerOn())return{text:'🔒 Mountain Vault · Career mode only'};if(MVS.open>0)return{text:'Door open — walk in!'};return{key:'E',text:'Enter the vault code',act:openMvPad};}return null;}
+function updMVault(dt){if(!world||!match)return;if(MVS.world!==world){MVS.world=null;MVS.inside=false;MVS.open=0;if(world.MP&&world.MP.isles)try{buildMVault();MVS.world=world;}catch(e){console.warn(e);}}if(!MVS.world)return;
+ MVS.open=Math.max(0,MVS.open-dt);const op=MVS.open>0;MVS.door.rotation.y=lerp(MVS.door.rotation.y,op?-1.9:0,Math.min(1,dt*2.5));MVS.doorCol.top=op?-999:MVS.y0+7;
+ if(op&&!MVS.inside&&Math.abs(P.pos.x-MTV.x)<2.6&&P.pos.z>MTV.z-.2&&P.pos.z<MTV.z+2&&Math.abs(P.pos.y-MVS.y0)<3)enterMVault();
+ const R=MTV.room;if(MVS.inside&&(Math.abs(P.pos.x-R.x)>R.w/2+2||Math.abs(P.pos.z-R.z)>R.d/2+2||P.pos.y<R.y-6))MVS.inside=false;
+ const st=mvState();MVS.gem.rotation.y+=dt;MVS.orbs.forEach((o,i)=>{const got=st.got.includes(i);o.visible=!got;if(got)return;o.position.y=R.y+1.3+Math.sin(match.t*2+i)*.25;
+  if(MVS.inside&&careerOn()&&!P.dead&&o.position.distanceTo(new V3(P.pos.x,P.pos.y+1,P.pos.z))<1.6){st.got.push(i);const v=MTV.total/MTV.orbs;earn(v);persist();SND.buy();for(let k=0;k<16;k++)puff(o.position.x,o.position.y,o.position.z,{life:.8,size:.4,vx:rnd(-2,2),vy:rnd(0,3),vz:rnd(-2,2),color:0xffd23f,add:1});
+   const left=MTV.orbs-st.got.length;bigMsg(`+⚡${v.toLocaleString()}`,left?`${left} orb${left>1?'s':''} left`:`Vault empty! It refills in ${mvLeft()}`,1.6);}});}
+const _updateModeMv=updateMode;updateMode=function(dt){_updateModeMv(dt);try{updMVault(dt);}catch(e){console.warn(e);}};
+const _interactInfoMv=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=mvInfo();if(a)return a;}return _interactInfoMv();};
 
 
 }

@@ -3694,16 +3694,18 @@ function hoodExtras(){if(!match)return;for(const v of match.hoodV||[])if(v!==P.v
 function updateHood(dt){if(world.abyss){updateAbyss(dt);updateUnderwater();}updateTraffic(dt);if(!world.hood)return;updateGate(dt);updateElevator(dt);updateMovie(dt);updateNeighbors(dt);if(careerOn()){const c=$('#clockHud');if(c){c.classList.remove('hidden');c.textContent='🕐 '+clockText();}}else{const c=$('#clockHud');if(c)c.classList.add('hidden');}}
 
 /* ---------- steep dirt road up to the gate ---------- */
-const HROAD=[[80,246,6],[80,380,8],[88,520,HY],[88,HOOD.z1+28,HY],[HOOD.gate.x,HOOD.z1+28,HY],[HOOD.gate.x,HOOD.z1+2,HY]];
+const HROAD=[[80,246,6],[80,330,7],[78,370,9],[70,520,HY],[70,HOOD.z1+28,HY],[HOOD.gate.x,HOOD.z1+28,HY],[HOOD.gate.x,HOOD.z1+2,HY]];
 function roadSeg(x,z){let best=null;for(let i=0;i<HROAD.length-1;i++){const [ax,az,ah]=HROAD[i],[bx,bz,bh]=HROAD[i+1];const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz;let t=((x-ax)*dx+(z-az)*dz)/L2;t=clamp(t,0,1);const d=Math.hypot(x-(ax+dx*t),z-(az+dz*t));if(!best||d<best.d)best={d,h:lerp(ah,bh,t)};}return best;}
-function hoodRoadFlat(h,x,z){if(x<HOOD.gate.x-30||x>140||z<200||z>HOOD.z1+60)return h;const r=roadSeg(x,z);if(!r||r.d>16)return h;return lerp(h,r.h,smooth(16,6,r.d));}
-const hoodRoadNear=(x,z,m=12)=>x>HOOD.gate.x-30&&x<140&&z>200&&z<HOOD.z1+60&&roadSeg(x,z).d<m;
+function hoodRoadFlat(h,x,z){if(x<HOOD.gate.x-50||x>150||z<200||z>HOOD.z1+70)return h;const r=roadSeg(x,z);if(!r||r.d>36)return h;return lerp(h,r.h,smooth(36,15,r.d));}
+const hoodRoadNear=(x,z,m=26)=>x>HOOD.gate.x-50&&x<150&&z>200&&z<HOOD.z1+70&&roadSeg(x,z).d<m;
 function buildHoodRoad(){const pts=[];for(let i=0;i<HROAD.length-1;i++){const [ax,az]=HROAD[i],[bx,bz]=HROAD[i+1];const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/2));for(let k=0;k<n;k++){const t=k/n;pts.push([ax+(bx-ax)*t,az+(bz-az)*t]);}}pts.push(HROAD[HROAD.length-1].slice(0,2));
  const pos=[],idx=[];for(let i=0;i<pts.length;i++){const [x,z]=pts[i],[nx,nz]=pts[Math.min(i+1,pts.length-1)],[px,pz]=pts[Math.max(i-1,0)];let dx=nx-px,dz=nz-pz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-  for(const s of[-1,1]){const vx=x-dz*4.2*s,vz=z+dx*4.2*s;pos.push(vx,groundH(vx,vz)+.07,vz);}if(i>0){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  for(const s of[-1,1]){const vx=x-dz*4.2*s,vz=z+dx*4.2*s;pos.push(vx,groundH(vx,vz)+.12,vz);}if(i>0){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
  const tex=canvasTex(128,128,(c,w,h)=>{c.fillStyle='#8a6a48';c.fillRect(0,0,w,h);const r=mulberry(4);for(let i=0;i<900;i++){const v=r();c.fillStyle=v<.5?'rgba(60,40,25,.35)':'rgba(190,160,120,.3)';c.fillRect(r()*w,r()*h,2+r()*3,2+r()*3);}});
  const m=new THREE.MeshStandardMaterial({map:tex,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});const ms=mesh(g,m,false,true);world.scene.add(ms);
+ const K=makeKit();for(let i=0;i<pts.length;i+=4){const [x,z]=pts[i],[nx,nz]=pts[Math.min(i+1,pts.length-1)],[px,pz]=pts[Math.max(i-1,0)];let dx=nx-px,dz=nz-pz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  for(const s2 of[-1,1]){const vx=x-dz*6.2*s2,vz=z+dx*6.2*s2,gy=groundH(vx,vz);if(gy<8)continue;K.add('post',.22,1.1,.22,vx,gy+.55,vz);}}K.done(world.scene,{post:stdMat(0x6a4a2a,.9)});
  const sg=signMesh('⛰ CRYSTAL COVE ESTATES · PRIVATE ROAD ↑',12,1.4,'#3a2a18','#f2e0b4',.5);sg.position.set(HROAD[0][0]+8,HROAD[0][2]+3.2,HROAD[0][1]+12);sg.rotation.y=Math.PI;world.scene.add(sg);
  const pl=mesh(box(.3,3,.3),stdMat(0x6a4a2a,.9),false);pl.position.set(HROAD[0][0]+8,HROAD[0][2]+1.5,HROAD[0][1]+12);world.scene.add(pl);}
 function hoodWaypoints(m){if(!world.hood||!inHood(P.pos.x,P.pos.z,2))return;for(const h of HOOD_ALL()){if(!ownsHood(h.id))continue;let x,z;if(h.mega){x=MEGA.cx;z=MEGA.cz-MEGA.D/2-3;}else{const L=world.houses[h.id];x=(L.x0+L.x1)/2;z=L.z0-3;}m.wps.push({pos:new V3(x,HOOD.y0+6,z),label:'🏡 '+h.name,cls:''});}}

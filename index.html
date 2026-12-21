@@ -3388,10 +3388,12 @@ function isMine(v){if(!v||!match)return false;if(SAVE.cars&&SAVE.cars.includes(v
 function vDmg(v){return isMine(v)?(SAVE.carDmg[v.id]||0):(v.dmg||0);}
 function carDmgMul(v){if(!careerOn())return 1;const d=vDmg(v);return d<40?1:1-(d-40)/120;}
 function carWrecked(v){return careerOn()&&vDmg(v)>=100;}
-function addDmg(v,d){if(v.vis&&v.vis.yacht||v.vis&&v.vis.cruise||v.type==='rocket')return 0;const was=vDmg(v),now=Math.min(100,was+d),real=now-was;if(real<=0)return 0;
- const cost=fullCost(v.id)*real/100;if(isMine(v))SAVE.carDmg[v.id]=now;else{v.dmg=now;SAVE.repairDebt=(SAVE.repairDebt||0)+cost;}return cost;}
+function addDmg(v,d,noBill){if(v.vis&&v.vis.yacht||v.vis&&v.vis.cruise||v.type==='rocket')return 0;const was=vDmg(v),now=Math.min(100,was+d),real=now-was;if(real<=0)return 0;
+ const cost=fullCost(v.id)*real/100;if(isMine(v))SAVE.carDmg[v.id]=now;else{v.dmg=now;if(!noBill)SAVE.repairDebt=(SAVE.repairDebt||0)+cost;}return cost;}
 function carHit(v,imp,other,hit){if(!careerOn()||imp<4.5)return;const t=performance.now();if(v.hitT&&t-v.hitT<450)return;v.hitT=t;
- const d=imp>=999?100:Math.min(100,(imp-4)*1.6);const mine=addDmg(v,d);let theirs=0;if(other){other.hitT=t;theirs=addDmg(other,d*.8);}
+ const d=imp>=999?100:Math.min(100,(imp-4)*1.6);let fault=false;if(other){const nx=other.pos.x-v.pos.x,nz=other.pos.z-v.pos.z,nl=Math.hypot(nx,nz)||1;const mineIn=(v.vel.x*nx+v.vel.z*nz)/nl,theirIn=-(other.vel.x*nx+other.vel.z*nz)/nl;fault=theirIn>mineIn+1&&theirIn>3;}
+ const mine=addDmg(v,d,fault);let theirs=0;if(other){other.hitT=t;theirs=addDmg(other,d*.8,fault);}
+ if(fault&&mine>0){const pay=Math.round(mine);SAVE.volts+=pay;persist();toast(`🚗💥 They hit YOU! Their driver paid for all your damage: +⚡${pay.toLocaleString()} (fix your car at FixIt)`,3800);SND.buy();try{let dx=other.pos.x-v.pos.x,dz=other.pos.z-v.pos.z;const dl=Math.hypot(dx,dz)||1;dentHit(v,dx/dl,dz/dl,d);dentHit(other,-dx/dl,-dz/dl,d*.8);}catch(e){}return;}
  try{let dx,dz;if(hit&&(hit.nx||hit.nz)){dx=-hit.nx;dz=-hit.nz;}else if(other){dx=other.pos.x-v.pos.x;dz=other.pos.z-v.pos.z;}else{dx=Math.sin(v.heading);dz=Math.cos(v.heading);}const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;dentHit(v,dx,dz,d);if(other)dentHit(other,-dx,-dz,d*.8);}catch(e){console.warn(e);}
  persist();
  const wreck=vDmg(v)>=100;const parts=[];if(mine>0)parts.push(`${isMine(v)?'your':'this'} car ⚡${Math.round(mine).toLocaleString()}`);if(theirs>0)parts.push(`their car ⚡${Math.round(theirs).toLocaleString()}`);

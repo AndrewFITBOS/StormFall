@@ -1295,7 +1295,7 @@ function botFire(b,t,d){const moving=t.isPlayer?(P.vel.x*P.vel.x+P.vel.z*P.vel.z
  const ch=b.acc*clamp(1.15-d/b.range,.15,1)*(moving?.6:1)*(t.isPlayer&&P.veh?.6:1);
  const from=new V3(b.pos.x+Math.sin(b.yaw)*.6,b.pos.y+1.42,b.pos.z+Math.cos(b.yaw)*.6),tp=t.pos,to=new V3(tp.x,tp.y+1.2,tp.z);const hit=Math.random()<ch;
  if(!hit){to.x+=rnd(-2.5,2.5);to.y+=rnd(-1,1.5);to.z+=rnd(-2.5,2.5);}
- tracer(from,to,b.role==='police'?0xa8d4ff:b.team===0?0x9fffc0:0xffcc88);if(NET.host&&NET.inMatch&&b.role!=='police')netBroadcast({t:'sh',a:[from.x,from.y,from.z],b:[to.x,to.y,to.z],c:b.team===0?0x9fffc0:0xffcc88,bot:1});puff(from.x,from.y,from.z,{life:.06,size:.5,color:0xffc070,add:1});
+ tracer(from,to,b.role==='police'?0xa8d4ff:b.team===0?0x9fffc0:0xffcc88);if(NET.host&&NET.inMatch&&match.mode==='br'&&b.role!=='police')netBroadcast({t:'sh',a:[from.x,from.y,from.z],b:[to.x,to.y,to.z],c:b.team===0?0x9fffc0:0xffcc88,bot:1});puff(from.x,from.y,from.z,{life:.06,size:.5,color:0xffc070,add:1});
  const pd=d2(b.pos,P.pos);if(pd<260)SND.shot(0,clamp(1-pd/260,0,1)*.45);
  if(hit)damageEnt(t,b.dmg,b);
  if(b.burst>0){b.burst--;b.fireCd=.13;}else{b.burst=2+Math.floor(Math.random()*4);b.fireCd=rnd(.7,1.5);}}
@@ -1303,7 +1303,7 @@ function damageEnt(t,n,src){if(t.isPlayer)damagePlayer(n,src);else if(t.isRemote
 function botDamage(b,n,src){if(b.isNetBot){netSendHost({t:'hb',i:b.ni,d:n});return;}if(!b.alive)return;if(b.armor>0){const a=Math.min(b.armor,n);b.armor-=a;n-=a;}b.hp-=n;if(src&&src.alive!==undefined)b.target=src;b.hitT=.12;
  if(b.hp<=0)eliminate(b,src);}
 function eliminate(b,src){b.alive=false;b.dis=.5;dissolve(b.pos);if(src===PE&&match&&match.mode==='gang'&&b.role==='police'){addWanted(2);}
- feed(src===PE?`You ▸ ${b.name}`:`${src&&src.name?src.name:'Storm'} ▸ ${b.name}`);if(NET.host&&NET.inMatch){netBroadcast({t:'feed',text:`${src===PE?SAVE.name:src&&src.name?src.name:'Storm'} ▸ ${b.name}`});if(src&&src.isRemote)netSendTo(src.id,{t:'elim',name:b.name});}
+ feed(src===PE?`You ▸ ${b.name}`:`${src&&src.name?src.name:'Storm'} ▸ ${b.name}`);if(NET.host&&NET.inMatch&&match.mode==='br'){netBroadcast({t:'feed',text:`${src===PE?SAVE.name:src&&src.name?src.name:'Storm'} ▸ ${b.name}`});if(src&&src.isRemote)netSendTo(src.id,{t:'elim',name:b.name});}
  if(src===PE){P.elims++;SAVE.stats.elims++;SND.elim();const r=match.mode==='br'?20:match.mode==='mission'?20:0;earn(r);track('elim');addXP(50);}
  if(b.role==='police'&&src===PE)addWanted(1,2);
  modeOnElim(b,src);}
@@ -1358,7 +1358,7 @@ function exitVehicle(force){const v=P.veh;if(!v)return;if(!force&&v.type==='plan
 function nearestVehicle(){let best=null,bd=1e9;for(const v of world.vehicles){if(v.dead>0||v.driver==='remote'||v.vis.yacht||v.vis.cruise)continue;const d=d2(v.pos,P.pos)+Math.abs(v.pos.y-P.pos.y)*.5;const r=v.radius+2.6;if(d<r&&d<bd){bd=d;best=v;}}return best;}
 function shootRay(o,dir,maxT){let best=maxT,hb=null,head=false,hr=null;
  const hz=[[1.74,.2,1],[1.15,.42,0],[.55,.32,0]];
- for(const b of(NET.client&&NET.inMatch?NETBOTS:bots)){if(!b.alive||b.pending||b.team===0)continue;for(const [hy,rr,hd] of hz){const c=tmpV.set(b.pos.x,b.pos.y+hy,b.pos.z).sub(o);const tc=c.dot(dir);if(tc<0||tc>best)continue;const dd=c.lengthSq()-tc*tc;if(dd<rr*rr){best=tc;hb=b;hr=null;head=!!hd;}}}
+ for(const b of(netBotsOn()?NETBOTS:bots)){if(!b.alive||b.pending||b.team===0)continue;for(const [hy,rr,hd] of hz){const c=tmpV.set(b.pos.x,b.pos.y+hy,b.pos.z).sub(o);const tc=c.dot(dir);if(tc<0||tc>best)continue;const dd=c.lengthSq()-tc*tc;if(dd<rr*rr){best=tc;hb=b;hr=null;head=!!hd;}}}
  if(NET.inMatch&&match.cfg.vs)for(const q of NET.remotes.values()){if(!q.alive||q.team===PE.team)continue;for(const [hy,rr,hd] of hz){const c=tmpV.set(q.pos.x,q.pos.y+hy,q.pos.z).sub(o);const tc=c.dot(dir);if(tc<0||tc>best)continue;const dd=c.lengthSq()-tc*tc;if(dd<rr*rr){best=tc;hr=q;hb=null;head=!!hd;}}}
  const tb=rayBoxes(o,dir,best),tt=rayTerrain(o,dir,Math.min(best,tb));let t=Math.min(best,tb,tt);
  if(o.y+dir.y*t<0&&dir.y<0){const tw=-o.y/dir.y;if(tw<t)t=tw;}
@@ -1860,6 +1860,7 @@ function makeMapPreviews(){const ids=Object.keys(MAPS);
 /* ================= PLAY WITH FRIENDS (usernames + room codes, peer-to-peer) ================= */
 const NET={active:false,host:false,client:false,inMatch:false,peer:null,conns:new Map(),hostConn:null,code:'',players:[],remotes:new Map(),acc:0,botAcc:0,cfg:{mode:'br',map:'harbor',build:false,vs:false,tm:{},track:'city'},status:'',err:''};
 let NETBOTS=[];
+const netBotsOn=()=>NET.client&&NET.inMatch&&match&&match.mode==='br';
 const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PEERPFX='stormfall-v1-';
 const newCode=()=>{let s='';for(let i=0;i<5;i++)s+=CODECH[Math.floor(Math.random()*CODECH.length)];return s;};
 const cleanName=n=>String(n||'').replace(/[^A-Za-z0-9_ -]/g,'').trim().slice(0,16);
@@ -1893,7 +1894,7 @@ async function netHost(){NET.err='';if(!cleanName(SAVE.name)){NET.err='Type a us
  netReset();NET.status='Creating room…';NET.active=true;NET.host=true;mpRender();
  try{await loadPeerLib();}catch(e){mpError({type:'lib'});return;}
  const open=tries=>{NET.code=newCode();const PC=PeerCtor();let peer;try{peer=new PC(PEERPFX+NET.code,Object.assign({debug:0},window.__PEER_OPTS||{}));}catch(e){mpError({type:'browser-incompatible'});return;}NET.peer=peer;peer.on('call',voiceIncoming);
-  peer.on('open',()=>{NET.status='';NET.players=[{id:'host',name:cleanName(SAVE.name),skin:SAVE.skin}];NET.cfg={mode:NET.cfg.mode||'br',map:NET.cfg.map||SAVE.cfg.map,size:NET.cfg.size||4};lobbyBroadcast();});
+  peer.on('open',()=>{NET.status='';NET.players=[{id:'host',name:cleanName(SAVE.name),skin:SAVE.skin}];NET.cfg={mode:NET.cfg.mode||'br',map:NET.cfg.map||SAVE.cfg.map,size:NET.cfg.size||4,mission:NET.cfg.mission||'dockside'};if(!mapOK(NET.cfg.map,NET.cfg.mode))NET.cfg.map=Object.keys(MAPS).find(k=>mapOK(k,NET.cfg.mode))||'harbor';lobbyBroadcast();});
   peer.on('error',e=>{if(e.type==='unavailable-id'&&tries<4){try{peer.destroy();}catch(_){}open(tries+1);}else if(e.type==='peer-unavailable'){}else mpError(e);});
   peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
   peer.on('connection',conn=>{conn.on('data',m=>hostRecv(conn,m));conn.on('close',()=>dropPlayer(conn.peer));conn.on('error',()=>dropPlayer(conn.peer));});};
@@ -1908,12 +1909,13 @@ function hostRecv(conn,m){if(!m||typeof m!=='object')return;const id=conn.peer;
  if(['bp','bx','be'].includes(m.t)){netBuildMsg(m);for(const [cid,c] of NET.conns)if(cid!==id)safeSend(c,m);return;}
  if(m.t==='chat'||m.t==='ping'){netChatMsg(m);for(const [cid,c] of NET.conns)if(cid!==id)safeSend(c,m);return;}
  if(m.t==='pd'){if(m.to==='host')gotPlayerDamage(m);else netSendTo(m.to,m);return;}
+ if(m.t==='tm'){gotTime(m,true);return;}
  if(m.t==='ko'){gotKO(m);for(const [cid,c] of NET.conns)if(cid!==id)safeSend(c,m);return;}
  if(m.t==='hb'&&NET.inMatch){const b=bots.find(x=>x.ni===m.i);const r=NET.remotes.get(id);if(b&&b.alive)botDamage(b,clamp(+m.d||0,0,200),r||null);}}
 function dropPlayer(id){if(!NET.conns.has(id)&&!NET.players.some(p=>p.id===id))return;VOICE.talkers.delete(id);const vc=VOICE.calls.get(id);if(vc)try{vc.close();}catch(e){}const p=NET.players.find(x=>x.id===id);NET.conns.delete(id);NET.players=NET.players.filter(x=>x.id!==id);
  const r=NET.remotes.get(id);if(r){dropRemoteVisual(r);NET.remotes.delete(id);}netBroadcast({t:'left',id});lobbyBroadcast();if(p)toast(`${p.name} left the party`);}
 function hostStart(){if(!NET.host)return;const c=NET.cfg;if(c.mode==='race'&&!tracksFor(c.map).includes(c.track))c.track=tracksFor(c.map)[0];if(c.vs&&c.mode==='br'){const ts=new Set(NET.players.map(p=>vsTeam(p.id)));if(ts.size<2){NET.err='Squad vs Squad needs players on both teams — tap a team badge to swap.';mpRender();return;}}
- const cfg={mode:c.mode,map:c.map,team:4,squad:true,mission:'dockside',mp:true,shipA:rnd(0,TAU),build:!!c.build&&c.mode!=='race',vs:c.mode==='br'&&!!c.vs,tm:{...c.tm},track:c.track,car:SAVE.cfg.car||'vanta'};NET.err='';
+ const cfg={mode:c.mode,map:c.map,team:4,squad:true,mission:MISSIONS[c.mission]?c.mission:'dockside',job:myJob(),mp:true,shipA:rnd(0,TAU),build:!!c.build&&c.mode!=='race',vs:c.mode==='br'&&!!c.vs,tm:{...c.tm},track:c.track,car:SAVE.cfg.car||'vanta'};NET.err='';
  NET.players[0].skin=SAVE.skin;NET.players[0].name=cleanName(SAVE.name);clearRemotes();netBroadcast({t:'start',cfg});NET.inMatch=true;$('#mpModal').classList.add('hidden');startMatch(cfg);}
 /* ---------- client ---------- */
 async function netJoin(code){NET.err='';code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!cleanName(SAVE.name)){NET.err='Type a username first.';mpRender();return;}if(code.length!==5){NET.err='Room codes have 5 letters or numbers.';mpRender();return;}
@@ -1931,7 +1933,7 @@ function clientRecv(m){if(!m||typeof m!=='object')return;
   case 'lobby':NET.players=m.players||[];NET.cfg=m.cfg||NET.cfg;mpRender();voiceSync();break;
   case 'tk':setTalker(m.id,m.on?1:0);break;
   case 'full':mpError({type:'full',why:m.why,size:m.size});break;
-  case 'start':if(state==='game'&&NET.inMatch)return;clearRemotes();m.cfg.car=SAVE.cfg.car||'vanta';NET.cfg=Object.assign({},NET.cfg,m.cfg);NET.inMatch=true;$('#mpModal').classList.add('hidden');$('#endScreen').classList.add('hidden');if(state==='game')enterLobbyQuiet();startMatch(m.cfg);break;
+  case 'start':if(state==='game'&&NET.inMatch)return;clearRemotes();m.cfg.car=SAVE.cfg.car||'vanta';m.cfg.job=myJob();NET.cfg=Object.assign({},NET.cfg,m.cfg);NET.inMatch=true;$('#mpModal').classList.add('hidden');$('#endScreen').classList.add('hidden');if(state==='game')enterLobbyQuiet();startMatch(m.cfg);break;
   case 'st':applyRemote(m);break;
   case 'sh':fxShot(m);break;
   case 'bp':case 'bx':case 'be':netBuildMsg(m);break;
@@ -1939,6 +1941,7 @@ function clientRecv(m){if(!m||typeof m!=='object')return;
   case 'pd':gotPlayerDamage(m);break;
   case 'ko':gotKO(m);break;
   case 'vsend':vsEnd(m);break;
+  case 'tm':gotTime(m);break;
   case 'bots':applyBots(m);break;
   case 'dmg':if(state==='game')damagePlayer(clamp(+m.n||0,0,100),null);break;
   case 'elim':if(state==='game'){P.elims++;SAVE.stats.elims++;SND.elim();earn(20);}break;
@@ -1955,7 +1958,10 @@ function dropRemoteVisual(r){if(r.char&&r.char.root.parent)r.char.root.parent.re
 function applyRemote(m){if(!NET.inMatch||state!=='game'||!world||!Array.isArray(m.p))return;let r=NET.remotes.get(m.id);if(!r)r=makeRemote(m);
  if(m.k!==r.skin&&SKINS.some(s=>s.id===m.k)){if(r.char.root.parent)r.char.root.parent.remove(r.char.root);r.char=buildCharacter(m.k);r.skin=m.k;world.dyn.add(r.char.root);r.glider=null;}
  r.s=m;r.name=cleanName(m.n)||r.name;r.tp.set(+m.p[0]||0,+m.p[1]||0,+m.p[2]||0);r.last=performance.now();if(r.pos.distanceTo(r.tp)>60)r.pos.copy(r.tp);}
+function gotTime(m,fromFriend){if(state!=='game'||!match||match.mode!=='career')return;const d=+m.d||0;if(fromFriend){netBroadcast(m);}if(Math.abs((match.dayT||0)-d)>2||m.sl){match.dayT=d;if(typeof cycAcc!=='undefined')cycAcc=1;}if(m.sl&&m.sl!==cleanName(SAVE.name))toast(`☀️ ${cleanName(m.sl)} slept — good morning, everyone!`,3000);}
+function netTimeSleep(){if(NET.inMatch&&match&&match.mode==='career')netRelay({t:'tm',d:0,sl:cleanName(SAVE.name)});}
 function netUpdate(dt){NET.acc+=dt;if(NET.acc>=1/15){NET.acc=0;sendState();}
+ if(NET.host&&match.mode==='career'){NET.tmAcc=(NET.tmAcc||0)+dt;if(NET.tmAcc>=4){NET.tmAcc=0;netBroadcast({t:'tm',d:+(match.dayT||0).toFixed(1)});}}
  if(NET.host&&match.mode==='br'){NET.botAcc+=dt;if(NET.botAcc>=1/8){NET.botAcc=0;const s=match.storm;
   netBroadcast({t:'bots',al:match.alive||0,s:s?[s.cx,s.cz,s.r,s.tx,s.tz,s.tr,s.state==='wait'?0:s.state==='shrink'?1:2,s.timer,s.dmg]:null,b:bots.filter(b=>!b.removed&&b.role!=='police').map(b=>[b.ni,+b.pos.x.toFixed(2),+b.pos.y.toFixed(2),+b.pos.z.toFixed(2),+b.yaw.toFixed(2),b.alive&&!b.pending?1:0,b.team,b.skinId,b.name])});}}
  const now=performance.now();
@@ -2001,12 +2007,16 @@ function applyBots(m){if(!NET.inMatch||state!=='game'||!world||!match)return;
  for(const b of NETBOTS)if(!seen.has(b.ni)&&b.alive){b.alive=false;b.char.root.visible=false;}}
 
 /* ---------- party screen ---------- */
+const MPMODES={br:'Battle Royale',roam:'Free Roam',gang:'Gangsta',career:'Career',mission:'Missions',chase:'Getaway',race:'Race'};
+const myJob=()=>JOBS[SAVE.cfg.job]?SAVE.cfg.job:'none';
+const jobPick=()=>NET.cfg.mode==='career'?`<h3>Your job</h3><div class="opts">${Object.entries(JOBS).map(([k,j])=>`<button class="opt${myJob()===k?' on':''}" data-mpjob="${k}">${j.n}</button>`).join('')}</div><p class="mpnote">Everyone picks their own job. Your Volts, houses and cars stay yours.</p>`:'';
+
 function openMP(){NET.err=NET.active?NET.err:'';$('#mpModal').classList.remove('hidden');mpRender();SND.ui();}
 function mpRender(){const box=$('#mpBody');if(!box)return;const err=NET.err?`<p class="mperr">${esc(NET.err)}</p>`:'';
  const me=NET.host?'host':myPeerId();const plist=()=>`<div class="mpplayers">${NET.players.map(p=>`<div class="mpp${VOICE.talkers.has(p.id)?' talk':''}"><b>${VOICE.talkers.has(p.id)?'🔊 ':''}${esc(p.name)}${p.id===me?' (you)':''}${tb(p)}</b><span>${p.id===me?'':`<button class="mute" data-mute="${esc(p.id)}">${VOICE.muted.has(p.id)?'Unmute':'Mute'}</button>`}${p.id==='host'?'Host':'Friend'}</span></div>`).join('')}${Array.from({length:Math.max(0,(NET.cfg.size||4)-NET.players.length)},()=>'<div class="mpp empty"><span>Open spot</span></div>').join('')}</div>`;
  const vrow=()=>`<div class="mprow" style="margin-top:10px;align-items:center"><button class="btn y" id="mpTalk" ${VOICE.on?'':'disabled style="opacity:.5"'}>🎙 Hold to talk</button><button class="btn" id="mpVoice">Voice chat: ${VOICE.on?'On':'Off'}</button><span style="opacity:.7;font-size:14px">${IS_TOUCH?'In a match, hold TALK':'In a match, hold V'}</span></div>`;
  const vs=NET.cfg.vs&&NET.cfg.mode==='br';const tb=p=>vs?`<span class="tbadge t${vsTeam(p.id)}" ${NET.host?`data-mpteam="${esc(p.id)}"`:''}>${vsTeam(p.id)===1?'Storm':'Blaze'}</span>`:'';
- const modeName=m=>m==='br'?(vs?'Battle Royale · Squad vs Squad':'Battle Royale (your Mega Squad is one team)'):m==='race'?'Race · '+((TRACKS[NET.cfg.track]||{}).name||''):'Free Roam';
+ const modeName=m=>m==='br'?(vs?'Battle Royale · Squad vs Squad':'Battle Royale (your Mega Squad is one team)'):m==='race'?'Race · '+((TRACKS[NET.cfg.track]||{}).name||''):m==='mission'?'Missions · '+((MISSIONS[NET.cfg.mission]||MISSIONS.dockside).name):MPMODES[m]||'Free Roam';
  if(!NET.active){box.innerHTML=`<p class="mpnote">Everyone opens your game link, types a username, then joins with the room code. Mega Squads hold up to 15 players. Works from your GitHub link, not inside Claude.</p>
   <label class="mplab">Your username<input id="mpName" maxlength="16" value="${esc(SAVE.name||'')}" placeholder="Pick a username" autocomplete="off"></label>
   <div class="mpcols"><div><h3>Start a party</h3><button class="btn y" id="mpCreate">Create room</button></div>
@@ -2015,13 +2025,13 @@ function mpRender(){const box=$('#mpBody');if(!box)return;const err=NET.err?`<p 
  else if(NET.status){box.innerHTML=`<p class="mpnote" style="font-size:20px">${esc(NET.status)}</p>${err}<div class="row"><button class="btn" id="mpLeave">Cancel</button></div>`;}
  else if(NET.host){const c=NET.cfg;box.innerHTML=`<p class="mpnote">Room code — text it to your friends:</p><div class="mpcode">${esc(NET.code)}</div><h3>Mega Squad · ${NET.players.length} of ${c.size||4}</h3>${plist()}${vrow()}
   <h3>Mega Squad size</h3><div class="mprow" style="align-items:center"><button class="btn" data-mpsize="-1" aria-label="Fewer players">−</button><b style="font-size:26px;min-width:44px;text-align:center">${c.size||4}</b><button class="btn" data-mpsize="1" aria-label="More players">+</button><span style="opacity:.7;font-size:14px">2 to 15 players</span></div>
-  <h3>Mode</h3><div class="opts">${['br','roam','gang','race'].map(k=>`<button class="opt${c.mode===k?' on':''}" data-mpmode="${k}">${({br:'Battle Royale',roam:'Free Roam',gang:'Gangsta',race:'Race'})[k]}</button>`).join('')}</div>
+  <h3>Mode</h3><div class="opts">${Object.keys(MPMODES).map(k=>`<button class="opt${c.mode===k?' on':''}" data-mpmode="${k}">${MPMODES[k]}</button>`).join('')}</div>${jobPick()}${c.mode==='mission'?`<h3>Mission</h3><div class="opts">${Object.entries(MISSIONS).map(([k,q])=>`<button class="opt${(c.mission||'dockside')===k?' on':''}" data-mpmission="${k}">${q.name}</button>`).join('')}</div>`:''}
   ${c.mode==='br'?`<h3>Teams</h3><div class="opts"><button class="opt${!c.vs?' on':''}" data-mpvs="0">Everyone together</button><button class="opt${c.vs?' on':''}" data-mpvs="1">Squad vs Squad</button></div>${c.vs?'<p class="mpnote">Tap a player’s team badge to swap them between Storm and Blaze.</p>':''}`:''}
-  ${c.mode!=='race'?`<h3>Building</h3><div class="opts"><button class="opt${c.build?' on':''}" data-mpbuild="1">Build</button><button class="opt${!c.build?' on':''}" data-mpbuild="0">Zero Build</button></div>`:''}
+  ${['br','roam'].includes(c.mode)?`<h3>Building</h3><div class="opts"><button class="opt${c.build?' on':''}" data-mpbuild="1">Build</button><button class="opt${!c.build?' on':''}" data-mpbuild="0">Zero Build</button></div>`:''}
   <h3>Map</h3><div class="opts">${Object.entries(MAPS).filter(([k,m])=>mapOK(k,c.mode)).map(([k,m])=>`<button class="opt${c.map===k?' on':''}" data-mpmap="${k}">${m.name}</button>`).join('')}</div>
   ${c.mode==='race'?`<h3>Track</h3><div class="opts">${tracksFor(c.map).map(k=>`<button class="opt${c.track===k?' on':''}" data-mptrack="${k}">${TRACKS[k].name}</button>`).join('')}</div><p class="mpnote">Everyone drives the ride they picked in their own Mode menu.</p>`:''}${err}
   <div class="row"><button class="btn" id="mpLeave">Leave party</button><button class="btn y" id="mpStart">Start match</button></div>`;}
- else{box.innerHTML=`<p class="mpnote">You’re in room</p><div class="mpcode">${esc(NET.code)}</div><h3>Mega Squad · ${NET.players.length} of ${NET.cfg.size||4}</h3>${plist()}${vrow()}<p class="mpnote">Waiting for the host to start · ${esc(modeName(NET.cfg.mode))} · ${esc((MAPS[NET.cfg.map]||MAPS.harbor).name)}</p>${err}
+ else{box.innerHTML=`<p class="mpnote">You’re in room</p><div class="mpcode">${esc(NET.code)}</div><h3>Mega Squad · ${NET.players.length} of ${NET.cfg.size||4}</h3>${plist()}${vrow()}<p class="mpnote">Waiting for the host to start · ${esc(modeName(NET.cfg.mode))} · ${esc((MAPS[NET.cfg.map]||MAPS.harbor).name)}</p>${jobPick()}${err}
   <div class="row"><button class="btn" id="mpLeave">Leave party</button></div>`;}
  const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f;};
  const nm=$('#mpName');if(nm)nm.oninput=()=>{SAVE.name=cleanName(nm.value);persist();};
@@ -2033,8 +2043,10 @@ function mpRender(){const box=$('#mpBody');if(!box)return;const err=NET.err?`<p 
  on('mpStart',()=>{SND.resume();hostStart();});
  updateTalkHud();
  $$('#mpBody [data-mpsize]').forEach(b=>b.onclick=()=>{const c=NET.cfg;c.size=clamp((c.size||4)+(+b.dataset.mpsize),Math.max(2,NET.players.length),15);lobbyBroadcast();});
- const fix=()=>{const c=NET.cfg;if(!mapOK(c.map,c.mode))c.map='harbor';if(c.mode==='race'&&!tracksFor(c.map).includes(c.track))c.track=tracksFor(c.map)[0];};
+ const fix=()=>{const c=NET.cfg;if(!mapOK(c.map,c.mode))c.map=Object.keys(MAPS).find(k=>mapOK(k,c.mode))||'harbor';if(c.mode==='race'&&!tracksFor(c.map).includes(c.track))c.track=tracksFor(c.map)[0];};
  $$('#mpBody [data-mpmode]').forEach(b=>b.onclick=()=>{NET.cfg.mode=b.dataset.mpmode;fix();NET.err='';lobbyBroadcast();});
+ $$('#mpBody [data-mpjob]').forEach(b=>b.onclick=()=>{SAVE.cfg.job=b.dataset.mpjob;persist();SND.ui();mpRender();});
+ $$('#mpBody [data-mpmission]').forEach(b=>b.onclick=()=>{NET.cfg.mission=b.dataset.mpmission;lobbyBroadcast();});
  $$('#mpBody [data-mpmap]').forEach(b=>b.onclick=()=>{NET.cfg.map=b.dataset.mpmap;fix();lobbyBroadcast();});
  $$('#mpBody [data-mptrack]').forEach(b=>b.onclick=()=>{NET.cfg.track=b.dataset.mptrack;lobbyBroadcast();});
  $$('#mpBody [data-mpbuild]').forEach(b=>b.onclick=()=>{NET.cfg.build=b.dataset.mpbuild==='1';lobbyBroadcast();});
@@ -2121,13 +2133,13 @@ function fireRocket(from,dir){const m=mesh(G('rkt',()=>new THREE.CylinderGeometr
 function updateRockets(dt){for(let i=ROCKETS.length-1;i>=0;i--){const r=ROCKETS[i];r.life-=dt;r.vel.y-=2*dt;const np=r.pos.clone().addScaledVector(r.vel,dt);let hit=r.life<=0;
  if(!hit&&(np.y<groundH(np.x,np.z)||(np.y<0&&groundH(np.x,np.z)<0)))hit=true;
  if(!hit)for(const b of colsNear(np.x,np.z))if(np.x>b.x0&&np.x<b.x1&&np.z>b.z0&&np.z<b.z1&&np.y<b.top&&np.y>(b.bot??-99)){hit=true;break;}
- if(!hit)for(const b of(NET.client&&NET.inMatch?NETBOTS:bots))if(b.alive&&!b.pending&&b.team!==0&&Math.hypot(np.x-b.pos.x,np.z-b.pos.z)<1&&np.y>b.pos.y&&np.y<b.pos.y+2){hit=true;break;}
+ if(!hit)for(const b of(netBotsOn()?NETBOTS:bots))if(b.alive&&!b.pending&&b.team!==0&&Math.hypot(np.x-b.pos.x,np.z-b.pos.z)<1&&np.y>b.pos.y&&np.y<b.pos.y+2){hit=true;break;}
  if(!hit&&NET.inMatch&&match.cfg.vs)for(const q of NET.remotes.values())if(q.alive&&q.team!==PE.team&&Math.hypot(np.x-q.pos.x,np.z-q.pos.z)<1&&np.y>q.pos.y&&np.y<q.pos.y+2){hit=true;break;}
  if(!hit)for(const v of world.vehicles)if(v.driver!=='player'&&v.dead<=0&&np.distanceTo(v.pos)<v.radius*.7){hit=true;break;}
  puff(r.pos.x,r.pos.y,r.pos.z,{life:.8,size:.4,grow:1.4,color:0xbbbbbb,a:.6});
  if(hit){rocketBoom(np);world.scene.remove(r.m);ROCKETS.splice(i,1);continue;}r.pos.copy(np);r.m.position.copy(np);r.m.lookAt(np.clone().add(r.vel));}}
 function rocketBoom(p){explode(p);const R=7,dm=110*curRarityMult();
- for(const b of(NET.client&&NET.inMatch?NETBOTS:bots)){if(!b.alive||b.pending||b.team===0)continue;const d=Math.hypot(p.x-b.pos.x,p.z-b.pos.z,p.y-(b.pos.y+1));if(d<R)botDamage(b,dm*(1-d/R*.7),PE);}
+ for(const b of(netBotsOn()?NETBOTS:bots)){if(!b.alive||b.pending||b.team===0)continue;const d=Math.hypot(p.x-b.pos.x,p.z-b.pos.z,p.y-(b.pos.y+1));if(d<R)botDamage(b,dm*(1-d/R*.7),PE);}
  if(NET.inMatch&&match.cfg.vs)for(const q of NET.remotes.values()){if(!q.alive||q.team===PE.team)continue;const d=Math.hypot(p.x-q.pos.x,p.z-q.pos.z,p.y-(q.pos.y+1));if(d<R)netPlayerDamage(q,dm*(1-d/R*.7));}
  if(typeof buildDamageRadius==='function')buildDamageRadius(p,R,220);
  if(['roam','chase','gang'].includes(match.mode))scarePeds(p);}
@@ -2705,10 +2717,11 @@ function newFare(J){dropPed(J);if(J.type==='taxi'){J.pick=cityPoint();J.pickN='a
 function setupCareer(cfg){const job=JOBS[cfg.job]?cfg.job:'none';spawnTraffic(16);spawnPeds(14);refreshProps();match.fishing=null;
  for(const [x,z,h] of[[700,30,Math.PI/2],[700,-30,Math.PI/2],[world.cayPier.x+6,(world.cayPier.z0+world.cayPier.z1)/2+8,0]])spawnVehicle('fishboat',x,z,h,{temp:1});
  const J={type:job,state:'idle',fares:0,earned:0,t:0};match.job=J;match.rocket=spawnVehicle('rocket',LAUNCH.x,LAUNCH.z,0,{temp:1,y:LAUNCH.y+.6});
- const put=(x,y,z,yaw)=>{P.pos.set(x,y,z);P.yaw=camYaw=yaw;camPitch=-.12;};
- if(job==='taxi'){const v=spawnVehicle('sedan',80,-26,0,{temp:1,color:0xf4c20d});const sg=mesh(box(1.1,.35,.4),glowMat(0xffd23f,1.6),false);sg.position.set(0,1.75,0);v.root.add(sg);J.v=v;put(v.pos.x,v.pos.y,v.pos.z,0);enterVehicle(v);newFare(J);}
- else if(job==='heli'){let v=world.vehicles.find(q=>q.type==='heli'&&!q.temp&&d2(q.pos,SPOTS.pad)<8);if(!v)v=spawnVehicle('heli',SPOTS.pad.x,SPOTS.pad.z,0,{temp:1,y:CITY_H});J.v=v;put(v.pos.x,v.pos.y,v.pos.z,0);enterVehicle(v);newFare(J);}
- else if(job==='cruise'){const v=spawnVehicle('cruise',900,0,Math.PI/2,{temp:1});J.v=v;put(v.pos.x,0,v.pos.z,Math.PI/2);enterVehicle(v);J.cps=cruiseRoute();J.cp=0;J.state='sail';cruiseRing(J);toast('Welcome aboard, Captain! 1,850 guests are ready to sail',3000);}
+ const sl=cfg.mp&&typeof NET!=='undefined'?Math.max(0,NET.players.findIndex(p=>p.id===myNetId())):0;
+ const put=(x,y,z,yaw)=>{x+=sl&&!P.veh?sl*2.5:0;P.pos.set(x,y,z);P.yaw=camYaw=yaw;camPitch=-.12;};
+ if(job==='taxi'){const v=spawnVehicle('sedan',80,-26-sl*9,0,{temp:1,color:0xf4c20d});const sg=mesh(box(1.1,.35,.4),glowMat(0xffd23f,1.6),false);sg.position.set(0,1.75,0);v.root.add(sg);J.v=v;put(v.pos.x,v.pos.y,v.pos.z,0);enterVehicle(v);newFare(J);}
+ else if(job==='heli'){let v=sl?spawnVehicle('heli',MARINA.spawn.x+sl*14,MARINA.spawn.z+20,0,{temp:1}):world.vehicles.find(q=>q.type==='heli'&&!q.temp&&d2(q.pos,SPOTS.pad)<8);if(!v)v=spawnVehicle('heli',SPOTS.pad.x,SPOTS.pad.z,0,{temp:1,y:CITY_H});J.v=v;put(v.pos.x,v.pos.y,v.pos.z,0);enterVehicle(v);newFare(J);}
+ else if(job==='cruise'){const v=spawnVehicle('cruise',900,sl*140,Math.PI/2,{temp:1});J.v=v;put(v.pos.x,0,v.pos.z,Math.PI/2);enterVehicle(v);J.cps=cruiseRoute();J.cp=0;J.state='sail';cruiseRing(J);toast('Welcome aboard, Captain! 1,850 guests are ready to sail',3000);}
  else{const home=HOUSES.find(h=>ownsH(h.id));if(job==='none'&&home){const L=world.houses[home.id];if(L.spawn)put(L.spawn.x,L.spawn.y,L.spawn.z,0);else put(L.cx,L.y0+.2,L.z0-6,Math.PI);}else if(job==='fish')put(680,3.3,97,Math.PI/2);else put(MARINA.spawn.x,3.3,MARINA.spawn.z,0);}
  SND.intensity=.3;}
 function cruiseRoute(){const out=[];for(const [a,e] of[[.02,180],[.38,260],[.12,420],[-.32,360],[-.7,240],[-.3,150]]){let [x,z]=waterPt(a,e);let k=0;
@@ -2921,7 +2934,7 @@ function addYachtBooth(v){if(v.vis.booth)return;const Y=v.Y,B=Y.B,L=Y.L,D=v.vis.
 const DREAM={x:-1300,y:260,z:-1300},VAULT_CODES=['4729','8316'],LOCKER_PW='wrestlerandrewking32',VAULT_RESET=3*60*1000;
 const VAULT_ORBS=[[1,-7,16,3000],[1,0,15,2500],[1,7,16,2500],[1,-7,24,2000],[1,0,25,3000],[1,7,24,2500],[1,-3.5,20,2000],[1,3.5,20,2500],
  [2,-6,31,3000],[2,-2,31,3000],[2,2,31,3000],[2,6,31,3000],[2,-6,35,3000],[2,-2,35,3000],[2,2,35,3000],[2,6,35,3000],[2,-3,38.5,3000],[2,3,38.5,3000]];
-for(const o of VAULT_ORBS)o[3]=o[0]===1?o[3]*2.5:10000; /* Vault 1 = 50,000 · Inner Vault = 100,000 */
+for(const o of VAULT_ORBS)o[3]=o[0]===1?125000:10000; /* TEMP Vault 1 = 1,000,000 · Inner Vault = 100,000 */
 function vaultState(){const v=SAVE.vault||(SAVE.vault={t:0,got:[]});if(v.t&&Date.now()-v.t>=VAULT_RESET){v.t=0;v.got=[];persist();}return v;}
 function buildDream(){const O=DREAM,sc=world.scene,K=makeKit(),IM=isleMats();world.dream={doors:[],orbs:[],pads:[],btns:[]};const D=world.dream,y=O.y;
  const mats={...IM,dwall:new THREE.MeshStandardMaterial({color:0x1a1030,emissive:0x2a1250,emissiveIntensity:.6,roughness:.6}),dfloor:new THREE.MeshStandardMaterial({color:0x0c0818,emissive:0x140a30,emissiveIntensity:.8,roughness:.3,metalness:.4}),
@@ -3626,7 +3639,7 @@ let HOUSE_TAG=null;
 function bedOwned(b){if(!b.house)return false;if(b.house==='moon'||b.house==='sub')return true;return ownsHood(b.house)||(typeof ownsH==='function'&&ownsH(b.house));}
 function bedInfo(){if(!careerOn()||P.veh||!world.beds)return null;for(const b of world.beds){if(Math.hypot(P.pos.x-b.x,P.pos.z-b.z)<2.2&&Math.abs(P.pos.y-b.y)<1.5){if(!bedOwned(b))return{text:'You can only sleep in a bed you own'};return{key:'E',text:'😴 Sleep until morning',act:sleepNow};}}return null;}
 function sleepNow(){const f=$('#sleepFade');f.classList.remove('hidden');f.style.opacity=0;requestAnimationFrame(()=>f.style.opacity=1);paused=true;SND.tone(330,1.2,'sine',.05,220);
- setTimeout(()=>{match.dayT=0;$('#sleepTxt').textContent='☀️ Good morning! 7:00 AM';updateCycle(0);cycAcc=1;},1400);setTimeout(()=>{f.style.opacity=0;paused=false;if(!IS_TOUCH)lockPointer();},3200);setTimeout(()=>{f.classList.add('hidden');$('#sleepTxt').textContent='💤 Sleeping…';},4200);}
+ setTimeout(()=>{match.dayT=0;if(typeof netTimeSleep==='function')netTimeSleep();$('#sleepTxt').textContent='☀️ Good morning! 7:00 AM';updateCycle(0);cycAcc=1;},1400);setTimeout(()=>{f.style.opacity=0;paused=false;if(!IS_TOUCH)lockPointer();},3200);setTimeout(()=>{f.classList.add('hidden');$('#sleepTxt').textContent='💤 Sleeping…';},4200);}
 const ISLE_DAY=[[0,'isles'],[330,'isles'],[400,'sunset'],[450,'midnight'],[650,'midnight'],[700,'sunset'],[720,'isles']],DAY_LEN=720;
 function dayHour(t){t=((t%DAY_LEN)+DAY_LEN)%DAY_LEN;const h=t<420?7+t/420*12.5:19.5+(t-420)/300*11.5;return h%24;}
 function clockText(){const h=dayHour(match.dayT||0),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;return`${(hh%12)||12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;}

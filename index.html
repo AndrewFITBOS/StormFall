@@ -869,7 +869,7 @@ function genH(x,z,sd,pk){let h=rawH(x,z,sd);
  h=lerp(h,lerp(CITY_H,3.2,smooth(280,470,x)),rectMask(x,z,270,480,-10,10,30));
  h=lerp(h,3.2,rectMask(x,z,470,660,-170,170,40));
  h=lerp(h,-9,rectMask(x,z,668,3000,-140,140,14));
- h=lerp(h,pk,1-smooth(18,45,Math.hypot(x-PEAK.x,z-PEAK.z)));if(world&&world.MP&&world.MP.isles){h=estateFlat(h,x,z);h=launchFlat(h,x,z);h=hoodFlat(h,x,z);h=hoodRoadFlat(h,x,z);h=abyssFlat(h,x,z);if(typeof parkFlat==='function')h=parkFlat(h,x,z);h=Math.max(h,isleH(x,z));}return h;}
+ h=lerp(h,pk,1-smooth(18,45,Math.hypot(x-PEAK.x,z-PEAK.z)));if(world&&world.MP&&world.MP.isles){h=estateFlat(h,x,z);h=launchFlat(h,x,z);h=hoodFlat(h,x,z);h=hoodRoadFlat(h,x,z);h=abyssFlat(h,x,z);if(typeof parkFlat==='function')h=parkFlat(h,x,z);if(typeof myhFlat==='function')h=myhFlat(h,x,z);h=Math.max(h,isleH(x,z));}return h;}
 function groundH(x,z){const dg=world.dig;if(dg&&x>dg.x0&&x<dg.x1&&z>dg.z0&&z<dg.z1)return dg.y;const g=world.grid;const fx=(x+g.half)/g.cell,fz=(z+g.half)/g.cell;if(fx<0||fz<0||fx>=g.N||fz>=g.N)return -45;
  const ix=fx|0,iz=fz|0,u=fx-ix,v=fz-iz,W=g.N+1,h=g.h;const ha=h[iz*W+ix],hb=h[(iz+1)*W+ix],hc=h[(iz+1)*W+ix+1],hd=h[iz*W+ix+1];
  return u+v<=1?ha+(hd-ha)*u+(hb-ha)*v:hc+(hb-hc)*(1-u)+(hd-hc)*(1-v);}
@@ -1046,7 +1046,7 @@ function buildNature(R,MP){const sc=world.scene;if(MP.desert){buildDesertNature(
  const palmC=mergeGeos(leaves),palmT=mergeGeos([[new THREE.CylinderGeometry(.16,.3,9,7),mat4(0,4.5,0,0,0,.06)]]);
  const trees=[],palms=[];
  const F=MP.forest;for(let i=0;i<(F?22000:9000)&&trees.length+palms.length<(F?7500:3200);i++){const a=R()*TAU,r=Math.sqrt(R())*1150,x=Math.cos(a)*r,z=Math.sin(a)*r;const h=groundH(x,z);if(h<2.4||h>160)continue;
-  if(F){if(nearForestPad(x,z)||Math.hypot(x-PEAK.x,z-PEAK.z)<30)continue;}else if(Math.max(Math.abs(x),Math.abs(z))<CH+15||rectMask(x,z,-370,370,-700,-490,1)>.5||rectMask(x,z,460,670,-180,180,1)>.5||Math.hypot(x-PEAK.x,z-PEAK.z)<30||rectMask(x,z,-14,14,-520,-270,1)>.5||rectMask(x,z,270,480,-14,14,1)>.5||MP.isles&&(rectMask(x,z,ESTATE.x-70,ESTATE.x+70,ESTATE.z-82,ESTATE.z+58,1)>.5||rectMask(x,z,LAUNCH.x-60,LAUNCH.x+60,LAUNCH.z-60,LAUNCH.z+60,1)>.5||inHood(x,z,30)||hoodRoadNear(x,z)||(typeof inPark==='function'&&inPark(x,z))))continue;
+  if(F){if(nearForestPad(x,z)||Math.hypot(x-PEAK.x,z-PEAK.z)<30)continue;}else if(Math.max(Math.abs(x),Math.abs(z))<CH+15||rectMask(x,z,-370,370,-700,-490,1)>.5||rectMask(x,z,460,670,-180,180,1)>.5||Math.hypot(x-PEAK.x,z-PEAK.z)<30||rectMask(x,z,-14,14,-520,-270,1)>.5||rectMask(x,z,270,480,-14,14,1)>.5||MP.isles&&(rectMask(x,z,ESTATE.x-70,ESTATE.x+70,ESTATE.z-82,ESTATE.z+58,1)>.5||rectMask(x,z,LAUNCH.x-60,LAUNCH.x+60,LAUNCH.z-60,LAUNCH.z+60,1)>.5||inHood(x,z,30)||hoodRoadNear(x,z)||(typeof inPark==='function'&&inPark(x,z))||(typeof inMyLot==='function'&&inMyLot(x,z))))continue;
   if(Math.abs(groundH(x+4,z)-h)>3.5||Math.abs(groundH(x,z+4)-h)>3.5)continue;
   if(h<8&&R()<(F?.4:.85))palms.push([x,h,z]);else if(F||fbm(x*.006,z*.006,2)>-.15)trees.push([x,h,z]);}
  if(world.plazaTrees)for(const [x,z] of world.plazaTrees)trees.push([x,CITY_H,z]);
@@ -4370,6 +4370,93 @@ const _earnF=earn;earn=function(n){_earnF(n);if(!frOn()||n<100||n>5000||!match.j
  const b=Math.round(n*.25);FR.coopT=1.5;_earnF(b);toast(`🤝 Teamwork bonus +⚡${b}`,1800);for(const q of near)netRelay({t:'coop',from:myNetId(),to:q.id,n:b,name:cleanName(SAVE.name)});};
 const _updateModeFr=updateMode;updateMode=function(dt){_updateModeFr(dt);try{updFriends(dt);}catch(e){console.warn(e);}};
 const _interactInfoFr=interactInfo;interactInfo=function(){const a=match&&friendsInfo();if(a&&a.key==='E')return a;const b=_interactInfoFr();if(b)return b;return a||null;};
+/* ================= BUILD YOUR OWN HOUSE (⚡20,000,000) — design it room by room ================= */
+const MYH={cx:-180,cz:-790,n:6,cell:8,floors:3,y0:8.2,fh:4.5,price:20000000};
+const MYH_X0=MYH.cx-MYH.n*MYH.cell/2,MYH_Z0=MYH.cz-MYH.n*MYH.cell/2;
+const MYROOMS={'':{n:'Empty',e:'⬜'},living:{n:'Living room',e:'🛋️'},bed:{n:'Bedroom',e:'🛏️'},kitchen:{n:'Kitchen',e:'🍳'},bath:{n:'Bathroom',e:'🛁'},game:{n:'Game room',e:'🎮'},theater:{n:'Theater',e:'🎬'},gym:{n:'Gym',e:'🏋️'},elev:{n:'Elevator',e:'🛗'},garage:{n:'Garage',e:'🚗',ground:1},pool:{n:'Pool',e:'🏊',ground:1}};
+const MYH_WALLS=[0xf2efe8,0x2b2d33,0xc9a27a,0x8fb3c9,0xd9c2e8],MYH_ROOFS=[0x3a3f4a,0xb3121b,0x2f6b3a,0x1f4f8a,0xd9a441];
+const MH={world:null,objs:[],veh:[],tool:'living',floor:0,draft:null};
+const myhOwn=()=>!!(SAVE.myHouse&&SAVE.myHouse.bought);
+function myhFlat(h,x,z){return lerp(h,MYH.y0-.2,rectMask(x,z,MYH_X0-10,MYH_X0+MYH.n*MYH.cell+10,MYH_Z0-10,MYH_Z0+MYH.n*MYH.cell+24,18));}
+function inMyLot(x,z){return x>MYH_X0-22&&x<MYH_X0+MYH.n*MYH.cell+22&&z>MYH_Z0-22&&z<MYH_Z0+MYH.n*MYH.cell+34;}
+function myhBlank(){return{bought:true,floors:Array.from({length:MYH.floors},()=>Array(MYH.n*MYH.n).fill('')),wall:0,roof:0};}
+const cellXZ=(i)=>{const c=i%MYH.n,r=Math.floor(i/MYH.n);return{x:MYH_X0+c*MYH.cell+MYH.cell/2,z:MYH_Z0+r*MYH.cell+MYH.cell/2,c,r};};
+const myFy=f=>MYH.y0+f*MYH.fh;
+/* ---------- 3D build ---------- */
+function myhClear(){for(const o of MH.objs)world.scene.remove(o);MH.objs=[];for(const v of MH.veh)if(world.vehicles.includes(v)&&v!==P.veh)removeVehicle(v);MH.veh=[];
+ world.cols=world.cols.filter(b=>!b.myh);for(const k in world.cgrid)world.cgrid[k]=world.cgrid[k].filter(b=>!b.myh);if(world.beds)world.beds=world.beds.filter(b=>b.house!=='myhouse');if(world.hood&&world.hood.screens)world.hood.screens=world.hood.screens.filter(s=>!s.myh);}
+function mhAdd(m,x,y,z){m.position.set(x,y,z);world.scene.add(m);MH.objs.push(m);return m;}
+function mhCol(x0,x1,z0,z1,top,bot){addCollider(x0,x1,z0,z1,top,bot!=null?{bot,myh:1}:{myh:1});}
+function myhBuild(){if(!world||!world.MP||!world.MP.isles)return;myhClear();buildLotSign();if(!myhOwn())return;const H=SAVE.myHouse,N=MYH.n,C=MYH.cell;
+ const wallM=stdMat(MYH_WALLS[H.wall]||MYH_WALLS[0],.7),roofM=stdMat(MYH_ROOFS[H.roof]||MYH_ROOFS[0],.6),floorM=stdMat(0xd8c3a0,.6),glass=M.glass;
+ const at=(f,c,r)=>c<0||r<0||c>=N||r>=N||f<0||f>=MYH.floors?'':H.floors[f][r*N+c];
+ for(let f=0;f<MYH.floors;f++)for(let i=0;i<N*N;i++){const t=H.floors[f][i];if(!t)continue;const {x,z,c,r}=cellXZ(i),y=myFy(f);
+  if(t!=='pool'){mhAdd(mesh(box(C,.3,C),f?floorM:stdMat(t==='garage'?0x5a5d63:0xd8c3a0,.6)),x,y-.15,z);mhCol(x-C/2,x+C/2,z-C/2,z+C/2,y,f?y-.35:undefined);}
+  else{mhAdd(mesh(box(C,.3,C),stdMat(0xe8e2d6,.6)),x,y-.15,z);mhAdd(mesh(box(C-1.2,.1,C-1.2),new THREE.MeshStandardMaterial({color:0x2ec4e6,roughness:.1,transparent:true,opacity:.8})),x,y+.05,z);}
+  if(!at(f+1,c,r)){mhAdd(mesh(box(C+.3,.35,C+.3),roofM),x,y+MYH.fh-.1,z);mhCol(x-C/2,x+C/2,z-C/2,z+C/2,y+MYH.fh+.1,y+MYH.fh-.3);}
+  const edges=[[0,1,'z+'],[0,-1,'z-'],[1,0,'x+'],[-1,0,'x-']];
+  for(const [dc,dr,k] of edges){const nb=at(f,c+dc,r+dr);if(nb===t&&t)continue;const ext=!nb;if(!ext&&k[1]==='-')continue;
+   const open=t==='garage'&&ext&&k==='z+'||t==='pool'&&ext;if(open&&t==='pool'){mhAdd(mesh(dc?box(.2,1,C):box(C,1,.2),glass),x+dc*C/2,y+.5,z+dr*C/2);continue;}if(open)continue;
+   const door=!ext||(f===0&&k==='z+');const wx=x+dc*C/2,wz=z+dr*C/2,len=C,alongX=!dc;const h=MYH.fh-.2;
+   const seg=(a,b,hh=h,y1=y)=>{const L=b-a;if(L<=.05)return;const cx=alongX?(x-len/2+(a+b)/2):wx,cz=alongX?wz:(z-len/2+(a+b)/2);mhAdd(mesh(alongX?box(L,hh,.3):box(.3,hh,L),wallM),cx,y1+hh/2,cz);
+    if(alongX)mhCol(cx-L/2,cx+L/2,cz-.2,cz+.2,y1+hh,y1);else mhCol(cx-.2,cx+.2,cz-L/2,cz+L/2,y1+hh,y1);};
+   if(door){seg(0,len/2-1.2);seg(len/2+1.2,len);seg(len/2-1.2,len/2+1.2,1.2,y+h-1.2);}else{seg(0,len);if(ext){const gw=mesh(alongX?box(C*.55,1.6,.34):box(.34,1.6,C*.55),glass);mhAdd(gw,wx,y+2.2,wz);}}}
+  furnish(t,x,y,z,f);}
+ for(let f=0;f<MYH.floors;f++)for(let i=0;i<N*N;i++)if(H.floors[f][i]==='garage'){const {x,z}=cellXZ(i);const id=(SAVE.cars||[]).find(k=>CARS[k])||'sedan';if(match&&match.mode==='career')try{const v=spawnVehicle(id,x,z-.5,0,{temp:1,y:myFy(f)});MH.veh.push(v);}catch(e){}}}
+function furnish(t,x,y,z,f){const m=(c,r=.7)=>stdMat(c,r);const B=(w,h,d,c,dx,dy,dz)=>mhAdd(mesh(box(w,h,d),m(c)),x+dx,y+dy,z+dz);
+ if(t==='living'){B(4,.8,1.4,0x3d5a80,0,.4,-2.6);B(4,1.2,.4,0x3d5a80,0,.9,-3.2);B(3,.05,2.4,0xc44536,0,.03,0);B(2.4,1.4,.15,0x111111,0,1.6,3.6);mhAdd(mesh(box(2.2,1.2,.05),glowMat(0x3ec7ff,1.2),false),x,y+1.6,z+3.5);}
+ else if(t==='bed'){B(2.4,.6,3.2,0xf2f2f2,0,.3,-1.6);B(2.4,.9,.3,0x6b4226,0,.6,-3.3);B(2.2,.3,1,0x7b2cbf,0,.65,-.4);B(1,.6,.8,0x6b4226,1.9,.3,-3);(world.beds||(world.beds=[])).push({x,y,z:z-1.6,house:'myhouse'});}
+ else if(t==='kitchen'){B(7,1,1,0xe8e2d6,0,.5,-3.3);B(7,.1,1.05,0x333333,0,1.05,-3.3);B(1.2,2.2,1,0xd9d9d9,3,1.1,-3.3);B(2.6,1,1.4,0xe8e2d6,0,.5,.4);}
+ else if(t==='bath'){B(3.4,.7,1.8,0xffffff,-1.6,.35,-2.8);mhAdd(mesh(box(3,.1,1.4),new THREE.MeshStandardMaterial({color:0x7ad8ff,roughness:.1})),x-1.6,y+.66,z-2.8);B(1.2,.9,.6,0xffffff,2.6,.45,-3.4);B(1,.05,.05,0xcccccc,2.6,2,-3.6);}
+ else if(t==='game'){B(3,.8,1.8,0x2f6b3a,0,.4,0);B(3.1,.1,1.9,0x1d3b22,0,.85,0);for(const dx of[-2.6,2.6]){B(1,2,.9,0x111111,dx,1,-3.2);mhAdd(mesh(box(.8,.6,.05),glowMat(dx<0?0xff4fa3:0x3ec7ff,1.6),false),x+dx,y+1.5,z-2.74);}}
+ else if(t==='theater'){B(.2,3.6,6.2,0x0a0a0c,0,2.3,0);const sr=mhAdd(mesh(new THREE.PlaneGeometry(5.6,3.15),movieMat(),false),x-3.6,y+2.3,z);sr.position.x=x-3.75;sr.rotation.y=Math.PI/2;MH.objs[MH.objs.length-2].position.x=x-3.85;
+  for(const dx of[-.5,1.7])for(const dz of[-1.8,0,1.8])B(1.2,.8,1.2,0x8b1e2b,dx,.4,dz);if(world.hood&&world.hood.screens)world.hood.screens.push({x:x,z,y,house:'myhouse',r:5,myh:1});}
+ else if(t==='gym'){B(2,.6,.9,0x222222,-1.5,.3,-2.6);B(.2,1.6,.2,0x888888,1.5,.8,-2.6);B(2.6,.1,.1,0x888888,1.5,1.6,-2.6);B(3,.05,2,0x2a6fd4,0,.03,1);}
+ else if(t==='elev'){mhAdd(mesh(cyl(2,2,.1,24),glowMat(0x3ec7ff,1.6),false),x,y+.06,z);const s=signMesh('🛗 ELEVATOR',3,.6,'#1a2a44','#ffffff',.4);mhAdd(s,x,y+3.6,z-3.6);}
+ else if(t==='garage'){mhAdd(mesh(box(.15,.02,6),stdMat(0xffd23f,.5)),x-2.5,y+.02,z);mhAdd(mesh(box(.15,.02,6),stdMat(0xffd23f,.5)),x+2.5,y+.02,z);}
+ else if(t==='pool'){for(const dx of[-2.4,2.4])B(1,.4,2,0xffffff,dx,.2,MYH.cell/2+1.4);}}
+function buildLotSign(){const x=MYH.cx,z=MYH_Z0+MYH.n*MYH.cell+10,y=Math.max(groundH(x,z),0);const own=myhOwn();
+ const post=mhAdd(mesh(box(.3,3,.3),stdMat(0xffffff,.6)),x,y+1.5,z);const sg=mhAdd(signMesh(own?`🏠 ${cleanName(SAVE.name)||'Your'}’s Dream House`:'🏗️ DREAM LOT · Build your own house',7,1.4,own?'#2a6fd4':'#d97a1e','#ffffff',.5),x,y+3.6,z);
+ if(!own){const f=mhAdd(mesh(new THREE.PlaneGeometry(MYH.n*MYH.cell,MYH.n*MYH.cell).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.12,depthWrite:false}),false),MYH.cx,MYH.y0+.05,MYH.cz);}MH.sign={x,z,y};}
+/* ---------- interaction ---------- */
+function myhInfo(){if(!MH.sign||P.veh||!match||match.mode!=='career')return null;
+ if(Math.hypot(P.pos.x-MH.sign.x,P.pos.z-MH.sign.z)<4)return{key:'E',text:myhOwn()?'Design your Dream House':'Dream Lot · Build your own house (⚡20,000,000)',act:openBuilder};
+ if(myhOwn()){const H=SAVE.myHouse;for(let f=0;f<MYH.floors;f++){if(Math.abs(P.pos.y-myFy(f))>1.2)continue;for(let i=0;i<MYH.n*MYH.n;i++){if(H.floors[f][i]!=='elev')continue;const {x,z,c,r}=cellXZ(i);if(Math.hypot(P.pos.x-x,P.pos.z-z)>2.2)continue;
+   let nf=-1;for(let k=1;k<MYH.floors;k++){const g=(f+k)%MYH.floors;if(H.floors[g][i]&&H.floors[g][i]!=='pool'){nf=g;break;}}if(nf<0)return{text:'Build a room above or below this elevator to use it'};
+   return{key:'E',text:`Elevator · go to floor ${nf+1}`,act:()=>{P.pos.set(x,myFy(nf)+.1,z);P.vel.set(0,0,0);SND.tone(660,.12,'sine',.1,990);toast(`Floor ${nf+1}`,900);}};}}}return null;}
+/* ---------- builder UI ---------- */
+function ensureBuilder(){if($('#myhModal'))return;document.body.insertAdjacentHTML('beforeend',`<div id="myhModal" class="modal hidden"><div class="mbox" style="width:min(760px,96vw);max-height:92vh;overflow:auto"><h2>🏗️ DREAM HOUSE BUILDER</h2><div id="myhBody"></div><div class="row"><button class="btn" id="myhClose">Close</button></div></div></div>`);
+ $('#myhClose').onclick=closeBuilder;const M2=$('#myhModal');M2.addEventListener('keydown',e=>e.stopPropagation());
+ M2.addEventListener('click',e=>{const t=e.target.closest('[data-mtool]');if(t){MH.tool=t.dataset.mtool;renderBuilder();return;}const fl=e.target.closest('[data-mfloor]');if(fl){MH.floor=+fl.dataset.mfloor;renderBuilder();return;}
+  const c=e.target.closest('[data-mcell]');if(c){const i=+c.dataset.mcell,R=MYROOMS[MH.tool];if(R.ground&&MH.floor>0){toast(`${R.n}s can only go on the ground floor`,1800);return;}MH.draft.floors[MH.floor][i]=MH.draft.floors[MH.floor][i]===MH.tool?'':MH.tool;SND.tone(520,.05,'sine',.06);renderBuilder();return;}
+  const w=e.target.closest('[data-mwall]');if(w){MH.draft.wall=+w.dataset.mwall;renderBuilder();return;}const rf=e.target.closest('[data-mroof]');if(rf){MH.draft.roof=+rf.dataset.mroof;renderBuilder();return;}
+  if(e.target.id==='myhBuy')buyLot();if(e.target.id==='myhSave')saveBuild();if(e.target.id==='myhClearF'){MH.draft.floors[MH.floor].fill('');renderBuilder();}
+  if(e.target.id==='myhStarter'){MH.draft=starterHouse();renderBuilder();}});}
+function openBuilder(){ensureBuilder();MH.draft=myhOwn()?JSON.parse(JSON.stringify(SAVE.myHouse)):null;paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();$('#myhModal').classList.remove('hidden');renderBuilder();SND.ui();}
+function closeBuilder(){$('#myhModal').classList.add('hidden');paused=false;if(state==='game'&&!IS_TOUCH)lockPointer();}
+function starterHouse(){const h=myhBlank();h.wall=MH.draft?MH.draft.wall:0;h.roof=MH.draft?MH.draft.roof:0;const g=h.floors[0],u=h.floors[1],N=MYH.n;const set=(F,c,r,t)=>F[r*N+c]=t;
+ for(let c=1;c<5;c++)for(let r=1;r<5;r++){set(g,c,r,'living');set(u,c,r,'bed');}set(g,1,1,'kitchen');set(g,2,1,'kitchen');set(g,4,1,'elev');set(u,4,1,'elev');set(g,1,4,'garage');set(g,4,4,'living');set(g,4,5,'pool');set(g,3,5,'pool');set(u,1,1,'bath');set(u,2,1,'game');set(u,3,1,'theater');return h;}
+function renderBuilder(){const b=$('#myhBody');if(!myhOwn()){const can=SAVE.volts>=MYH.price;b.innerHTML=`<p style="opacity:.9">Buy the <b>Dream Lot</b> south of the airport and design your own mansion, room by room: up to <b>3 floors</b> on a 6 × 6 grid, with bedrooms you can sleep in, a working movie theater, a pool, a garage for your car, elevators and more.</p>
+  <p style="font-size:22px;margin:12px 0"><b>⚡${MYH.price.toLocaleString()}</b></p><p style="opacity:.75">You have ⚡${SAVE.volts.toLocaleString()}${can?'':` · you need ⚡${(MYH.price-SAVE.volts).toLocaleString()} more`}</p><div class="row"><button class="btn y" id="myhBuy" ${can?'':'disabled style="opacity:.5"'}>Buy the Dream Lot</button></div>`;return;}
+ const D=MH.draft,N=MYH.n,F=D.floors[MH.floor];const cnt=D.floors.reduce((a,fl)=>a+fl.filter(Boolean).length,0);
+ b.innerHTML=`<p style="opacity:.85;margin-bottom:6px">Pick a room, then tap squares to place it (tap again to remove). The front door faces the sign. Use 🛗 Elevators on matching squares to move between floors.</p>
+ <div class="opts">${[0,1,2].map(f=>`<button class="opt${MH.floor===f?' on':''}" data-mfloor="${f}">Floor ${f+1} (${D.floors[f].filter(Boolean).length})</button>`).join('')}</div>
+ <div class="opts" style="margin-top:6px">${Object.entries(MYROOMS).map(([k,R])=>`<button class="opt${MH.tool===k?' on':''}" data-mtool="${k}">${R.e} ${R.n}</button>`).join('')}</div>
+ <div style="display:grid;grid-template-columns:repeat(${N},1fr);gap:4px;margin:10px auto;max-width:420px">${Array.from({length:N*N},(_,i)=>{const t=F[i],below=MH.floor>0&&D.floors[MH.floor-1][i];return`<button data-mcell="${i}" style="aspect-ratio:1;font-size:22px;border-radius:8px;border:2px solid ${t?'#ffd23f':'#ffffff33'};background:${t?'#1d2a44':below?'#ffffff14':'#00000040'};color:#fff;cursor:pointer" aria-label="${t?MYROOMS[t].n:'Empty'}">${t?MYROOMS[t].e:''}</button>`;}).join('')}</div>
+ <p style="text-align:center;opacity:.6;margin-top:-4px">▲ Back · Front door (by the sign) ▼</p>
+ <h3>Walls</h3><div class="opts">${MYH_WALLS.map((c,i)=>`<button class="opt${D.wall===i?' on':''}" data-mwall="${i}" style="background:#${c.toString(16).padStart(6,'0')};width:44px;height:32px" aria-label="Wall color ${i+1}"></button>`).join('')}</div>
+ <h3>Roof</h3><div class="opts">${MYH_ROOFS.map((c,i)=>`<button class="opt${D.roof===i?' on':''}" data-mroof="${i}" style="background:#${c.toString(16).padStart(6,'0')};width:44px;height:32px" aria-label="Roof color ${i+1}"></button>`).join('')}</div>
+ <div class="row" style="flex-wrap:wrap"><button class="btn" id="myhStarter">Starter layout</button><button class="btn" id="myhClearF">Clear this floor</button><button class="btn y" id="myhSave">Save &amp; build (${cnt} rooms)</button></div>`;}
+function buyLot(){if(SAVE.volts<MYH.price||myhOwn())return;confirmBox('Buy the Dream Lot?',`Costs ⚡${MYH.price.toLocaleString()}. Then design your house room by room — building it is free.`,()=>{SAVE.volts-=MYH.price;SAVE.myHouse=myhBlank();persist();SND.buy();MH.draft=starterHouse();renderBuilder();toast('The lot is yours! Design your house, then tap Save & build',3000);});}
+function saveBuild(){const D=MH.draft;for(let f=1;f<MYH.floors;f++)D.floors[f]=D.floors[f].map(t=>MYROOMS[t]&&MYROOMS[t].ground?'':t);SAVE.myHouse=JSON.parse(JSON.stringify(D));SAVE.myHouse.bought=true;persist();
+ const inside=Math.abs(P.pos.x-MYH.cx)<MYH.n*MYH.cell/2+1&&Math.abs(P.pos.z-MYH.cz)<MYH.n*MYH.cell/2+1;myhBuild();if(inside){P.pos.set(MH.sign.x,MH.sign.y+.2,MH.sign.z+2);P.vel.set(0,0,0);}
+ SND.buy();closeBuilder();bigMsg('🏠 HOUSE BUILT!','Walk in through the front door',2.4);}
+/* ---------- hooks ---------- */
+const _bedOwnedM=bedOwned;bedOwned=function(b){return b.house==='myhouse'?myhOwn():_bedOwnedM(b);};
+function updMyHouse(){if(!world||!match)return;if(MH.world!==world||MH.match!==match){if(MH.world!==world){MH.objs=[];MH.veh=[];}MH.world=world;MH.match=match;if(world.MP&&world.MP.isles)try{myhBuild();}catch(e){console.warn(e);}}
+ if(myhOwn()&&match.mode==='career'&&match.wps&&MH.sign){const pp=playerPos();const d=Math.hypot(pp.x-MYH.cx,pp.z-MYH.cz);if(d>60&&d<900)match.wps.push({pos:new V3(MYH.cx,MYH.y0+14,MYH.cz),label:'🏠 Your Dream House',cls:''});}}
+const _updateModeMh=updateMode;updateMode=function(dt){_updateModeMh(dt);try{updMyHouse();}catch(e){console.warn(e);}};
+const _interactInfoMh=interactInfo;interactInfo=function(){if(match&&!P.dead&&!P.sky){const a=myhInfo();if(a)return a;}return _interactInfoMh();};
 
 
 }

@@ -4080,6 +4080,71 @@ addEventListener('keyup',e=>{if(!ARC.on)return;e.stopImmediatePropagation();ARC.
  m.querySelectorAll('[data-ad]').forEach(b=>{const k=b.dataset.ad;const dn=e=>{e.preventDefault();ARC.keys={};ARC.keys[k]=true;};const up=e=>{e.preventDefault();ARC.keys[k]=false;};b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);});
  const cv=$('#arcCanvas');let sx=0,sy=0;cv.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;if(ARC.game&&ARC.game.state==='over')ARC.game.restart();});
  cv.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)<20)return;ARC.keys={};ARC.keys[Math.abs(dx)>Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp')]=true;});})();
+/* ================= MORE CAREER JOBS: firefighter, pizza delivery, police officer, pilot ================= */
+CARS.firetruck=Object.assign({},CARS.truck,{name:'Fire Engine',sub:'Ladder truck',color:0xc81e1e,max:40,accel:7});
+CARS.scooter=Object.assign({},CARS.raptor9,{name:'Pizza Scooter',sub:'Delivery scooter',color:0xd83a2a,max:40,accel:12,hero:0});
+Object.assign(JOBS,{
+ fire:{n:'Firefighter',d:'Race your fire engine to fires around the city and spray them out with the hose.'},
+ pizza:{n:'Pizza delivery',d:'Grab pizzas at Tony’s Pizza and deliver them hot. Faster = bigger tips.'},
+ police:{n:'Police officer',d:'Patrol in your cruiser and pull over speeders and drivers who break the law.'},
+ pilot:{n:'Pilot',d:'Take off from the airport, fly your passengers on a scenic tour, and land back on the runway.'}});
+const JOB2=['fire','pizza','police','pilot'];
+const PIZZA_SHOP={x:-40,z:40,n:'Tony’s Pizza'};
+const FLIGHT=[[300,110,-200],[620,140,250],[150,170,620],[-420,150,420],[-520,130,-120],[-200,90,-560]];
+function job2Spawn(J,sl){const put=v=>{P.pos.set(v.pos.x,v.pos.y,v.pos.z);P.yaw=camYaw=v.heading;camPitch=-.12;enterVehicle(v);};
+ if(J.type==='fire'){const v=spawnVehicle('firetruck',80,-60-sl*12,0,{temp:1});const lad=mesh(box(.5,.3,5.5),stdMat(0xd8d8d8,.6,.4));lad.position.set(0,3.25,-.4);v.root.add(lad);
+  J.lb=[];for(const sx of[-.55,.55]){const l=mesh(box(.5,.22,.3),glowMat(0xff2020,2.2),false);l.position.set(sx,3.05,1.9);v.root.add(l);J.lb.push(l);}J.v=v;put(v);newFire(J);}
+ else if(J.type==='pizza'){const v=spawnVehicle('scooter',80,-80-sl*8,0,{temp:1});const bx=mesh(box(.6,.5,.6),stdMat(0xf4f0e6,.1,.8));bx.position.set(0,1.25,-.75);v.root.add(bx);J.v=v;put(v);J.state='pick';
+  J.shop=new V3(PIZZA_SHOP.x,CITY_H,PIZZA_SHOP.z);J.shopRing=ring(J.shop.x,J.shop.z,6,0xff7a30,CITY_H+.15);}
+ else if(J.type==='police'){const v=spawnVehicle('police',80,-100-sl*10,0,{temp:1});J.v=v;put(v);J.state='patrol';J.nextT=2;
+  J.lb=[];for(const [sx,c] of[[-.35,0xff2020],[.35,0x2050ff]]){const l=mesh(box(.5,.15,.25),glowMat(c,2.4),false);l.position.set(sx,1.5,0);v.root.add(l);J.lb.push(l);}}
+ else if(J.type==='pilot'){const v=spawnVehicle('plane',-290+sl*40,-560-sl*14,Math.PI/2,{temp:1,y:CITY_H});J.v=v;put(v);J.state='board';J.cp=0;J.ringM=null;toast('Welcome, Captain! Take off down the runway (hold W, then Space to lift)',3500);}}
+const _setupCareerJ=setupCareer;
+setupCareer=function(cfg){_setupCareerJ(cfg);const J=match.job;if(!J||!JOB2.includes(J.type))return;const sl=cfg.mp&&typeof NET!=='undefined'?Math.max(0,NET.players.findIndex(p=>p.id===myNetId())):0;try{job2Spawn(J,sl);}catch(e){console.warn(e);}};
+/* ---------- firefighter ---------- */
+function newFire(J){if(J.fireG)world.scene.remove(J.fireG);let p;do{p=cityPoint();}while(J.v&&d2(p,J.v.pos)<120);
+ const g=new THREE.Group();g.position.set(p.x,p.y,p.z);J.flames=[];for(let i=0;i<6;i++){const f=mesh(new THREE.ConeGeometry(.9+Math.random()*.5,2.6+Math.random()*1.4,7),glowMat(i%2?0xff8a1c:0xffc23a,2.6),false);f.position.set(rnd(-2,2),1.3,rnd(-2,2));g.add(f);J.flames.push(f);}
+ const lt=new THREE.PointLight(0xff8030,2.2,26);lt.position.y=3;g.add(lt);world.scene.add(g);J.fireG=g;J.fire=p;J.hp=100;J.t=0;J.state='drive';
+ J.fireN=pick(['a burning dumpster','a kitchen fire','a car fire','a shop fire','a trash fire','a roof fire']);toast(`🔥 Fire call! ${J.fireN[0].toUpperCase()+J.fireN.slice(1)} — get there fast!`,2800);SND.tone(880,.25,'square',.1);}
+function sprayFire(J){const from=P.veh?P.veh.pos:P.pos;for(let i=0;i<14;i++){const k=Math.random();puff(lerp(from.x,J.fire.x,k),lerp(from.y+2,J.fire.y+1.5,k)+Math.sin(k*3)*1.2,lerp(from.z,J.fire.z,k),{life:.6,size:.6,grow:1.2,color:0x9fd8ff,a:.7});}
+ J.hp-=P.veh?14:20;SND.tone(220,.12,'sine',.06);if(J.hp<=0){const pay=1500+(J.t<70?300:0);earn(pay);J.earned+=pay;J.fares++;world.scene.remove(J.fireG);J.fireG=null;
+  bigMsg(`FIRE OUT! +⚡${pay}`,J.t<70?'Includes a ⚡300 quick-response bonus':'Great work, firefighter!',2);SND.buy();J.state='idle';J.nextT=2.5;}}
+function fireUpd(J,dt){const m=match;J.t+=dt;if(J.lb)J.lb.forEach((l,i)=>l.visible=Math.sin(match.t*12+i*Math.PI)>0);m.cobj='Firefighter';
+ if(J.state==='idle'){m.ctxt=`Waiting for the next call… · Fires out ${J.fares} · Earned ⚡${J.earned}`;J.nextT-=dt;if(J.nextT<=0)newFire(J);return;}
+ if(J.fireG){const s=clamp(J.hp/100,.15,1);J.flames.forEach((f,i)=>{f.scale.set(s,s*(.8+Math.sin(match.t*9+i)*.25),s);});if(Math.random()<.5)puff(J.fire.x+rnd(-1.5,1.5),J.fire.y+3.5*s,J.fire.z+rnd(-1.5,1.5),{life:1.6,size:1.4,grow:2,vy:2.4,color:0x4a4a4a,a:.55});}
+ m.wps.push({pos:new V3(J.fire.x,J.fire.y+4,J.fire.z),label:'🔥 Fire',cls:'heist'});
+ const d=d2(P.veh?P.veh.pos:P.pos,J.fire);m.ctxt=d<16?`Spray it! Press E · Fire ${Math.max(0,Math.round(J.hp))}%`:`Drive to ${J.fireN} · ${Math.round(d)} m · Fires out ${J.fares} · Earned ⚡${J.earned}`;}
+/* ---------- pizza ---------- */
+function pizzaUpd(J,dt){const m=match,v=J.v;m.cobj='Pizza Delivery';
+ if(J.state==='pick'){m.wps.push({pos:new V3(J.shop.x,J.shop.y+3,J.shop.z),label:PIZZA_SHOP.n,cls:''});m.ctxt=`Pick up pizzas at ${PIZZA_SHOP.n} · Delivered ${J.fares} · Earned ⚡${J.earned}`;
+  if(d2(P.veh?P.veh.pos:P.pos,J.shop)<8){const n=1+Math.floor(Math.random()*3);J.drops=[];for(let i=0;i<n;i++){let p;do{p=cityPoint();}while(d2(p,J.shop)<90);J.drops.push(p);}J.state='deliver';J.t=0;J.lim=55;toast(`🍕 ${n} pizza${n>1?'s':''} loaded! Deliver them hot`,2400);SND.ui();}return;}
+ if(J.state==='deliver'){J.t+=dt;const p=J.drops[0];m.wps.push({pos:new V3(p.x,p.y+3,p.z),label:'🍕 Customer',cls:'heist'});if(!J.dr){J.dr=ring(p.x,p.z,5,0xffd23f,CITY_H+.15);}
+  const left=Math.max(0,Math.ceil(J.lim-J.t));m.ctxt=`Deliver pizza · ${J.drops.length} left · ${left?`Hot for ${left}s`:'Getting cold!'} · Earned ⚡${J.earned}`;
+  if(d2(P.veh?P.veh.pos:P.pos,p)<7&&(!P.veh||Math.abs(P.veh.speed)<6)){const tip=J.t<J.lim?150:0,pay=350+tip;earn(pay);J.earned+=pay;J.fares++;world.scene.remove(J.dr);J.dr=null;J.drops.shift();bigMsg(`+⚡${pay}`,tip?'Still hot! ⚡150 tip':'A little cold, but they paid',1.6);SND.buy();J.t=0;
+   if(!J.drops.length){J.state='pick';toast('All delivered! Head back to Tony’s Pizza',2200);}}}}
+/* ---------- police ---------- */
+function policeUpd(J,dt){const m=match,v=J.v;if(J.lb)J.lb.forEach((l,i)=>l.visible=Math.sin(match.t*10+i*Math.PI)>0);m.cobj='Police Officer';
+ if(J.sus&&(!world.vehicles.includes(J.sus)||!J.sus.ai||!J.sus.ai.traffic)){J.sus=null;J.state='patrol';J.nextT=2;}
+ if(J.state==='patrol'){m.ctxt=`On patrol… waiting for a call · Pull-overs ${J.fares} · Earned ⚡${J.earned}`;J.nextT-=dt;if(J.nextT<=0){const pp=v.pos;const c=world.vehicles.filter(o=>o.ai&&o.ai.traffic&&!(o.ai.pulled>0)&&d2(o.pos,pp)>40&&d2(o.pos,pp)<260);
+   if(c.length){const s=pick(c);J.sus=s;s.ai.cruise=Math.min(24,s.ai.cruise*1.8);J.state='chase';J.hold=0;J.what=pick(['speeding','running red lights','driving recklessly','rolling through stop signs']);toast(`🚨 Dispatch: a driver is ${J.what}! Catch them`,2600);SND.tone(700,.3,'square',.1);}else J.nextT=3;}return;}
+ if(J.state==='chase'){const s=J.sus;m.wps.push({pos:new V3(s.pos.x,s.pos.y+3,s.pos.z),label:'🚨 Suspect',cls:'heist'});const d=d2(v.pos,s.pos);
+  m.ctxt=P.veh!==v?'Get back in your cruiser!':d<14?`Stay close to pull them over… ${Math.round(J.hold/1.5*100)}%`:`Catch the driver ${J.what} · ${Math.round(d)} m`;
+  if(P.veh===v&&d<14){J.hold+=dt;if(J.hold>=1.5){s.ai.pulled=10;s.ai.cruise=rnd(9,13);s.speed=0;const pay=900;earn(pay);J.earned+=pay;J.fares++;bigMsg(`PULLED OVER! +⚡${pay}`,`Ticket written for ${J.what}`,2);SND.buy();J.sus=null;J.state='patrol';J.nextT=4;}}else J.hold=Math.max(0,J.hold-dt);}}
+/* ---------- pilot ---------- */
+function flightRing(J){if(J.ringM)world.scene.remove(J.ringM);J.ringM=null;if(J.cp>=FLIGHT.length)return;const [x,y,z]=FLIGHT[J.cp];const r=mesh(new THREE.TorusGeometry(16,1.3,8,28),glowMat(0xffd23f,2),false);
+ const nx=FLIGHT[J.cp+1]||[0,CITY_H,-560];r.position.set(x,y,z);r.lookAt(nx[0],nx[1],nx[2]);world.scene.add(r);J.ringM=r;}
+function pilotUpd(J,dt){const m=match,v=J.v;m.cobj='Pilot';const onRw=Math.abs(v.pos.x)<330&&Math.abs(v.pos.z+560)<34&&v.pos.y-CITY_H<2.2;
+ if(P.veh!==v){m.ctxt=`Get back in your plane · Flights ${J.fares} · Earned ⚡${J.earned}`;m.wps.push({pos:new V3(v.pos.x,v.pos.y+3,v.pos.z),label:'Your plane',cls:''});return;}
+ if(J.state==='board'){m.ctxt=`Passengers aboard! Take off and fly through the gold rings · Earned ⚡${J.earned}`;if(v.pos.y-CITY_H>15){J.state='fly';J.cp=0;J.t=0;flightRing(J);toast('Airborne! Fly through the gold rings',2200);}return;}
+ if(J.state==='fly'){J.t+=dt;const [x,y,z]=FLIGHT[J.cp];m.wps.push({pos:new V3(x,y,z),label:`Ring ${J.cp+1}/${FLIGHT.length}`,cls:''});m.ctxt=`Scenic tour · Fly through ring ${J.cp+1} of ${FLIGHT.length} · Earned ⚡${J.earned}`;
+  if(Math.hypot(v.pos.x-x,v.pos.y-y,v.pos.z-z)<20){J.cp++;earn(150);J.earned+=150;SND.tone(1000,.12,'sine',.15);toast('Ring +⚡150',1000);flightRing(J);if(J.cp>=FLIGHT.length){J.state='land';toast('Tour done! Land back on the airport runway',2600);}}return;}
+ if(J.state==='land'){m.wps.push({pos:new V3(0,CITY_H+4,-560),label:'Runway',cls:'heist'});m.ctxt='Land on the airport runway and slow down';
+  if(onRw&&Math.abs(v.speed)<10){const pay=2000;earn(pay);J.earned+=pay;J.fares++;bigMsg(`SMOOTH LANDING! +⚡${pay}`,`${J.fares} flight${J.fares>1?'s':''} flown · passengers clapping`,2.4);SND.buy();J.state='board';}}}
+const J2UPD={fire:fireUpd,pizza:pizzaUpd,police:policeUpd,pilot:pilotUpd};
+const _updateCareerJ=updateCareer;
+updateCareer=function(dt){const J=match.job;if(J&&J2UPD[J.type]&&J.v){match.wps=[];updateFishing(dt);try{J2UPD[J.type](J,dt);}catch(e){console.warn(e);}if(typeof hoodWaypoints==='function')hoodWaypoints(match);return;}_updateCareerJ(dt);};
+const _interactInfoJ=interactInfo;
+interactInfo=function(){const J=match&&match.mode==='career'&&match.job;if(J&&J.type==='fire'&&J.state==='drive'&&J.fireG&&!P.dead&&!P.sky){const d=d2(P.veh?P.veh.pos:P.pos,J.fire);if(d<16&&(!P.veh||P.veh===J.v))return{key:'E',text:P.veh?'Spray the fire with the water cannon':'Spray the fire with the hose',act:()=>sprayFire(J)};}return _interactInfoJ();};
 
 
 }

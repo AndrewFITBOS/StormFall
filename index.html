@@ -869,7 +869,7 @@ function genH(x,z,sd,pk){let h=rawH(x,z,sd);
  h=lerp(h,lerp(CITY_H,3.2,smooth(280,470,x)),rectMask(x,z,270,480,-10,10,30));
  h=lerp(h,3.2,rectMask(x,z,470,660,-170,170,40));
  h=lerp(h,-9,rectMask(x,z,668,3000,-140,140,14));
- h=lerp(h,pk,1-smooth(18,45,Math.hypot(x-PEAK.x,z-PEAK.z)));if(world&&world.MP&&world.MP.isles){h=estateFlat(h,x,z);h=launchFlat(h,x,z);h=hoodFlat(h,x,z);h=hoodRoadFlat(h,x,z);h=abyssFlat(h,x,z);h=Math.max(h,isleH(x,z));}return h;}
+ h=lerp(h,pk,1-smooth(18,45,Math.hypot(x-PEAK.x,z-PEAK.z)));if(world&&world.MP&&world.MP.isles){h=estateFlat(h,x,z);h=launchFlat(h,x,z);h=hoodFlat(h,x,z);h=hoodRoadFlat(h,x,z);h=abyssFlat(h,x,z);if(typeof parkFlat==='function')h=parkFlat(h,x,z);h=Math.max(h,isleH(x,z));}return h;}
 function groundH(x,z){const dg=world.dig;if(dg&&x>dg.x0&&x<dg.x1&&z>dg.z0&&z<dg.z1)return dg.y;const g=world.grid;const fx=(x+g.half)/g.cell,fz=(z+g.half)/g.cell;if(fx<0||fz<0||fx>=g.N||fz>=g.N)return -45;
  const ix=fx|0,iz=fz|0,u=fx-ix,v=fz-iz,W=g.N+1,h=g.h;const ha=h[iz*W+ix],hb=h[(iz+1)*W+ix],hc=h[(iz+1)*W+ix+1],hd=h[iz*W+ix+1];
  return u+v<=1?ha+(hd-ha)*u+(hb-ha)*v:hc+(hb-hc)*(1-u)+(hd-hc)*(1-v);}
@@ -1046,7 +1046,7 @@ function buildNature(R,MP){const sc=world.scene;if(MP.desert){buildDesertNature(
  const palmC=mergeGeos(leaves),palmT=mergeGeos([[new THREE.CylinderGeometry(.16,.3,9,7),mat4(0,4.5,0,0,0,.06)]]);
  const trees=[],palms=[];
  const F=MP.forest;for(let i=0;i<(F?22000:9000)&&trees.length+palms.length<(F?7500:3200);i++){const a=R()*TAU,r=Math.sqrt(R())*1150,x=Math.cos(a)*r,z=Math.sin(a)*r;const h=groundH(x,z);if(h<2.4||h>160)continue;
-  if(F){if(nearForestPad(x,z)||Math.hypot(x-PEAK.x,z-PEAK.z)<30)continue;}else if(Math.max(Math.abs(x),Math.abs(z))<CH+15||rectMask(x,z,-370,370,-700,-490,1)>.5||rectMask(x,z,460,670,-180,180,1)>.5||Math.hypot(x-PEAK.x,z-PEAK.z)<30||rectMask(x,z,-14,14,-520,-270,1)>.5||rectMask(x,z,270,480,-14,14,1)>.5||MP.isles&&(rectMask(x,z,ESTATE.x-70,ESTATE.x+70,ESTATE.z-82,ESTATE.z+58,1)>.5||rectMask(x,z,LAUNCH.x-60,LAUNCH.x+60,LAUNCH.z-60,LAUNCH.z+60,1)>.5||inHood(x,z,30)||hoodRoadNear(x,z)))continue;
+  if(F){if(nearForestPad(x,z)||Math.hypot(x-PEAK.x,z-PEAK.z)<30)continue;}else if(Math.max(Math.abs(x),Math.abs(z))<CH+15||rectMask(x,z,-370,370,-700,-490,1)>.5||rectMask(x,z,460,670,-180,180,1)>.5||Math.hypot(x-PEAK.x,z-PEAK.z)<30||rectMask(x,z,-14,14,-520,-270,1)>.5||rectMask(x,z,270,480,-14,14,1)>.5||MP.isles&&(rectMask(x,z,ESTATE.x-70,ESTATE.x+70,ESTATE.z-82,ESTATE.z+58,1)>.5||rectMask(x,z,LAUNCH.x-60,LAUNCH.x+60,LAUNCH.z-60,LAUNCH.z+60,1)>.5||inHood(x,z,30)||hoodRoadNear(x,z)||(typeof inPark==='function'&&inPark(x,z))))continue;
   if(Math.abs(groundH(x+4,z)-h)>3.5||Math.abs(groundH(x,z+4)-h)>3.5)continue;
   if(h<8&&R()<(F?.4:.85))palms.push([x,h,z]);else if(F||fbm(x*.006,z*.006,2)>-.15)trees.push([x,h,z]);}
  if(world.plazaTrees)for(const [x,z] of world.plazaTrees)trees.push([x,CITY_H,z]);
@@ -4244,6 +4244,80 @@ function buyPet(id){const cur=SAVE.dog;if(cur&&cur.type===id)return;const p=DOGS
 function updateEvents(dt){if(!world||!match)return;if(EV.match!==match||EV.world!==world)evInit();try{updSnow(dt);updStorm(dt);updPet(dt);}catch(e){console.warn(e);}}
 const _updateModeEv=updateMode;updateMode=function(dt){_updateModeEv(dt);updateEvents(dt);};
 const _interactInfoEv=interactInfo;interactInfo=function(){if(match&&!P.dead&&!P.sky){const a=petShopInfo()||petInfo();if(a)return a;}return _interactInfoEv();};
+/* ================= STORMFALL FUN PARK (roller coaster, Ferris wheel, bumper cars) + SUNKEN SHIPWRECKS ================= */
+const TP={cx:50,cz:-772,y:8,x0:-40,x1:140,z0:-850,z1:-700};
+function parkFlat(h,x,z){return lerp(h,TP.y,rectMask(x,z,TP.x0,TP.x1,TP.z0,TP.z1,22));}
+function inPark(x,z){return x>TP.x0-12&&x<TP.x1+12&&z>TP.z0-12&&z<TP.z1+20;}
+CARS.bumper={name:'Bumper Car',sub:'Fun Park ride',type:'car',kind:'hyper',color:0xe63946,metal:.4,L:2.5,W:1.7,wr:.24,rim:0x222222,wing:'none',max:10,accel:9,steer:2.8};
+const PK={world:null,match:null,ride:null,cars:[],wrecks:[]};
+const BUMP={cx:TP.cx+46,cz:TP.cz+4,w:36,d:26};
+const FER={x:TP.cx-46,z:TP.cz-6,r:22};
+const COASTER_PTS=[[-10,2,42],[30,2,42],[62,14,36],[72,40,10],[60,30,-20],[30,10,-44],[-10,26,-50],[-48,44,-40],[-72,22,-6],[-62,8,26],[-40,4,40]];
+function parkMat(c,r=.6,m=0){return stdMat(c,r,m);}
+function buildPark(){const sc=world.scene,y=TP.y;
+ const lot=mesh(new THREE.PlaneGeometry(TP.x1-TP.x0,TP.z1-TP.z0).rotateX(-Math.PI/2),parkMat(0x9c8f7a,.95),false,true);lot.position.set((TP.x0+TP.x1)/2,y+.05,(TP.z0+TP.z1)/2);sc.add(lot);
+ /* gate */const gx=TP.cx,gz=TP.z1+2;for(const sx of[-9,9]){const p=mesh(cyl(1,1.2,12,12),parkMat(0x7b2cbf,.5));p.position.set(gx+sx,y+6,gz);sc.add(p);addCollider(gx+sx-1.2,gx+sx+1.2,gz-1.2,gz+1.2,y+12);const b=mesh(new THREE.SphereGeometry(1.4,12,10),glowMat(0xffd23f,2));b.position.set(gx+sx,y+12.6,gz);sc.add(b);}
+ const arch=mesh(box(20,2.4,1),parkMat(0x7b2cbf,.5));arch.position.set(gx,y+10.5,gz);sc.add(arch);const sg=signMesh('STORMFALL FUN PARK',18,2,'#7b2cbf','#ffd23f',.6);sg.position.set(gx,y+10.5,gz+.6);sc.add(sg);
+ /* Ferris wheel */const F=new THREE.Group();F.position.set(FER.x,y+FER.r+4,FER.z);sc.add(F);const wheel=new THREE.Group();F.add(wheel);
+ const rm=mesh(new THREE.TorusGeometry(FER.r,.45,8,48),parkMat(0xf1f1f1,.4,.3));wheel.add(rm);const rm2=rm.clone();rm2.position.z=1.6;wheel.add(rm2);
+ for(let i=0;i<16;i++){const a=i/16*TAU,sp=mesh(box(.25,FER.r*2,.25),parkMat(0xf1f1f1,.4,.3));sp.rotation.z=a;sp.position.z=.8;wheel.add(sp);}
+ const hub=mesh(cyl(1.6,1.6,2.4,16).rotateX(Math.PI/2),glowMat(0xff4fa3,1.8));hub.position.z=.8;wheel.add(hub);
+ const lights=[];for(let i=0;i<32;i++){const a=i/32*TAU;lights.push([FER.x+Math.cos(a)*FER.r,y+FER.r+4+Math.sin(a)*FER.r,FER.z-.4]);}PK.ferLights=bulbs(lights,.35);
+ for(const sz of[-1.5,3.1])for(const sx of[-1,1]){const lg=mesh(box(.8,FER.r+6,.8),parkMat(0x5a189a,.5));lg.position.set(FER.x+sx*7,y+(FER.r+4)/2,FER.z+sz);lg.rotation.z=-sx*.3;sc.add(lg);}
+ PK.cabs=[];const cc=[0xe63946,0x2a9d8f,0xf4a261,0x457b9d,0xffd23f,0x9b5de5];for(let i=0;i<10;i++){const c=new THREE.Group();const bx=mesh(box(2.6,2.2,2.6),parkMat(cc[i%cc.length],.5));bx.position.y=-1.6;c.add(bx);const rf=mesh(box(3,.3,3),parkMat(0xffffff,.5));rf.position.y=-.2;c.add(rf);sc.add(c);PK.cabs.push(c);}
+ PK.wheel=wheel;PK.ferA=0;addCollider(FER.x-8,FER.x+8,FER.z-2.5,FER.z+4,y+3);const plat=mesh(box(8,.5,4),parkMat(0x5a189a,.5));plat.position.set(FER.x,y+.25,FER.z+6.5);sc.add(plat);
+ /* roller coaster */const pts=COASTER_PTS.map(([x,h,z])=>new V3(TP.cx+x,y+h+1.2,TP.cz+z));const cur=new THREE.CatmullRomCurve3(pts,true,'catmullrom',.5);PK.curve=cur;PK.clen=cur.getLength();
+ for(const off of[-.7,.7]){const shifted=[];for(let i=0;i<=200;i++){const u=i/200,p=cur.getPointAt(u),t=cur.getTangentAt(u);const sd=new V3(t.z,0,-t.x).normalize();shifted.push(p.clone().addScaledVector(sd,off));}
+  sc.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(shifted,true),400,.18,6,true),parkMat(0xe63946,.4,.4),false));}
+ for(let i=0;i<70;i++){const p=cur.getPointAt(i/70);if(p.y-y<3)continue;const s=mesh(cyl(.25,.3,p.y-y,6),parkMat(0xdddddd,.5,.4),false);s.position.set(p.x,(p.y+y)/2-.2,p.z);sc.add(s);}
+ PK.train=[];for(let i=0;i<3;i++){const c=new THREE.Group();const b=mesh(box(1.8,1,2.6),parkMat(i?0x2a9d8f:0xffd23f,.4,.3));b.position.y=.6;c.add(b);const bar=mesh(box(1.8,.2,.2),parkMat(0x222222));bar.position.set(0,1.4,.4);c.add(bar);sc.add(c);PK.train.push(c);}
+ PK.cu=0;const st=cur.getPointAt(0);const sp=mesh(box(8,.6,14),parkMat(0x5a189a,.5));sp.position.set(st.x-3.5,y+.3,st.z+1);sc.add(sp);PK.station=new V3(st.x-4,y+.6,st.z);
+ const ss=signMesh('🎢 STORM RUNNER',6,1,'#e63946','#ffffff',.5);ss.position.set(st.x-4,y+4,st.z+4);sc.add(ss);const fs=signMesh('🎡 SKY WHEEL',6,1,'#5a189a','#ffffff',.5);fs.position.set(FER.x,y+3,FER.z+8.8);sc.add(fs);
+ /* bumper cars */const B=BUMP,fl=mesh(new THREE.PlaneGeometry(B.w,B.d).rotateX(-Math.PI/2),parkMat(0x3a3f4a,.3,.2),false,true);fl.position.set(B.cx,y+.08,B.cz);sc.add(fl);
+ const wm=parkMat(0xffd23f,.5);for(const [x0,x1,z0,z1] of[[B.cx-B.w/2-.6,B.cx+B.w/2+.6,B.cz-B.d/2-.6,B.cz-B.d/2],[B.cx-B.w/2-.6,B.cx+B.w/2+.6,B.cz+B.d/2,B.cz+B.d/2+.6],[B.cx-B.w/2-.6,B.cx-B.w/2,B.cz-B.d/2,B.cz+B.d/2],[B.cx+B.w/2,B.cx+B.w/2+.6,B.cz-B.d/2,B.cz+B.d/2]]){
+  if(z0===B.cz+B.d/2){for(const [a,b] of[[x0,B.cx-3],[B.cx+3,x1]]){const w=mesh(box(b-a,1.1,z1-z0),wm);w.position.set((a+b)/2,y+.55,(z0+z1)/2);sc.add(w);addCollider(a,b,z0,z1,y+1.1);}continue;}
+  const w=mesh(box(x1-x0,1.1,z1-z0),wm);w.position.set((x0+x1)/2,y+.55,(z0+z1)/2);sc.add(w);addCollider(x0,x1,z0,z1,y+1.1);}
+ for(let i=0;i<4;i++){const p=mesh(cyl(.25,.25,7,8),parkMat(0xdddddd,.4,.5));p.position.set(B.cx+(i%2?1:-1)*(B.w/2),y+3.5,B.cz+(i<2?1:-1)*(B.d/2));sc.add(p);}
+ const roof=mesh(box(B.w+2,.4,B.d+2),parkMat(0xe63946,.5));roof.position.set(B.cx,y+7.2,B.cz);sc.add(roof);const bs=signMesh('BUMPER CARS',8,1.2,'#e63946','#ffd23f',.5);bs.position.set(B.cx,y+8.3,B.cz+B.d/2+1.2);sc.add(bs);
+ /* stalls */for(const [x,z,t,c] of[[TP.cx-12,TP.z1-8,'🍿 Popcorn','#f4a261'],[TP.cx+12,TP.z1-8,'🍦 Ice Cream','#2a9d8f']]){const k=mesh(box(4,2.6,3),stdMat(new THREE.Color(c).getHex(),.6));k.position.set(x,y+1.3,z);sc.add(k);addCollider(x-2,x+2,z-1.5,z+1.5,y+2.6);const s=signMesh(t,4,.8,c,'#ffffff',.5);s.position.set(x,y+3.3,z+1.6);sc.add(s);}}
+function spawnBumpers(){PK.cars=[];const cols=[0xe63946,0x2a9d8f,0xffd23f,0x457b9d,0x9b5de5,0xf4a261];for(let i=0;i<6;i++){const x=BUMP.cx-12+(i%3)*12,z=BUMP.cz+(i<3?-6:6);const v=spawnVehicle('bumper',x,z,rnd(0,TAU),{temp:1,color:cols[i],y:TP.y+.1});
+  const pole=mesh(cyl(.05,.05,2.2,6),stdMat(0x888888,.4,.6));pole.position.set(0,1.6,-.8);v.vis.root.add(pole);const sp=mesh(new THREE.SphereGeometry(.12,6,5),glowMat(0xffd23f,2.5),false);sp.position.set(0,2.7,-.8);v.vis.root.add(sp);v.bumpAI={turn:rnd(-1,1),t:rnd(1,3)};PK.cars.push(v);}}
+/* ---------- wrecks ---------- */
+const WRECK_SPOTS=[[950,-600],[-950,-80],[-820,960],[920,720],[420,1110],[-320,-1060],[1060,120],[-1040,560]];
+function buildWrecks(){PK.wrecks=[];let n=0;for(const [x,z] of WRECK_SPOTS){const g=groundH(x,z);if(g>-14||n>=5)continue;n++;const id='w'+n,sc=world.scene,grp=new THREE.Group();grp.position.set(x,g,z);grp.rotation.set(.12,rnd(0,TAU),.25);sc.add(grp);
+  const wood=stdMat(0x4a3420,.95),dark=stdMat(0x2b1d12,.95);const hull=mesh(box(6,4,20),wood);hull.position.y=1.6;grp.add(hull);const bow=mesh(new THREE.ConeGeometry(3.2,6,4).rotateX(Math.PI/2).rotateZ(Math.PI/4),wood);bow.position.set(0,1.6,13);bow.scale.set(.95,.65,1);grp.add(bow);
+  const deck=mesh(box(5.6,.3,18),dark);deck.position.y=3.7;grp.add(deck);const mast=mesh(cyl(.3,.35,12,8),wood);mast.position.set(0,7,-2);mast.rotation.z=.5;grp.add(mast);const hole=mesh(box(.2,2.4,3),stdMat(0x0a0a0a));hole.position.set(3.05,1.6,3);grp.add(hole);
+  for(let i=0;i<6;i++){const sw=mesh(box(.15,rnd(1.5,3.5),.15),stdMat(0x2e8b57,.9));sw.position.set(rnd(-5,5),1,rnd(-10,10));grp.add(sw);}
+  const ch=new THREE.Group();const cb=mesh(box(1.6,1,1.1),stdMat(0x7a4a1e,.7));cb.position.y=.5;ch.add(cb);const lid=mesh(box(1.66,.35,1.16),stdMat(0x7a4a1e,.7));lid.position.y=1.15;ch.add(lid);const band=mesh(box(1.7,.12,1.2),stdMat(0xffd23f,.3,.8));band.position.y=.75;ch.add(band);
+  const gl=mesh(new THREE.SphereGeometry(.4,8,6),glowMat(0xffd23f,3),false);gl.position.y=1.6;ch.add(gl);const lt=new THREE.PointLight(0xffd23f,1.6,18);lt.position.y=2;ch.add(lt);const cw=new V3(x+4,g+.2,z+4);ch.position.copy(cw);sc.add(ch);
+  PK.wrecks.push({id,x,z,y:g,chest:ch,glow:gl,pos:cw,name:pick(['the Sea Queen','the Black Gull','the Merry Marlin','the Iron Pelican','the Golden Tide','the Lost Lantern'])});}}
+const wreckDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+const wreckDone=w=>((SAVE.wrecks||{})[w.id])===wreckDay();
+function wreckInfo(){if(!match||match.mode!=='career')return null;const pp=P.veh?P.veh.pos:P.pos;for(const w of PK.wrecks){if(Math.hypot(pp.x-w.pos.x,pp.z-w.pos.z)<6&&Math.abs(pp.y-w.pos.y)<6){if(wreckDone(w))return{text:'Already looted today — the sea refills it tomorrow'};
+   return{key:'E',text:`Open the treasure chest of ${w.name}`,act:()=>{const v=Math.round(rnd(8000,20000)/100)*100;earn(v);SAVE.wrecks=SAVE.wrecks||{};SAVE.wrecks[w.id]=wreckDay();persist();w.glow.visible=false;bigMsg(`🏴‍☠️ TREASURE! +⚡${v.toLocaleString()}`,`Found in the wreck of ${w.name}`,2.6);SND.buy();for(let i=0;i<20;i++)puff(w.pos.x,w.pos.y+1.5,w.pos.z,{life:1,size:.4,vx:rnd(-2,2),vy:rnd(1,3),vz:rnd(-2,2),color:0xffd23f,add:1});}};}}return null;}
+/* ---------- rides ---------- */
+function startRide(type){PK.ride={type,t:0};if(type==='coaster')PK.cu=0;if(type==='ferris'){let best=0,bd=1e9;PK.cabs.forEach((c,i)=>{if(c.position.y<bd){bd=c.position.y;best=i;}});PK.ride.cab=best;PK.ride.a0=PK.ferA;}
+ P.vel.set(0,0,0);toast(type==='coaster'?'🎢 Hold on tight!':'🎡 Enjoy the view!',1600);SND.ui();}
+function endRide(){const R=PK.ride;PK.ride=null;if(!R)return;if(R.type==='coaster')P.pos.copy(PK.station).add(new V3(-2,0,0));else P.pos.set(FER.x,TP.y+.6,FER.z+8);P.vel.set(0,0,0);toast('Thanks for riding!',1200);}
+function parkInfo(){if(!PK.world||P.veh||P.dead)return null;if(PK.ride)return{key:'E',text:'Get off the ride',act:endRide};
+ if(PK.station&&P.pos.distanceTo(PK.station)<5)return{key:'E',text:'Ride the Storm Runner roller coaster',act:()=>startRide('coaster')};
+ if(Math.hypot(P.pos.x-FER.x,P.pos.z-(FER.z+6.5))<4.5&&Math.abs(P.pos.y-TP.y)<3)return{key:'E',text:'Ride the Sky Wheel',act:()=>startRide('ferris')};return null;}
+function updPark(dt){if(!PK.world)return;const y=TP.y;
+ PK.ferA+=dt*.16;PK.wheel.rotation.z=PK.ferA;PK.cabs.forEach((c,i)=>{const a=PK.ferA+i/PK.cabs.length*TAU;c.position.set(FER.x+Math.cos(a)*FER.r,y+FER.r+4+Math.sin(a)*FER.r,FER.z+.8);});
+ const R=PK.ride;const cur=PK.curve;let cs;if(R&&R.type==='coaster'){const p=cur.getPointAt(PK.cu%1);const hmax=y+46;cs=Math.min(30,5+Math.sqrt(2*9.8*Math.max(0,hmax-p.y)));}else cs=9;PK.cu+=cs*dt/PK.clen;
+ PK.train.forEach((c,i)=>{const u=((PK.cu-i*3.2/PK.clen)%1+1)%1;const p=cur.getPointAt(u),t=cur.getTangentAt(u);c.position.copy(p);c.lookAt(p.x+t.x,p.y+t.y,p.z+t.z);});
+ if(R){R.t+=dt;if(R.type==='coaster'){const c=PK.train[0];P.pos.set(c.position.x,c.position.y+.4,c.position.z);if(PK.cu>=1){PK.cu%=1;endRide();bigMsg('WHAT A RIDE!','The Storm Runner — 46 m drop',1.8);}}
+  else{const c=PK.cabs[R.cab];P.pos.set(c.position.x,c.position.y-2.6,c.position.z);if(PK.ferA-R.a0>=TAU){endRide();}}P.vel.set(0,0,0);P.onGround=true;}
+ const B=BUMP;for(const v of PK.cars){if(!world.vehicles.includes(v)||v===P.veh||v.driver==='remote')continue;const A=v.bumpAI;A.t-=dt;if(A.t<=0){A.t=rnd(1,3);A.turn=rnd(-1.2,1.2);}v.heading+=A.turn*dt;const sp=4.5;
+  let nx=v.pos.x+Math.sin(v.heading)*sp*dt,nz=v.pos.z+Math.cos(v.heading)*sp*dt;const mx=B.w/2-1.6,mz=B.d/2-1.6;if(Math.abs(nx-B.cx)>mx){v.heading=-v.heading;nx=clamp(nx,B.cx-mx,B.cx+mx);}if(Math.abs(nz-B.cz)>mz){v.heading=Math.PI-v.heading;nz=clamp(nz,B.cz-mz,B.cz+mz);}
+  v.pos.x=nx;v.pos.z=nz;v.pos.y=y+.1;v.speed=sp;syncVehicle(v,dt);
+  const pv=P.veh;if(pv&&pv.id==='bumper'&&d2(pv.pos,v.pos)<2.4&&!A.cool){A.cool=.6;v.heading+=Math.PI*.7;SND.tone(160,.12,'square',.12,90);P.shake=.25;}if(A.cool){A.cool-=dt;if(A.cool<=0)A.cool=0;}}
+ if(match&&match.mode==='career'&&(P.veh&&P.veh.type==='sub'||P.pos.y<-3)){const pp=P.veh?P.veh.pos:P.pos;let best=null,bd=1e9;for(const w of PK.wrecks){if(wreckDone(w))continue;const d=d2(w.pos,pp);if(d<bd){bd=d;best=w;}}if(best&&match.wps)match.wps.push({pos:new V3(best.pos.x,best.pos.y+3,best.pos.z),label:'🏴‍☠️ Shipwreck',cls:'heist'});}
+ for(const w of PK.wrecks)if(w.glow.visible!==!wreckDone(w))w.glow.visible=!wreckDone(w);}
+function updateParkAll(dt){if(!world||!match)return;if(PK.world!==world){PK.world=null;PK.ride=null;if(world.MP&&world.MP.isles)try{buildPark();buildWrecks();PK.world=world;}catch(e){console.warn(e);}}
+ if(PK.world&&PK.match!==match){PK.match=match;PK.ride=null;try{spawnBumpers();}catch(e){console.warn(e);}}try{updPark(dt);}catch(e){console.warn(e);}}
+const _updateModePk=updateMode;updateMode=function(dt){_updateModePk(dt);updateParkAll(dt);};
+const _interactInfoPk=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=parkInfo()||(!P.dead&&wreckInfo());if(a)return a;}return _interactInfoPk();};
 
 
 }

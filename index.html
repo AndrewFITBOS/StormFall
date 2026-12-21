@@ -1860,6 +1860,7 @@ function makeMapPreviews(){const ids=Object.keys(MAPS);
 /* ================= PLAY WITH FRIENDS (usernames + room codes, peer-to-peer) ================= */
 const NET={active:false,host:false,client:false,inMatch:false,peer:null,conns:new Map(),hostConn:null,code:'',players:[],remotes:new Map(),acc:0,botAcc:0,cfg:{mode:'br',map:'harbor',build:false,vs:false,tm:{},track:'city'},status:'',err:''};
 let NETBOTS=[];
+const FRIEND_MSGS=['homes','coop','rch','racc','rwin'];
 const netBotsOn=()=>NET.client&&NET.inMatch&&match&&match.mode==='br';
 const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PEERPFX='stormfall-v1-';
 const newCode=()=>{let s='';for(let i=0;i<5;i++)s+=CODECH[Math.floor(Math.random()*CODECH.length)];return s;};
@@ -1910,6 +1911,7 @@ function hostRecv(conn,m){if(!m||typeof m!=='object')return;const id=conn.peer;
  if(m.t==='chat'||m.t==='ping'){netChatMsg(m);for(const [cid,c] of NET.conns)if(cid!==id)safeSend(c,m);return;}
  if(m.t==='pd'){if(m.to==='host')gotPlayerDamage(m);else netSendTo(m.to,m);return;}
  if(m.t==='tm'){gotTime(m,true);return;}
+ if(FRIEND_MSGS.includes(m.t)){m.from=id;if(typeof friendMsg==='function')friendMsg(m);for(const [cid,c] of NET.conns)if(cid!==id)safeSend(c,m);return;}
  if(m.t==='ko'){gotKO(m);for(const [cid,c] of NET.conns)if(cid!==id)safeSend(c,m);return;}
  if(m.t==='hb'&&NET.inMatch){const b=bots.find(x=>x.ni===m.i);const r=NET.remotes.get(id);if(b&&b.alive)botDamage(b,clamp(+m.d||0,0,200),r||null);}}
 function dropPlayer(id){if(!NET.conns.has(id)&&!NET.players.some(p=>p.id===id))return;VOICE.talkers.delete(id);const vc=VOICE.calls.get(id);if(vc)try{vc.close();}catch(e){}const p=NET.players.find(x=>x.id===id);NET.conns.delete(id);NET.players=NET.players.filter(x=>x.id!==id);
@@ -1942,6 +1944,7 @@ function clientRecv(m){if(!m||typeof m!=='object')return;
   case 'ko':gotKO(m);break;
   case 'vsend':vsEnd(m);break;
   case 'tm':gotTime(m);break;
+  case 'homes':case 'coop':case 'rch':case 'racc':case 'rwin':if(typeof friendMsg==='function')friendMsg(m);break;
   case 'bots':applyBots(m);break;
   case 'dmg':if(state==='game')damagePlayer(clamp(+m.n||0,0,100),null);break;
   case 'elim':if(state==='game'){P.elims++;SAVE.stats.elims++;SND.elim();earn(20);}break;
@@ -4145,6 +4148,10 @@ const _updateCareerJ=updateCareer;
 updateCareer=function(dt){const J=match.job;if(J&&J2UPD[J.type]&&J.v){match.wps=[];updateFishing(dt);try{J2UPD[J.type](J,dt);}catch(e){console.warn(e);}if(typeof hoodWaypoints==='function')hoodWaypoints(match);return;}_updateCareerJ(dt);};
 const _interactInfoJ=interactInfo;
 interactInfo=function(){const J=match&&match.mode==='career'&&match.job;if(J&&J.type==='fire'&&J.state==='drive'&&J.fireG&&!P.dead&&!P.sky){const d=d2(P.veh?P.veh.pos:P.pos,J.fire);if(d<16&&(!P.veh||P.veh===J.v))return{key:'E',text:P.veh?'Spray the fire with the water cannon':'Spray the fire with the hose',act:()=>sprayFire(J)};}return _interactInfoJ();};
+/* police officers on duty don't get traffic tickets or damage bills */
+const policeDuty=()=>careerOn()&&match.job&&match.job.type==='police';
+const _violationJ=violation;violation=function(kind,extra){if(policeDuty())return;return _violationJ(kind,extra);};
+const _addDmgJ=addDmg;addDmg=function(v,d,noBill){return _addDmgJ(v,d,noBill||policeDuty());};
 /* ================= WORLD EVENTS: Christmas (snow, lights, tree, Santa's sleigh), real storms (rain, lightning, tornadoes), pets ================= */
 const xmasOn=()=>{const d=new Date();return d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=6);};
 CARS.sleigh=Object.assign({},CARS.aether,{name:'Santa’s Sleigh',sub:'Christmas only · press F to fly',color:0xb3121b,glow:0xffd23f,rim:0xffd23f,price:0,cat:'Holiday',flyMax:80});
@@ -4318,6 +4325,51 @@ function updateParkAll(dt){if(!world||!match)return;if(PK.world!==world){PK.worl
  if(PK.world&&PK.match!==match){PK.match=match;PK.ride=null;try{spawnBumpers();}catch(e){console.warn(e);}}try{updPark(dt);}catch(e){console.warn(e);}}
 const _updateModePk=updateMode;updateMode=function(dt){_updateModePk(dt);updateParkAll(dt);};
 const _interactInfoPk=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=parkInfo()||(!P.dead&&wreckInfo());if(a)return a;}return _interactInfoPk();};
+/* ================= PLAYING WITH FRIENDS IN CAREER: visit houses, co-op bonus, race challenges ================= */
+const FR={homes:{},sentFor:null,coopT:0,inv:null,race:null,lastEarn:0};
+const frOn=()=>typeof NET!=='undefined'&&NET.inMatch&&match&&match.mode==='career';
+function myHomes(){return{hood:HOOD_ALL().filter(h=>ownsHood(h.id)).map(h=>h.id),h:HOUSES.filter(h=>ownsH(h.id)).map(h=>h.id)};}
+function sendHomes(){if(!frOn())return;const o=myHomes();netRelay({t:'homes',from:myNetId(),n:cleanName(SAVE.name),hood:o.hood,h:o.h});}
+const friendOwns=id=>!!id&&frOn()&&Object.values(FR.homes).some(f=>(f.hood||[]).includes(id)||(f.h||[]).includes(id));
+const friendOwnsHood=()=>frOn()&&Object.values(FR.homes).some(f=>(f.hood||[]).length);
+/* visitors: beds, the fence and the inside booth work if a party friend owns a home there */
+const _bedOwnedF=bedOwned;bedOwned=function(b){return _bedOwnedF(b)||friendOwns(b.house);};
+const _setFenceF=setFenceForOwner;setFenceForOwner=function(){_setFenceF();if(world.hood&&!ownsAnyHood()&&friendOwnsHood())for(const c of world.hood.fence)c.top=HOOD.y0+12.4;};
+const _boothOnF=boothOn;boothOn=function(b){return _boothOnF(b)||(!!b.hoodOnly&&(!b.careerOnly||(match&&match.mode==='career'))&&friendOwnsHood());};
+function homeSpot(id){const hh=HOOD_ALL().find(h=>h.id===id);if(hh){if(hh.mega)return new V3(MEGA.cx,HOOD.y0+3,MEGA.cz-MEGA.D/2-3);return new V3(hh.cx,HOOD.y0+3,hh.cz-(hh.d||20)/2-3);}
+ const L=world.houses&&world.houses[id];if(L)return new V3(L.cx,(L.y0||0)+3,L.z0-4);return null;}
+/* ---------- messages ---------- */
+function friendMsg(m){if(state!=='game'||!match)return;const me=myNetId();
+ if(m.t==='homes'){if(m.from===me)return;FR.homes[m.from]={n:cleanName(m.n)||'Friend',hood:Array.isArray(m.hood)?m.hood.slice(0,20):[],h:Array.isArray(m.h)?m.h.slice(0,20):[]};try{setFenceForOwner();}catch(e){}
+  const c=FR.homes[m.from].hood.length+FR.homes[m.from].h.length;if(c&&!FR.homes[m.from].told){FR.homes[m.from].told=1;toast(`🏠 ${FR.homes[m.from].n} owns ${c} home${c>1?'s':''} — you can visit! Look for the 🏠 markers`,3200);}return;}
+ if(m.to!==me)return;
+ if(m.t==='coop'){const n=clamp(Math.round(+m.n||0),0,1500);if(n>0){_earnF(n);toast(`🤝 Co-op bonus from ${cleanName(m.name)}: +⚡${n}`,2200);SND.tone(990,.12,'sine',.12);}return;}
+ if(m.t==='rch'){FR.inv={from:m.from,name:cleanName(m.name)||'A friend',dest:new V3(+m.d[0]||0,+m.d[1]||0,+m.d[2]||0),dn:String(m.dn||'the finish').slice(0,40),t:15};toast(`🏁 ${FR.inv.name} challenged you to a race! Press E to accept`,4000);SND.ui();return;}
+ if(m.t==='racc'){if(FR.race&&FR.race.pending&&FR.race.vs===m.from){FR.race.pending=false;FR.race.cd=3.5;toast(`${cleanName(m.name)} accepted! Get ready…`,2000);}return;}
+ if(m.t==='rwin'){if(FR.race&&!FR.race.done){FR.race.done=true;clearRaceFx();bigMsg('YOU LOST THE RACE',`${cleanName(m.name)} got there first`,2.4);FR.race=null;}return;}}
+/* ---------- race challenge ---------- */
+const RACE_SPOTS=[{n:'the Airport',x:0,z:-560},{n:'the Fun Park',x:50,z:-700},{n:'the Marina',x:600,z:100},{n:'Crystal Cove gate',x:-152,z:700},{n:'the City Plaza',x:-40,z:40},{n:'the Docks',x:560,z:0}];
+function pickRaceSpot(){const p=playerPos();const far=RACE_SPOTS.filter(s=>Math.hypot(s.x-p.x,s.z-p.z)>250);const s=pick(far.length?far:RACE_SPOTS);return{n:s.n,p:new V3(s.x,Math.max(groundH(s.x,s.z),0),s.z)};}
+function nearFriend(r=12){let best=null,bd=r;for(const q of NET.remotes.values()){if(!q.shown)continue;const d=d2(q.vref&&q.s&&q.s.v?q.vref.pos:q.pos,playerPos());if(d<bd){bd=d;best=q;}}return best;}
+function raceFx(dest){clearRaceFx();FR.ring=ring(dest.x,dest.z,15,0x3ec7ff);}
+function clearRaceFx(){if(FR.ring){world.scene.remove(FR.ring);FR.ring=null;}}
+function friendsInfo(){if(!frOn()||P.dead)return null;
+ if(FR.inv)return{key:'E',text:`Accept ${FR.inv.name}’s race to ${FR.inv.dn}`,act:()=>{const I=FR.inv;FR.inv=null;netRelay({t:'racc',from:myNetId(),to:I.from,name:cleanName(SAVE.name)});FR.race={vs:I.from,vsName:I.name,dest:I.dest,dn:I.dn,cd:3.5,t:0};raceFx(I.dest);}};
+ if(FR.race)return null;const f=nearFriend(14);if(!f)return null;
+ return{key:'R',text:`Challenge ${f.name} to a race`,act:()=>{const s=pickRaceSpot();FR.race={vs:f.id,vsName:f.name,dest:s.p,dn:s.n,pending:true,t:0,wait:20};netRelay({t:'rch',from:myNetId(),to:f.id,name:cleanName(SAVE.name),d:[s.p.x,s.p.y,s.p.z],dn:s.n});toast(`Challenge sent to ${f.name}! Waiting…`,2000);raceFx(s.p);}};}
+addEventListener('keydown',e=>{if(e.code!=='KeyR'||e.repeat||state!=='game'||paused||!frOn()||FR.race||FR.inv)return;const f=nearFriend(14);if(!f)return;const a=friendsInfo();if(a&&a.key==='R'){e.stopImmediatePropagation();a.act();}},true);
+function updFriends(dt){if(!frOn()){FR.inv=null;return;}if(FR.sentFor!==match){FR.sentFor=match;FR.homes={};FR.homeT=1.5;}FR.homeT-=dt;if(FR.homeT<=0){FR.homeT=20;sendHomes();}
+ FR.coopT-=dt;if(FR.inv){FR.inv.t-=dt;if(FR.inv.t<=0)FR.inv=null;}
+ const m=match;if(m.wps)for(const [id,f] of Object.entries(FR.homes)){if(!NET.remotes.has(id))continue;for(const hid of[...f.hood,...f.h].slice(0,3)){const sp=homeSpot(hid);if(sp)m.wps.push({pos:sp,label:`🏠 ${f.n}’s house`,cls:''});}}
+ const R=FR.race;if(R){R.t+=dt;if(R.pending){R.wait-=dt;if(R.wait<=0){toast(`${R.vsName} didn’t accept the race`,2000);clearRaceFx();FR.race=null;}return;}
+  if(m.wps)m.wps.push({pos:new V3(R.dest.x,R.dest.y+4,R.dest.z),label:`🏁 Race to ${R.dn}`,cls:'heist'});
+  if(R.cd>0){const before=Math.ceil(R.cd);R.cd-=dt;const after=Math.ceil(R.cd);if(after!==before&&after>0){bigMsg(String(after),`Race to ${R.dn}!`,.8);SND.tone(600,.15,'square',.12);}if(R.cd<=0){bigMsg('GO!',`First to ${R.dn} wins ⚡1,000`,1);SND.tone(1000,.3,'square',.14);}return;}
+  if(d2(playerPos(),R.dest)<16&&!R.done){R.done=true;_earnF(1000);netRelay({t:'rwin',from:myNetId(),to:R.vs,name:cleanName(SAVE.name)});bigMsg('🏆 YOU WON THE RACE!',`Beat ${R.vsName} to ${R.dn} · +⚡1,000`,2.6);SND.buy();clearRaceFx();FR.race=null;}}}
+/* co-op: when you get paid for work with a friend nearby, you both get a bonus */
+const _earnF=earn;earn=function(n){_earnF(n);if(!frOn()||n<100||n>5000||!match.job||FR.coopT>0)return;const pp=playerPos();const near=[...NET.remotes.values()].filter(q=>q.shown&&d2(q.pos,pp)<45);if(!near.length)return;
+ const b=Math.round(n*.25);FR.coopT=1.5;_earnF(b);toast(`🤝 Teamwork bonus +⚡${b}`,1800);for(const q of near)netRelay({t:'coop',from:myNetId(),to:q.id,n:b,name:cleanName(SAVE.name)});};
+const _updateModeFr=updateMode;updateMode=function(dt){_updateModeFr(dt);try{updFriends(dt);}catch(e){console.warn(e);}};
+const _interactInfoFr=interactInfo;interactInfo=function(){const a=match&&friendsInfo();if(a&&a.key==='E')return a;const b=_interactInfoFr();if(b)return b;return a||null;};
 
 
 }

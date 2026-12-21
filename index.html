@@ -1243,6 +1243,7 @@ function updateVehicles(dt){
 function trafficStep(v,dt){const t=v.ai;const fx=t.axis==='x'?t.dir:0,fz=t.axis==='z'?t.dir:0;let block=false;
  const chk=(px,pz)=>{const dx=px-v.pos.x,dz=pz-v.pos.z,al=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx);if(al>0&&al<11&&lat<2.6)block=true;};
  const pp=playerPos();chk(pp.x,pp.z);for(const o of world.vehicles)if(o!==v&&Math.abs(o.pos.x-v.pos.x)<13&&Math.abs(o.pos.z-v.pos.z)<13)chk(o.pos.x,o.pos.z);
+ if(!block&&typeof botLaw==='function'&&botLaw(v,t,dt))block=true;
  v.speed=lerp(v.speed,block?0:t.cruise,Math.min(1,dt*(block?4:1)));const prev=t.p;t.p+=t.dir*v.speed*dt;
  for(const r of ROADS){if(r===t.last)continue;if(prev!==t.p&&(prev-r)*(t.p-r)<=0){const ch=[];if(!(Math.abs(r)>=240&&Math.sign(r)===t.dir))ch.push(0,0,0);for(const nd of[-1,1])if(!(Math.abs(t.line)>=240&&Math.sign(t.line)===nd))ch.push(nd);
   const c=pick(ch);if(c){const ol=t.line;t.axis=t.axis==='x'?'z':'x';t.line=r;t.p=ol;t.dir=c;t.last=ol;}else t.last=r;break;}}
@@ -3875,6 +3876,22 @@ function updateTraffic(dt){const h=$('#limitHud');if(!world.traffic||!careerOn()
   if(d>170)TL.far+=dt;else TL.far=Math.max(0,TL.far-dt*.5);
   if(TL.far>6||TL.t>70){const extra=Math.round(rnd(1000,2000)/100)*100,total=Math.min(MAX_FINE,TL.fine+extra);payFine(total,`📸 You got away… but a traffic camera got your plate. Fine for ${TL.reasons.join(' + ')} + running from police.`);bigMsg('YOU ESCAPED','But the ticket came in the mail',2.2);endStop();return;}
   if(Math.random()<.04)SND.tone(TL.t%1<.5?760:560,.18,'square',.05);}}
+
+/* ---------- traffic bots obey the same laws ---------- */
+const BOT_STOPS=[];
+function nextCross(t){let best=null;for(const r of ROADS){const d=(r-t.p)*t.dir;if(d>0.5&&(!best||d<best.d))best={r,d};}return best;}
+function botLaw(v,t,dt){if(!world.traffic||!careerOn())return false;
+ if(t.pulled>0){t.pulled-=dt;if(t.pulled<=0&&t.copV){t.copV.ai={cop:1,leave:1};t.copV=null;}return true;}
+ if(t.rebel===undefined)t.rebel=Math.random()<.07;if(t.cruise>LIMIT_MPH/MPS2MPH)t.cruise=LIMIT_MPH/MPS2MPH*.9;
+ const nc=nextCross(t);if(!nc){t.stopped=0;return false;}const ix=t.axis==='x'?nc.r:t.line,iz=t.axis==='x'?t.line:nc.r;
+ const I=world.traffic.ints.find(q=>q.x===ix&&q.z===iz);if(!I){return false;}const toLine=nc.d-8.6;
+ if(I.type==='light'){const st=lightState(t.axis,match.t);if((st==='r'||(st==='y'&&toLine>4))&&toLine>-1&&toLine<12){if(t.rebel&&toLine<3){botViolation(v,t,'ran a red light');t.rebel=false;return false;}return toLine<1.2||v.speed>toLine*1.2;}return false;}
+ if(t.stopKey!==ix+','+iz){t.stopKey=ix+','+iz;t.stopT=0;}if(t.stopT>=1.2)return false;
+ if(toLine<1.5&&toLine>-1){if(t.rebel){botViolation(v,t,'rolled through a stop sign');t.rebel=false;t.stopT=9;return false;}if(v.speed<.6)t.stopT+=dt;return true;}
+ if(toLine<12&&toLine>=1.5)return v.speed>toLine*1.1;return false;}
+function botViolation(v,t,what){const pp=playerPos();if(Math.hypot(v.pos.x-pp.x,v.pos.z-pp.z)>220)return;
+ setTimeout(()=>{if(!world.vehicles.includes(v)||!v.ai)return;const bx=v.pos.x-Math.sin(v.heading)*14,bz=v.pos.z-Math.cos(v.heading)*14;
+  const cop=spawnVehicle('police',bx,bz,v.heading,{temp:1,y:CITY_H});cop.ai=null;t.pulled=9;t.copV=cop;const q=playerPos();if(Math.hypot(v.pos.x-q.x,v.pos.z-q.z)<140)toast(`🚓 A driver ${what} and got pulled over!`,2600);},1800);}
 /* ================= HOME THEATER: 3 movies with their own soundtracks ================= */
 const MOVIES=[
  {id:'cove',title:'Welcome to Crystal Cove',sub:'A tour of the neighborhood',len:96,bpm:84,key:[[262,330,392],[220,262,330],[175,220,262],[196,247,294]],lead:'sine',feel:'calm'},

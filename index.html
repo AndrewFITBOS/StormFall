@@ -4209,6 +4209,10 @@ function updSnow(dt){const p=EV.snow;if(!p)return;const show=!(typeof uwOn!=='un
 /* ---------- storms ---------- */
 const stormModes=()=>match&&['career','roam','gang'].includes(match.mode)&&!(world.MP&&world.MP.moon)&&!world.MP.forest;
 function covered(){if(P.veh&&P.veh.type!=='bike'&&!P.veh.spec.jetski)return true;for(const b of colsNear(P.pos.x,P.pos.z))if(P.pos.x>b.x0&&P.pos.x<b.x1&&P.pos.z>b.z0&&P.pos.z<b.z1&&b.bot!=null&&b.bot>P.pos.y+1.6)return true;return false;}
+const stormHurtable=v=>v&&!v.dead&&v.type!=='rocket'&&!(v.vis&&(v.vis.yacht||v.vis.cruise))&&!(v.type==='sub'&&v.pos.y<-4);
+function stormHit(v,d,wx,wz){if(!careerOn()||!stormHurtable(v))return 0;const before=typeof vDmg==='function'?vDmg(v):0;addDmg(v,d,true);if(typeof dentHit==='function'&&d>=8){const l=Math.hypot(wx,wz)||1;try{dentHit(v,wx/l,wz/l,d);}catch(e){}}return(typeof vDmg==='function'?vDmg(v):0)-before;}
+function stormZap(lx,lz){for(const v of world.vehicles){const dd=Math.hypot(v.pos.x-lx,v.pos.z-lz);if(dd>7||!stormHurtable(v))continue;const dmg=Math.round(12+22*(1-dd/7));const got=stormHit(v,dmg,lx-v.pos.x,lz-v.pos.z);
+  if(v===P.veh&&got>0){toast(`⚡ Lightning hit your ${v.spec.name}! Condition −${Math.round(got)}% · get it fixed at FixIt`,3000);P.shake=.6;}}}
 function startStorm(){const tor=Math.random()<.5;EV.storm={t:0,len:rnd(90,120),tor,ltT:3};bigMsg('⛈️ STORM WARNING',tor?'A tornado is coming! Take cover indoors or get far away':'Thunderstorm rolling in — stay safe',3);SND.tone(520,.6,'square',.08,380);
  if(!EV.rain){const N=1400,g=new THREE.BufferGeometry(),a=new Float32Array(N*6);for(let i=0;i<N;i++){const x=rnd(-50,50),y=rnd(0,40),z=rnd(-50,50);a.set([x,y,z,x+.15,y-1.4,z],i*6);}g.setAttribute('position',new THREE.BufferAttribute(a,3));
   EV.rain=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xaac8e8,transparent:true,opacity:.55}));EV.rain.frustumCulled=false;world.scene.add(EV.rain);}EV.rain.visible=true;
@@ -4218,12 +4222,14 @@ function endStorm(){EV.storm=null;if(EV.rain)EV.rain.visible=false;if(EV.tor){wo
 function updStorm(dt){if(!stormModes())return;const S=EV.storm;if(!S){EV.stormT-=dt;if(EV.stormT<=0)startStorm();return;}
  S.t+=dt;const fade=Math.min(1,S.t/6,(S.len-S.t)/6);const d=fxDiv();if(!S.flash)d.style.background=`rgba(18,24,34,${(.38*Math.max(0,fade)).toFixed(2)})`;
  const under=typeof uwOn!=='undefined'&&uwOn;if(EV.rain){EV.rain.visible=!under&&camera.position.y<1400;EV.rain.position.set(camera.position.x,camera.position.y-18,camera.position.z);const a=EV.rain.geometry.attributes.position.array;for(let i=0;i<a.length;i+=6){a[i+1]-=dt*28;a[i+4]-=dt*28;if(a[i+1]<0){a[i+1]+=40;a[i+4]+=40;}}EV.rain.geometry.attributes.position.needsUpdate=true;}
- S.ltT-=dt;if(S.ltT<=0&&!under){S.ltT=rnd(3,7);const p=playerPos();const lx=p.x+rnd(-45,45),lz=p.z+rnd(-45,45);d.style.transition='none';d.style.background='rgba(235,240,255,.55)';S.flash=1;setTimeout(()=>{d.style.transition='background .6s';S.flash=0;},120);
+ S.ltT-=dt;if(S.ltT<=0&&!under){S.ltT=rnd(3,7);const p=playerPos();let lx=p.x+rnd(-45,45),lz=p.z+rnd(-45,45);const roll=Math.random();
+  if(P.veh&&roll<.3){lx=P.veh.pos.x+rnd(-2,2);lz=P.veh.pos.z+rnd(-2,2);}else if(roll<.6){const near=world.vehicles.filter(v=>stormHurtable(v)&&d2(v.pos,p)<70);if(near.length){const t=pick(near);lx=t.pos.x+rnd(-1.5,1.5);lz=t.pos.z+rnd(-1.5,1.5);}}
+  stormZap(lx,lz);d.style.transition='none';d.style.background='rgba(235,240,255,.55)';S.flash=1;setTimeout(()=>{d.style.transition='background .6s';S.flash=0;},120);
   const gy=Math.max(groundH(lx,lz),roofAt(lx,lz,400),0);for(let i=0;i<14;i++)puff(lx+rnd(-.4,.4),gy+i*3,lz+rnd(-.4,.4),{life:.25,size:1.1,color:0xdfe8ff,add:1});setTimeout(()=>SND.tone(55,1.8,'sawtooth',.13,28),300);
   if(Math.hypot(P.pos.x-lx,P.pos.z-lz)<5&&!covered()&&!P.dead){damagePlayer(15,null);toast('⚡ Lightning struck near you! Find cover',1800);}}
  const T=EV.tor;if(T){T.g.rotation.y+=dt*2.5;T.retT-=dt;if(T.retT<=0){const p=playerPos();T.retT=rnd(5,9);T.tx=p.x+rnd(-40,40);T.tz=p.z+rnd(-40,40);}const dx=T.tx-T.x,dz=T.tz-T.z,dl=Math.hypot(dx,dz)||1;T.x+=dx/dl*Math.min(dl,9*dt);T.z+=dz/dl*Math.min(dl,9*dt);T.g.position.set(T.x,Math.max(groundH(T.x,T.z),0),T.z);
   if(Math.random()<.6)puff(T.x+rnd(-6,6),T.g.position.y+1,T.z+rnd(-6,6),{life:1.2,size:2,grow:2,vy:5,color:0x7a7060,a:.5});
-  for(const v of world.vehicles){const vd=Math.hypot(v.pos.x-T.x,v.pos.z-T.z);if(vd<24&&v.type!=='boat'&&!v.vis.yacht&&v.type!=='rocket'){const k=(24-vd)/24;v.pos.x+=(-(v.pos.z-T.z)/vd)*k*dt*14;v.pos.z+=((v.pos.x-T.x)/vd)*k*dt*14;v.heading+=k*dt*3;v.speed*=1-k*dt;}}
+  for(const v of world.vehicles){const vd=Math.hypot(v.pos.x-T.x,v.pos.z-T.z);if(vd<24&&v.type!=='boat'&&!v.vis.yacht&&v.type!=='rocket'){const k=(24-vd)/24;v.torT=(v.torT||0)-dt;if(v.torT<=0){v.torT=.8;const got=stormHit(v,Math.round(4+10*k),T.x-v.pos.x,T.z-v.pos.z);if(v===P.veh&&got>0){toast(`🌪️ The tornado is wrecking your ${v.spec.name}! Condition −${Math.round(got)}%`,1500);P.shake=.5;}}v.pos.x+=(-(v.pos.z-T.z)/vd)*k*dt*14;v.pos.z+=((v.pos.x-T.x)/vd)*k*dt*14;v.heading+=k*dt*3;v.speed*=1-k*dt;}}
   const pd=Math.hypot(P.pos.x-T.x,P.pos.z-T.z);if(pd<26&&!P.dead){if(!covered()&&!P.veh){const k=(26-pd)/26;P.vel.y=Math.max(P.vel.y,10*k+4);P.vel.x+=(-(P.pos.z-T.z)/pd)*k*30*dt;P.vel.z+=((P.pos.x-T.x)/pd)*k*30*dt;P.onGround=false;if(!S.hitMsg){S.hitMsg=1;toast('🌪️ The tornado picked you up!',1800);}}}
   if(pd<120&&Math.random()<dt*.6)SND.tone(90,.8,'sawtooth',.05,70);}
  if(S.t>=S.len)endStorm();}

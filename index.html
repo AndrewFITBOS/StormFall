@@ -1974,19 +1974,19 @@ function makeRemote(m){const r={id:m.id,isRemote:true,team:match&&match.cfg.vs?v
 function dropRemoteVisual(r){if(r.char&&r.char.root.parent)r.char.root.parent.remove(r.char.root);if(r.vehVis&&r.vehVis.root.parent)r.vehVis.root.parent.remove(r.vehVis.root);if(r.staticV&&r.staticV.driver==='remote')r.staticV.driver=null;r.vehVis=null;r.staticV=null;}
 function applyRemote(m){if(!NET.inMatch||state!=='game'||!world||!Array.isArray(m.p))return;let r=NET.remotes.get(m.id);if(!r)r=makeRemote(m);
  if(m.k!==r.skin&&SKINS.some(s=>s.id===m.k)){if(r.char.root.parent)r.char.root.parent.remove(r.char.root);r.char=buildCharacter(m.k);r.skin=m.k;world.dyn.add(r.char.root);r.glider=null;}
- r.s=m;r.name=cleanName(m.n)||r.name;r.tp.set(+m.p[0]||0,+m.p[1]||0,+m.p[2]||0);r.last=performance.now();if(r.pos.distanceTo(r.tp)>60)r.pos.copy(r.tp);}
+ r.s=m;r.name=cleanName(m.n)||r.name;const _now=performance.now();r.tp.set(+m.p[0]||0,+m.p[1]||0,+m.p[2]||0);if(r.lastP){const ddt=(_now-r.last)/1000;if(ddt>.005&&ddt<.6){r.tv=r.tv||new V3();r.tv.lerp(new V3().subVectors(r.tp,r.lastP).divideScalar(ddt),.5);if(r.tv.length()>150)r.tv.set(0,0,0);}}r.lastP=(r.lastP||new V3()).copy(r.tp);r.last=_now;if(r.pos.distanceTo(r.tp)>60)r.pos.copy(r.tp);}
 function gotTime(m,fromFriend){if(state!=='game'||!match||match.mode!=='career')return;const d=+m.d||0;if(fromFriend){netBroadcast(m);}if(Math.abs((match.dayT||0)-d)>2||m.sl){match.dayT=d;if(typeof cycAcc!=='undefined')cycAcc=1;}if(m.sl&&m.sl!==cleanName(SAVE.name))toast(`☀️ ${cleanName(m.sl)} slept — good morning, everyone!`,3000);}
 function netTimeSleep(){if(NET.inMatch&&match&&match.mode==='career')netRelay({t:'tm',d:0,sl:cleanName(SAVE.name)});}
-function netUpdate(dt){NET.acc+=dt;if(NET.acc>=1/15){NET.acc=0;sendState();}
+function netUpdate(dt){NET.acc+=dt;if(NET.acc>=1/20){NET.acc=0;sendState();}
  if(NET.host&&match.mode==='career'){NET.tmAcc=(NET.tmAcc||0)+dt;if(NET.tmAcc>=4){NET.tmAcc=0;netBroadcast({t:'tm',d:+(match.dayT||0).toFixed(1)});}}
  if(NET.host&&match.mode==='br'){NET.botAcc+=dt;if(NET.botAcc>=1/8){NET.botAcc=0;const s=match.storm;
   netBroadcast({t:'bots',al:match.alive||0,s:s?[s.cx,s.cz,s.r,s.tx,s.tz,s.tr,s.state==='wait'?0:s.state==='shrink'?1:2,s.timer,s.dmg]:null,b:bots.filter(b=>!b.removed&&b.role!=='police').map(b=>[b.ni,+b.pos.x.toFixed(2),+b.pos.y.toFixed(2),+b.pos.z.toFixed(2),+b.yaw.toFixed(2),b.alive&&!b.pending?1:0,b.team,b.skinId,b.name])});}}
  const now=performance.now();
  for(const r of NET.remotes.values()){const s=r.s;const stale=now-r.last>6000;r.alive=!s.dead&&!s.ship&&!stale;
-  r.pos.lerp(r.tp,Math.min(1,dt*12));
+  const age=Math.min(.25,(now-r.last)/1000);const ptg=r.tv&&!s.dead?r.tp.clone().addScaledVector(r.tv,age):r.tp;if(r.pos.distanceTo(ptg)>25)r.pos.copy(ptg);else r.pos.lerp(ptg,Math.min(1,dt*14));
   // vehicle
   let vis=null,vType=null;
-  if(s.v&&!stale){const sv=s.v;const vp=new V3(+sv.p[0]||0,+sv.p[1]||0,+sv.p[2]||0);
+  if(s.v&&!stale){const sv=s.v;const vp=new V3(+sv.p[0]||0,+sv.p[1]||0,+sv.p[2]||0);{const ag=Math.min(.25,(now-r.last)/1000),spd=+sv.sp||0;if(spd){vp.x+=Math.sin(+sv.h||0)*spd*ag;vp.z+=Math.cos(+sv.h||0)*spd*ag;}if(r.tv)vp.y+=clamp(r.tv.y,-60,60)*ag;}
    if(sv.si>=0&&world.statics&&world.statics[sv.si]){const v=world.statics[sv.si];if(r.staticV&&r.staticV!==v&&r.staticV.driver==='remote')r.staticV.driver=null;if(r.vehVis){world.dyn.remove(r.vehVis.root);r.vehVis=null;}
     if(v===P.veh)exitVehicle(true);r.staticV=v;v.driver='remote';v.dead=0;v.root.visible=true;if(v.pos.distanceTo(vp)>40)v.pos.copy(vp);else v.pos.lerp(vp,Math.min(1,dt*12));
     v.heading=lerpA(v.heading,sv.h,Math.min(1,dt*12));v.pitch=lerp(v.pitch,sv.pt,Math.min(1,dt*10));v.roll=lerp(v.roll,sv.r,Math.min(1,dt*10));v.speed=sv.sp;v.steerVis=sv.st;v.rotor=sv.ro;v.throttle=sv.th;v.vel.set(Math.sin(v.heading)*v.speed,0,Math.cos(v.heading)*v.speed);syncVehicle(v,dt);vis=v.vis;vType=v.type;r.vref=v;}
@@ -2031,7 +2031,7 @@ const jobPick=()=>NET.cfg.mode==='career'?`<h3>Your job</h3><div class="opts">${
 function openMP(){NET.err=NET.active?NET.err:'';$('#mpModal').classList.remove('hidden');mpRender();SND.ui();}
 function mpRender(){const box=$('#mpBody');if(!box)return;const err=NET.err?`<p class="mperr">${esc(NET.err)}</p>`:'';
  const me=NET.host?'host':myPeerId();const plist=()=>`<div class="mpplayers">${NET.players.map(p=>`<div class="mpp${VOICE.talkers.has(p.id)?' talk':''}"><b>${VOICE.talkers.has(p.id)?'🔊 ':''}${esc(p.name)}${p.id===me?' (you)':''}${tb(p)}</b><span>${p.id===me?'':`<button class="mute" data-mute="${esc(p.id)}">${VOICE.muted.has(p.id)?'Unmute':'Mute'}</button>`}${p.id==='host'?'Host':'Friend'}</span></div>`).join('')}${Array.from({length:Math.max(0,(NET.cfg.size||4)-NET.players.length)},()=>'<div class="mpp empty"><span>Open spot</span></div>').join('')}</div>`;
- const vrow=()=>`<div class="mprow" style="margin-top:10px;align-items:center"><button class="btn y" id="mpTalk" ${VOICE.on?'':'disabled style="opacity:.5"'}>🎙 Hold to talk</button><button class="btn" id="mpVoice">Voice chat: ${VOICE.on?'On':'Off'}</button><span style="opacity:.7;font-size:14px">${IS_TOUCH?'In a match, hold TALK':'In a match, hold V'}</span></div>`;
+ const vrow=()=>`<div class="mprow" style="margin-top:10px;align-items:center"><button class="btn y" id="mpTalk" ${VOICE.on?'':'disabled style="opacity:.5"'}>${VOICE.selfMute?'🔇 Mic muted — tap to unmute':'🎙 Mic on — just talk'}</button><button class="btn" id="mpVoice">Voice chat: ${VOICE.on?'On':'Off'}</button><span style="opacity:.7;font-size:14px">Open mic: everyone can talk at the same time</span></div>`;
  const vs=NET.cfg.vs&&NET.cfg.mode==='br';const tb=p=>vs?`<span class="tbadge t${vsTeam(p.id)}" ${NET.host?`data-mpteam="${esc(p.id)}"`:''}>${vsTeam(p.id)===1?'Storm':'Blaze'}</span>`:'';
  const modeName=m=>m==='br'?(vs?'Battle Royale · Squad vs Squad':'Battle Royale (your Mega Squad is one team)'):m==='race'?'Race · '+((TRACKS[NET.cfg.track]||{}).name||''):m==='mission'?'Missions · '+((MISSIONS[NET.cfg.mission]||MISSIONS.dockside).name):MPMODES[m]||'Free Roam';
  if(!NET.active){box.innerHTML=`<p class="mpnote">Everyone opens your game link, types a username, then joins with the room code. Mega Squads hold up to 15 players. Works from your GitHub link, not inside Claude.</p>
@@ -2073,8 +2073,8 @@ function mpRender(){const box=$('#mpBody');if(!box)return;const err=NET.err?`<p 
 (function(){const b=$('#mpBtn');if(b)b.onclick=()=>{SND.resume();openMP();};addEventListener('beforeunload',()=>{try{netReset();}catch(e){}});})();
 /* ================= OFFLINE PLAY (saves the game on the device) ================= */
 (function(){try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent|anthropic/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}})();
-/* ================= VOICE CHAT (push-to-talk, party only) ================= */
-const VOICE={on:true,local:null,silent:null,micTrack:null,calls:new Map(),audios:new Map(),talking:false,muted:new Set(),talkers:new Set(),asking:false};
+/* ================= VOICE CHAT (open mic, party only) ================= */
+const VOICE={on:true,local:null,silent:null,micTrack:null,calls:new Map(),audios:new Map(),talking:false,muted:new Set(),talkers:new Set(),asking:false,selfMute:false,denied:false,an:null,hold:0};
 const myPeerId=()=>NET.peer&&NET.peer.id;
 const peerIdOf=pid=>pid==='host'?PEERPFX+NET.code:pid;
 const playerIdOfPeer=peer=>peer===PEERPFX+NET.code?'host':peer;
@@ -2091,29 +2091,35 @@ function voiceSync(){if(!NET.active||!NET.peer||!myPeerId()||NET.status)return;c
  for(const id of want)if(!VOICE.calls.has(id)&&me<id){try{const c=NET.peer.call(id,outStream());if(c)setupCall(c);}catch(e){}}
  for(const [id,c] of VOICE.calls)if(!want.has(id))try{c.close();}catch(e){}}
 function replaceTrack(t){for(const c of VOICE.calls.values()){const pc=c.peerConnection;if(!pc)continue;for(const s of pc.getSenders())if(!s.track||s.track.kind==='audio')s.replaceTrack(t).catch(()=>{});}}
-async function talkStart(){if(!NET.active||!VOICE.on||VOICE.talking)return;VOICE.talking=true;
- if(!VOICE.micTrack&&!VOICE.asking){VOICE.asking=true;try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});VOICE.micTrack=s.getAudioTracks()[0];replaceTrack(VOICE.micTrack);}
-  catch(e){VOICE.talking=false;VOICE.asking=false;toast('Microphone blocked — allow mic access for this site in your browser settings to talk',4500);talkSignal();return;}VOICE.asking=false;}
- if(VOICE.micTrack)VOICE.micTrack.enabled=VOICE.talking;talkSignal();}
-function talkEnd(){if(!VOICE.talking)return;VOICE.talking=false;if(VOICE.micTrack)VOICE.micTrack.enabled=false;talkSignal();}
+async function micStart(){if(!NET.active||!VOICE.on||VOICE.micTrack||VOICE.asking||VOICE.denied)return;VOICE.asking=true;
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});VOICE.micTrack=st.getAudioTracks()[0];VOICE.micTrack.enabled=VOICE.on&&!VOICE.selfMute;replaceTrack(VOICE.micTrack);
+  try{SND.resume();const c=SND.ctx;if(c){const src=c.createMediaStreamSource(new MediaStream([VOICE.micTrack]));const an=c.createAnalyser();an.fftSize=512;src.connect(an);VOICE.an={an,buf:new Uint8Array(an.fftSize)};}}catch(e){}
+  toast('🎙 Voice chat is on — just talk! (tap the mic button to mute)',3200);}
+ catch(e){VOICE.denied=true;toast('Microphone blocked — allow mic access for this site in your browser settings to talk',4500);}VOICE.asking=false;updateTalkHud();}
+function talkStart(){micStart();}
+function talkEnd(){if(!VOICE.talking)return;VOICE.talking=false;talkSignal();}
+function micLevel(){const A=VOICE.an;if(!A)return 0;A.an.getByteTimeDomainData(A.buf);let sum=0;for(let i=0;i<A.buf.length;i+=2){const v=(A.buf[i]-128)/128;sum+=v*v;}return Math.sqrt(sum/(A.buf.length/2));}
+function voiceTick(){if(!NET.active){if(VOICE.talking)talkEnd();return;}if(VOICE.on&&!VOICE.micTrack&&!VOICE.asking&&!VOICE.denied)micStart();
+ const live=VOICE.micTrack&&VOICE.on&&!VOICE.selfMute;if(VOICE.micTrack)VOICE.micTrack.enabled=!!live;const loud=live&&micLevel()>.035;
+ if(loud)VOICE.hold=4;else VOICE.hold=Math.max(0,VOICE.hold-1);const talking=VOICE.hold>0;if(talking!==VOICE.talking){VOICE.talking=talking;talkSignal();}}
+function toggleSelfMute(){VOICE.selfMute=!VOICE.selfMute;if(VOICE.micTrack)VOICE.micTrack.enabled=VOICE.on&&!VOICE.selfMute;if(VOICE.selfMute)talkEnd();if(!VOICE.selfMute)micStart();
+ const t=$('#tTalk');if(t)t.textContent=VOICE.selfMute?'🔇':'🎙';if(!$('#mpModal').classList.contains('hidden'))mpRender();updateTalkHud();toast(VOICE.selfMute?'🔇 Your mic is muted':'🎙 Mic on — just talk',1400);}
 function talkSignal(){const on=VOICE.talking?1:0;if(NET.host){setTalker('host',on);netBroadcast({t:'tk',id:'host',on});}else if(NET.client){setTalker(myPeerId(),on);netSendHost({t:'tk',on});}}
 function setTalker(id,on){const was=VOICE.talkers.has(id);if(on)VOICE.talkers.add(id);else VOICE.talkers.delete(id);if(was!==!!on&&!$('#mpModal').classList.contains('hidden'))mpRender();updateTalkHud();}
 function updateTalkHud(){document.body.classList.toggle('inparty',NET.active);const el=$('#talkHud');if(!el)return;if(!NET.active){el.classList.add('hidden');return;}el.classList.remove('hidden');
  const names=NET.players.filter(p=>VOICE.talkers.has(p.id)&&p.id!==(NET.host?'host':myPeerId())).map(p=>p.name);
- el.textContent=(VOICE.talking?'🎙 You are talking':VOICE.on?(IS_TOUCH?'Hold TALK to speak':'Hold V to talk'):'Voice chat off')+(names.length?' · 🔊 '+names.join(', '):'');}
+ el.textContent=(!VOICE.on?'Voice chat off':VOICE.selfMute?'🔇 Mic muted':VOICE.denied?'🎙 Mic blocked':VOICE.talking?'🎙 You are talking':'🎙 Mic on — just talk')+(names.length?' · 🔊 '+names.join(', '):'');}
 function voiceReset(){talkEnd();for(const c of VOICE.calls.values())try{c.close();}catch(e){}VOICE.calls.clear();for(const a of VOICE.audios.values()){a.srcObject=null;a.remove();}VOICE.audios.clear();
  if(VOICE.micTrack){try{VOICE.micTrack.stop();}catch(e){}VOICE.micTrack=null;}VOICE.talkers.clear();updateTalkHud();}
-function toggleVoice(){VOICE.on=!VOICE.on;if(!VOICE.on)talkEnd();for(const id of VOICE.audios.keys())applyMute(id);mpRender();updateTalkHud();}
+function toggleVoice(){VOICE.on=!VOICE.on;if(!VOICE.on)talkEnd();else micStart();if(VOICE.micTrack)VOICE.micTrack.enabled=VOICE.on&&!VOICE.selfMute;for(const id of VOICE.audios.keys())applyMute(id);mpRender();updateTalkHud();}
 function toggleMutePlayer(pid){if(VOICE.muted.has(pid))VOICE.muted.delete(pid);else VOICE.muted.add(pid);for(const id of VOICE.audios.keys())applyMute(id);mpRender();}
 setInterval(()=>{if(NET.active)voiceSync();},3000);
+setInterval(voiceTick,120);
 (function(){
- addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&NET.active&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){talkStart();}});
- addEventListener('keyup',e=>{if(e.code==='KeyV')talkEnd();});
- addEventListener('blur',talkEnd);
+ addEventListener('pointerdown',()=>{if(NET.active&&VOICE.on&&!VOICE.micTrack)micStart();},true);
  addEventListener('pointerdown',()=>{for(const a of VOICE.audios.values())if(a.paused)a.play().catch(()=>{});});
- const hold=el=>{if(!el)return;el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{el.setPointerCapture(e.pointerId);}catch(_){}el.classList.add('on');talkStart();});const u=()=>{el.classList.remove('on');talkEnd();};el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u);};
- hold($('#tTalk'));
- $('#mpModal').addEventListener('pointerdown',e=>{const t=e.target.closest('#mpTalk');if(!t)return;e.preventDefault();t.classList.add('on');talkStart();const u=()=>{t.classList.remove('on');talkEnd();removeEventListener('pointerup',u);removeEventListener('pointercancel',u);};addEventListener('pointerup',u);addEventListener('pointercancel',u);});
+ const tt=$('#tTalk');if(tt){tt.textContent='🎙';tt.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();toggleSelfMute();});}
+ $('#mpModal').addEventListener('click',e=>{if(e.target.closest('#mpTalk'))toggleSelfMute();});
  $('#mpModal').addEventListener('click',e=>{const m=e.target.closest('[data-mute]');if(m)toggleMutePlayer(m.dataset.mute);if(e.target.closest('#mpVoice'))toggleVoice();});})();
 /* ================= WEAPONS: loot, rarity, rockets ================= */
 const WDEF={

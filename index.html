@@ -996,6 +996,7 @@ function buildCity(R,MP){const sc=world.scene,y0=CITY_H;
    const ped=mesh(box(56,3,10),stdMat(0xe4e0d6,.6));ped.position.set(bx,y0+13.5,bz-4);sc.add(ped);const s=signMesh('HARBOR BANK',30,4,'#1a1a1a','#e9c46a',1.2);s.position.set(bx,y0+13.5,bz-9.05);s.rotation.y=Math.PI;sc.add(s);
    const stp=mesh(box(50,.5,6),stdMat(0xd8d4cc,.8),false,true);stp.position.set(bx,y0+.25,bz-12);sc.add(stp);addCollider(bx-28,bx+28,bz-9,bz-3,y0+15);}
   else if(sp==='showroom'){buildDealer(bx,bz,y0);}
+  else if(sp==='medical'&&MP.isles&&typeof buildHospital==='function'){buildHospital(bx,bz,y0);}
   else if(sp==='medical'){bld(bx,bz-8,50,40,18,'white');const s=signMesh('+ MEDICAL',16,3.4,'#ffffff','#1f9d55',1);s.position.set(bx,y0+15,bz+12.05);sc.add(s);}
   else if(sp==='plaza'){const gr=mesh(box(58,.3,58),stdMat(0x4e7b35,.95),false,true);gr.position.set(bx,y0+.1,bz);sc.add(gr);
    const f1=mesh(cyl(7,7.4,1,32),stdMat(0xcfc9bd,.7),true,true);f1.position.set(bx,y0+.5,bz);sc.add(f1);const fw=mesh(cyl(6.3,6.3,.2,32),new THREE.MeshStandardMaterial({color:0x2a7aa0,roughness:.05,metalness:.3}),false);fw.position.set(bx,y0+.95,bz);sc.add(fw);
@@ -1260,13 +1261,14 @@ function spawnTraffic(n){const cols=[0xd8d8d8,0x1c1c1e,0x8a1c1c,0x1f3f7a,0x6a6e7
   const id=R2()<.7?'sedan':R2()<.8?'suv':'truck';const v=spawnVehicle(id,tx,tz,axis==='x'?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI),{temp:1,color:id==='truck'?pick([0x2a5da8,0xc03a2b,0x2f7a3e]):pick(cols),ai:{traffic:1,axis,line,dir,p,last:null,cruise:rnd(9,13)}});v.speed=v.ai.cruise;made++;}}
 const R2=Math.random;
 /* real vehicle shapes for crashes (no invisible force field) */
-const vBoxy=v=>!!(v.spec&&v.spec.L&&v.spec.W&&['car','truck','bike'].includes(v.type)&&!v.vis.yacht);
-const vHalfL=v=>vBoxy(v)?v.spec.L/2:v.radius*.78;
-function vehPush(v){if(!vBoxy(v))return pushOut(v.pos,v.radius,v.pos.y+.6);const r=v.spec.W/2+.06,half=Math.max(0,v.spec.L/2-r),fx=Math.sin(v.heading),fz=Math.cos(v.heading);let hit=null;
- for(const o of[half,0,-half]){const p=new V3(v.pos.x+fx*o,v.pos.y,v.pos.z+fz*o),ox=p.x,oz=p.z;const h=pushOut(p,r,v.pos.y+.6);if(h){v.pos.x+=p.x-ox;v.pos.z+=p.z-oz;hit=h;}}return hit;}
+const vLW=v=>{if(!v.spec||v.vis.yacht||!['car','truck','bike'].includes(v.type))return null;if(v.spec.L&&v.spec.W)return[v.spec.L,v.spec.W];if(v.type==='bike')return[2.2,.8];if(v.type==='truck')return[7.5,2.5];return null;};
+const vBoxy=v=>!!vLW(v);
+const vHalfL=v=>{const s=vLW(v);return s?s[0]/2:v.radius*.78;};
+function vehPush(v,y){const LW=vLW(v);if(y==null)y=v.pos.y+.6;if(!LW)return pushOut(v.pos,v.radius,y);const r=LW[1]/2+.06,half=Math.max(0,LW[0]/2-r),fx=Math.sin(v.heading),fz=Math.cos(v.heading);let hit=null;
+ for(const o of[half,0,-half]){const p=new V3(v.pos.x+fx*o,v.pos.y,v.pos.z+fz*o),ox=p.x,oz=p.z;const h=pushOut(p,r,y);if(h){v.pos.x+=p.x-ox;v.pos.z+=p.z-oz;hit=h;}}return hit;}
 function vehContact(a,b,dx,dz){if(!vBoxy(a)||!vBoxy(b)){const rr=(a.radius+b.radius)*.78,d=Math.hypot(dx,dz);if(d>=rr||d<.01)return null;return{nx:dx/d,nz:dz/d,ov:rr-d};}
  const ax=[[Math.sin(a.heading),Math.cos(a.heading)],[Math.cos(a.heading),-Math.sin(a.heading)],[Math.sin(b.heading),Math.cos(b.heading)],[Math.cos(b.heading),-Math.sin(b.heading)]];
- const ext=(v,u)=>{const f=[Math.sin(v.heading),Math.cos(v.heading)],rt=[Math.cos(v.heading),-Math.sin(v.heading)];return v.spec.L/2*Math.abs(f[0]*u[0]+f[1]*u[1])+v.spec.W/2*Math.abs(rt[0]*u[0]+rt[1]*u[1]);};
+ const ext=(v,u)=>{const LW=vLW(v),f=[Math.sin(v.heading),Math.cos(v.heading)],rt=[Math.cos(v.heading),-Math.sin(v.heading)];return LW[0]/2*Math.abs(f[0]*u[0]+f[1]*u[1])+LW[1]/2*Math.abs(rt[0]*u[0]+rt[1]*u[1]);};
  let best=null;for(const u of ax){const dist=dx*u[0]+dz*u[1],ov=ext(a,u)+ext(b,u)-Math.abs(dist);if(ov<=0)return null;if(!best||ov<best.ov){const sg=dist<0?-1:1;best={nx:u[0]*sg,nz:u[1]*sg,ov};}}return best;}
 function policeAI(v,dt){const a=v.ai;const tg=playerPos();const dx=tg.x-v.pos.x,dz=tg.z-v.pos.z,d=Math.hypot(dx,dz);
  if(a.ticket&&!a.leave){const pv=P.veh,h=pv?pv.heading:P.yaw,fx=Math.sin(h),fz=Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h);const tx=tg.x-fx*7.5+rx*3.6,tz=tg.z-fz*7.5+rz*3.6,ddx=tx-v.pos.x,ddz=tz-v.pos.z,dd=Math.hypot(ddx,ddz);
@@ -3352,7 +3354,7 @@ function flyPhys(v,dt,I){const s=v.spec,on=v.driver==='player';v.lift=lerp(v.lif
  v.vel.x*=1-.6*dt;v.vel.z*=1-.6*dt;const vy=on?(I.up?1:0)-(I.dn?1:0):-.3;v.vel.y+=vy*22*dt;v.vel.y*=1-2.4*dt;
  v.pos.addScaledVector(v.vel,dt);if(v.pos.y>700){v.pos.y=700;v.vel.y=0;}
  const wet=groundH(v.pos.x,v.pos.z)<.3&&roofAt(v.pos.x,v.pos.z,v.pos.y)<-1e8;const gf=wet?1.2:g;if(v.pos.y<=gf){v.pos.y=gf;v.vel.y=Math.max(0,v.vel.y);if(wet){if(I.dn&&!v.wetT){v.wetT=1;toast('Can\'t land on water, fly over land first',1500);}}else if(I.dn||!on){v.flying=false;toast('Landed · driving mode',1200);}}if(!wet)v.wetT=0;
- const hit=pushOut(v.pos,v.radius*.8,v.pos.y+.4);if(hit){if(on&&typeof carHit==='function')carHit(v,Math.hypot(v.vel.x,v.vel.z),null,hit);v.vel.x*=.3;v.vel.z*=.3;}
+ const hit=vehPush(v,v.pos.y+.4);if(hit){if(on&&typeof carHit==='function')carHit(v,Math.hypot(v.vel.x,v.vel.z),null,hit);v.vel.x*=.3;v.vel.z*=.3;}
  v.speed=fx*v.vel.x+fz*v.vel.z;v.pitch=lerp(v.pitch,-fw*.12+(v.vel.y*.01),dt*3);v.roll=lerp(v.roll,-(on?I.steer:0)*.25,dt*3);
  if(Math.random()<.5)puff(v.pos.x-fx*2.8,v.pos.y+.5,v.pos.z-fz*2.8,{life:.3,vx:-fx*5,vz:-fz*5,size:.4,grow:.6,color:s.glow,add:1});}
 addEventListener('keydown',e=>{if(e.code!=='KeyF'||e.repeat||state!=='game'||!P.veh||!P.veh.spec||!P.veh.spec.fly)return;e.stopImmediatePropagation();const v=P.veh;
@@ -3440,10 +3442,11 @@ function dentHit(v,wx,wz,d){if(!v.vis||!v.vis.model||v.vis.yacht||v.vis.cruise||
  for(let i=0;i<Math.min(14,d/2.5);i++)puff(v.pos.x+wx*1.8,v.pos.y+.7,v.pos.z+wz*1.8,{life:.5,vx:rnd(-4,4)+wx*3,vy:rnd(1,4),vz:rnd(-4,4)+wz*3,size:.12,grow:0,color:pick([0xbfc4c8,0x333333,0xdddddd]),a:1});}
 const _m4=new THREE.Matrix4(),_m4i=new THREE.Matrix4(),_v3=new THREE.Vector3();
 function applyDent(v,lx,lz,depth,y){const vis=v.vis,root=vis.root;root.updateMatrixWorld(true);const rootInv=new THREE.Matrix4().copy(root.matrixWorld).invert();
- if(!vis.dentBox){const b=new THREE.Box3();vis.model.traverse(o=>{if(o.isMesh&&o.geometry){o.geometry.computeBoundingBox&&o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInv,o.matrixWorld));b.union(bb);}});vis.dentBox=b;}
+ const charSkip=new Set();if(P.char)P.char.root.traverse(o=>charSkip.add(o));if(typeof EV!=='undefined'&&EV.pet)EV.pet.d.root.traverse(o=>charSkip.add(o));vis.model.traverse(o=>{if(o.userData&&o.userData.isChar)o.traverse(q=>charSkip.add(q));});
+ if(!vis.dentBox){const b=new THREE.Box3();vis.model.traverse(o=>{if(o.isMesh&&o.geometry&&!charSkip.has(o)){o.geometry.computeBoundingBox&&o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInv,o.matrixWorld));b.union(bb);}});vis.dentBox=b;}
  const B=vis.dentBox,hx=(B.max.x-B.min.x)/2,hz=(B.max.z-B.min.z)/2,cx=(B.max.x+B.min.x)/2,cz=(B.max.z+B.min.z)/2;const t=Math.min(Math.abs(lx)>1e-3?hx/Math.abs(lx):1e9,Math.abs(lz)>1e-3?hz/Math.abs(lz):1e9);
  const px=cx+lx*t,pz=cz+lz*t,py=B.min.y+(B.max.y-B.min.y)*Math.min(.8,y/1.4),R=1.05+depth*1.4;
- const skip=new Set();for(const w of vis.wheels||[])if(w.steer)w.steer.traverse(o=>skip.add(o));
+ const skip=new Set(charSkip);for(const w of vis.wheels||[])if(w.steer)w.steer.traverse(o=>skip.add(o));
  vis.model.traverse(o=>{if(!o.isMesh||skip.has(o)||!o.geometry||!o.geometry.attributes||!o.geometry.attributes.position)return;
   _m4.multiplyMatrices(rootInv,o.matrixWorld);_m4i.copy(_m4).invert();let pos=o.geometry.attributes.position;let touched=false;const moved=[];
   for(let i=0;i<pos.count;i++){_v3.fromBufferAttribute(pos,i).applyMatrix4(_m4);const dd=Math.hypot(_v3.x-px,(_v3.y-py)*.8,_v3.z-pz);if(dd>=R)continue;
@@ -4654,6 +4657,44 @@ const MORE_GAMES={bricks:{n:'🧱 BRICK BLAST',make:newBricks},hop:{n:'🐤 SKY 
 const ALL_GAMES=[['rush','⚡ VOLT RUSH'],['snake','🐍 NEON SNAKE'],...Object.entries(MORE_GAMES).map(([k,v])=>[k,v.n])];
 const _openArcadeG=openArcade;openArcade=function(id){const G=MORE_GAMES[id];if(!G)return _openArcadeG(id);arcSave();SAVE.arcade[id]=SAVE.arcade[id]||0;_openArcadeG('snake');ARC.game=G.make();$('#arcTitle').textContent=G.n;};
 (function(){const cv=$('#arcCanvas');if(cv)cv.addEventListener('pointerdown',()=>{if(ARC.game&&ARC.game.tap&&ARC.game.state==='play')ARC.game.tap();});})();
+/* ================= STORMFALL HOSPITAL (Paradise Isles, City block -40,-40) — walk in, talk to the nurse, pay to get fixed up ================= */
+const HOSP={staff:[],desk:null,built:null};
+const medSkin=top=>({c:{skin:pick(TONES),top,pants:0x6fa8dc,vest:null,boots:0xeeeeee,gloves:0,head:'hair',hc:pick([0x1a120c,0x3b2a1e,0x8a6a3a,0x0a0a0a]),civ:1}});
+function buildHospital(bx,bz,y0){const sc=world.scene,x0=bx-25,x1=bx+25,z0=bz-28,z1=bz+12,IH=6.2,TOP=y0+18;HOSP.staff=[];HOSP.built=world;
+ const white=stdMat(0xf4f4f2,.7),tile=stdMat(0xe6ecef,.4),trim=stdMat(0x1f9d55,.6),glass=M.glass;
+ const fl=mesh(box(x1-x0,.2,z1-z0),tile,false,true);fl.position.set(bx,y0+.1,(z0+z1)/2);sc.add(fl);
+ const up=mesh(box(x1-x0,TOP-(y0+IH),z1-z0),white);up.position.set(bx,(TOP+y0+IH)/2,(z0+z1)/2);sc.add(up);addCollider(x0,x1,z0,z1,TOP,{bot:y0+IH});
+ const ceil=mesh(box(x1-x0-.6,.1,z1-z0-.6),new THREE.MeshBasicMaterial({color:0xe9edf0}),false);ceil.position.set(bx,y0+IH-.05,(z0+z1)/2);sc.add(ceil);for(let i=0;i<5;i++)for(let j=0;j<3;j++){const lp=mesh(box(3,.06,1),glowMat(0xffffff,1.6),false);lp.position.set(x0+6+i*9.5,y0+IH-.12,z0+7+j*12);sc.add(lp);}
+ const wall=(ax0,ax1,az0,az1)=>{const w=mesh(box(ax1-ax0,IH,az1-az0),white);w.position.set((ax0+ax1)/2,y0+IH/2,(az0+az1)/2);sc.add(w);addCollider(ax0,ax1,az0,az1,y0+IH);};
+ wall(x0,x1,z0,z0+.5);wall(x0,x0+.5,z0,z1);wall(x1-.5,x1,z0,z1);wall(x0,bx-3.5,z1-.5,z1);wall(bx+3.5,x1,z1-.5,z1);
+ for(const sx of[-1,1]){const g=mesh(box(1.2,IH-.4,.12),glass);g.position.set(bx+sx*4.2,y0+IH/2,z1+.05);sc.add(g);}
+ for(let i=0;i<6;i++){const wx=x0+5+i*8;if(Math.abs(wx-bx)<5)continue;const g=mesh(box(4,2,.1),glass);g.position.set(wx,y0+3.2,z1+.06);sc.add(g);}
+ const band=mesh(box(x1-x0+.4,.8,.3),trim);band.position.set(bx,y0+IH+.4,z1+.15);sc.add(band);
+ const sg=signMesh('+ STORMFALL HOSPITAL',18,3,'#ffffff','#1f9d55',1);sg.position.set(bx,y0+11,z1+.06);sc.add(sg);
+ const cross=new THREE.Group();const cm=glowMat(0xff3b3b,2);const c1=mesh(box(3,1,.3),cm,false),c2=mesh(box(1,3,.3),cm,false);cross.add(c1,c2);cross.position.set(bx,TOP+2,z1-1);sc.add(cross);
+ /* reception */const dx=bx-12,dz=z1-9;const desk=mesh(box(8,1.1,1.4),stdMat(0x1f9d55,.5));desk.position.set(dx,y0+.65,dz);sc.add(desk);addCollider(dx-4,dx+4,dz-.7,dz+.7,y0+1.2);
+ const top=mesh(box(8.2,.1,1.6),stdMat(0xffffff,.4));top.position.set(dx,y0+1.25,dz);sc.add(top);const rs=signMesh('RECEPTION',5,.8,'#1f9d55','#ffffff',.4);rs.position.set(dx,y0+3.4,dz-2.6);sc.add(rs);
+ const pc=mesh(box(.8,.6,.1),stdMat(0x111111,.4));pc.position.set(dx+2,y0+1.6,dz-.3);sc.add(pc);HOSP.desk={x:dx,z:dz+1.6,y:y0};
+ for(let i=0;i<6;i++){const ch=mesh(box(1,1,1),stdMat(0x3d5a80,.7));ch.position.set(bx-20+i*1.4,y0+.5,z1-3);sc.add(ch);}
+ /* beds with curtains */for(let i=0;i<4;i++){const bxp=bx+6+i*5,bzp=z0+4;const bed=mesh(box(2,.8,3.4),stdMat(0xffffff,.6));bed.position.set(bxp,y0+.6,bzp);sc.add(bed);const bl=mesh(box(2.02,.15,2),stdMat(0x7fc8a9,.7));bl.position.set(bxp,y0+1.05,bzp+.5);sc.add(bl);
+  const cur=mesh(box(.05,3,3.6),new THREE.MeshStandardMaterial({color:0xa8d8ea,transparent:true,opacity:.7,roughness:.9}),false);cur.position.set(bxp+2.4,y0+1.7,bzp);sc.add(cur);const mon=mesh(box(.6,.5,.1),stdMat(0x111111,.4));mon.position.set(bxp-1.3,y0+2,bzp-1.6);sc.add(mon);const sc2=mesh(box(.5,.35,.02),glowMat(0x3dff9a,1.4),false);sc2.position.set(bxp-1.3,y0+2,bzp-1.54);sc.add(sc2);
+  addCollider(bxp-1,bxp+1,bzp-1.7,bzp+1.7,y0+1);if(i===1||i===3){const pt=buildCharacter(null,civSkin());pt.root.position.set(bxp,y0+1.15,bzp+.3);pt.root.rotation.set(-Math.PI/2,0,0);sc.add(pt.root);}}
+ const pl=mesh(box(1.4,2,1.4),stdMat(0x2f8f3f,.9));pl.position.set(x0+2,y0+1,z1-2);sc.add(pl);
+ /* staff */const add=(top,x,z,yaw,path)=>{const c=buildCharacter(null,medSkin(top));c.root.position.set(x,y0+.2,z);c.root.rotation.y=yaw;sc.add(c.root);HOSP.staff.push({c,x,z,yaw,path,t:Math.random()*10,y0});};
+ add(0x7fc8a9,dx,dz-1.4,0,null);add(0xf4f4f4,bx+8,z0+8,Math.PI,[[bx+5,z0+8],[bx+22,z0+8]]);add(0xf4f4f4,bx-4,bz-14,0,[[bx-8,bz-14],[bx+2,bz-8]]);add(0x7fc8a9,bx+18,z0+8,0,[[bx+18,z0+8],[bx+18,z1-6]]);}
+const charHurt=()=>{let bent=false;if(P.char)P.char.root.traverse(o=>{if(o.userData&&o.userData.geo0)bent=true;});return bent;};
+function healPrice(){const hp=P.hp??100,bent=charHurt();if(hp>=100&&!bent)return 0;return Math.min(5000,(bent?2500:0)+Math.max(300,Math.round((100-hp)*20/50)*50));}
+function fixPlayer(){if(P.char)P.char.root.traverse(o=>{if(o.isMesh&&o.userData.geo0){o.geometry.dispose();o.geometry=o.userData.geo0;delete o.userData.geo0;}});P.hp=100;if(P.char){P.char.root.scale.setScalar(1);}}
+function hospInfo(){const D=HOSP.desk;if(!D||HOSP.built!==world||P.veh||P.dead)return null;if(Math.hypot(P.pos.x-D.x,P.pos.z-D.z)>2.6||Math.abs(P.pos.y-D.y)>2.5)return null;
+ if(!careerOn())return{key:'E',text:'Talk to the nurse — get fixed up (free outside Career)',act:()=>{fixPlayer();toast('🩺 All fixed up!',1800);}};
+ const pr=healPrice();return{key:'E',text:pr?`Nurse: "I want to get fixed up" · ⚡${pr.toLocaleString()}`:'Nurse: "You look perfectly healthy!"',act:()=>{if(!pr){toast('🩺 The nurse checks you over: you’re perfectly healthy!',2200);return;}
+  if(SAVE.volts<pr){toast(`You need ⚡${pr.toLocaleString()} to get fixed up`,2200);return;}
+  confirmBox('Get fixed up?',`The doctors will fix all your injuries${charHurt()?' (including those dislocated bones!)':''} and heal you to full health. Costs ⚡${pr.toLocaleString()}.`,()=>{SAVE.volts-=pr;persist();
+   const f=$('#sleepFade'),st=$('#sleepTxt');if(st)st.textContent='🩺 The doctors are fixing you up…';if(f){f.classList.remove('hidden');f.style.opacity=0;requestAnimationFrame(()=>f.style.opacity=1);}setTimeout(()=>{fixPlayer();if(f){f.style.opacity=0;setTimeout(()=>f.classList.add('hidden'),1200);}bigMsg('🩺 ALL FIXED UP!','The doctors patched you up — good as new',2.4);SND.buy();},1400);});}};}
+function updHospital(dt){if(HOSP.built!==world)return;for(const S of HOSP.staff){S.t+=dt;if(!S.path){animChar(S.c,dt,{speed:0});continue;}const [a,b]=S.path,per=12,k=(S.t%per)/per,go=k<.5,u=go?k*2:(1-k)*2,ease=u<.1||u>.9?0:1;
+  const x=lerp(a[0],b[0],u),z=lerp(a[1],b[1],u);S.c.root.position.set(x,S.y0+.2,z);S.c.root.rotation.y=Math.atan2((b[0]-a[0])*(go?1:-1),(b[1]-a[1])*(go?1:-1));animChar(S.c,dt,{speed:ease?1.6:0});}}
+const _updateModeHp=updateMode;updateMode=function(dt){_updateModeHp(dt);try{updHospital(dt);}catch(e){console.warn(e);}};
+const _interactInfoHp=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=hospInfo();if(a)return a;}return _interactInfoHp();};
 
 
 }

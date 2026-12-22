@@ -3899,7 +3899,7 @@ function endStop(){if(TL.cop&&TL.cop.ai){TL.cop.ai.leave=1;}TL.cop=null;TL.mode=
 function updateTraffic(dt){const h=$('#limitHud');if(!world.traffic||!careerOn()){if(h)h.classList.add('hidden');if(TL.mode)endStop();return;}updateLights();TL.cool=Math.max(0,TL.cool-dt);
  const v=P.veh,ground=v&&['car','bike','truck'].includes(v.type)&&!v.flying&&v.pos.y<60;
  if(h){h.classList.toggle('hidden',!ground);if(ground){const mph=Math.abs(v.speed)*MPS2MPH;h.innerHTML=`<i>LIMIT<br><b>${LIMIT_MPH}</b></i><span style="color:${mph>LIMIT_MPH?'#ff4d4d':'#fff'}">${Math.round(mph)} mph</span>`;}}
- if(ground){const mph=Math.abs(v.speed)*MPS2MPH;if(mph>LIMIT_MPH){TL.speedT+=dt;if(TL.speedT>1.5){violation('speed',mph-LIMIT_MPH);TL.speedT=0;}}else TL.speedT=0;}
+ if(ground&&Math.abs(v.pos.x)<300&&Math.abs(v.pos.z)<300){const mph=Math.abs(v.speed)*MPS2MPH;if(mph>LIMIT_MPH){TL.speedT+=dt;if(TL.speedT>1.5){violation('speed',mph-LIMIT_MPH);TL.speedT=0;}}else TL.speedT=0;}else TL.speedT=0;
   if(ground&&Math.abs(v.pos.x)<300&&Math.abs(v.pos.z)<300){const mph=Math.abs(v.speed)*MPS2MPH;
   if(Math.abs(v.speed)<2.7)TL.stopT=0;else TL.stopT+=dt;
   let box=null;for(const I of world.traffic.ints)if(Math.abs(v.pos.x-I.x)<6&&Math.abs(v.pos.z-I.z)<6){box=I;break;}

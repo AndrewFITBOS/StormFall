@@ -3359,8 +3359,8 @@ function flyPhys(v,dt,I){const s=v.spec,on=v.driver==='player';v.lift=lerp(v.lif
  if(!v.flying){groundPhys(v,dt,I);return;}
  const fx=Math.sin(v.heading),fz=Math.cos(v.heading);const g=Math.max(groundH(v.pos.x,v.pos.z),roofAt(v.pos.x,v.pos.z,v.pos.y),0);
  const fw=on?I.f-I.b:0;v.heading+=(on?I.steer:0)*1.6*dt;const mx=s.flyMax||80;
- v.vel.x+=fx*fw*mx*.9*dt;v.vel.z+=fz*fw*mx*.9*dt;const sp=Math.hypot(v.vel.x,v.vel.z);if(sp>mx){v.vel.x*=mx/sp;v.vel.z*=mx/sp;}
- v.vel.x*=1-.6*dt;v.vel.z*=1-.6*dt;const vy=on?(I.up?1:0)-(I.dn?1:0):-.3;v.vel.y+=vy*22*dt;v.vel.y*=1-2.4*dt;
+ const fa=s.flyAcc||mx*.9,fd=s.flyDrag??.6;v.vel.x+=fx*fw*fa*dt;v.vel.z+=fz*fw*fa*dt;const sp=Math.hypot(v.vel.x,v.vel.z);if(sp>mx){v.vel.x*=mx/sp;v.vel.z*=mx/sp;}
+ v.vel.x*=1-fd*dt;v.vel.z*=1-fd*dt;const vy=on?(I.up?1:0)-(I.dn?1:0):-.3;v.vel.y+=vy*22*dt;v.vel.y*=1-2.4*dt;
  v.pos.addScaledVector(v.vel,dt);if(v.pos.y>700){v.pos.y=700;v.vel.y=0;}
  const wet=groundH(v.pos.x,v.pos.z)<.3&&roofAt(v.pos.x,v.pos.z,v.pos.y)<-1e8;const gf=wet?1.2:g;if(v.pos.y<=gf){v.pos.y=gf;v.vel.y=Math.max(0,v.vel.y);if(wet){if(I.dn&&!v.wetT){v.wetT=1;toast('Can\'t land on water, fly over land first',1500);}}else if(I.dn||!on){v.flying=false;toast('Landed · driving mode',1200);}}if(!wet)v.wetT=0;
  const hit=vehPush(v,v.pos.y+.4);if(hit){if(on&&typeof carHit==='function')carHit(v,Math.hypot(v.vel.x,v.vel.z),null,hit);v.vel.x*=.3;v.vel.z*=.3;}
@@ -4710,6 +4710,42 @@ function updHospital(dt){if(HOSP.built!==world)return;for(const S of HOSP.staff)
   const x=lerp(a[0],b[0],u),z=lerp(a[1],b[1],u);S.c.root.position.set(x,S.y0+.2,z);S.c.root.rotation.y=Math.atan2((b[0]-a[0])*(go?1:-1),(b[1]-a[1])*(go?1:-1));animChar(S.c,dt,{speed:ease?1.6:0});}}
 const _updateModeHp=updateMode;updateMode=function(dt){_updateModeHp(dt);try{updHospital(dt);}catch(e){console.warn(e);}};
 const _interactInfoHp=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=hospInfo();if(a)return a;}return _interactInfoHp();};
+/* ================= SECRET 500 MPH FLYING CAR — hidden garage behind the airport hangar, code-locked ================= */
+CARS.ghostx=Object.assign({},CARS.aether,{name:'Ghost X',sub:'Secret · 500 mph in flight',color:0x0b0b10,glow:0x00ffd5,rim:0x00ffd5,price:0,cat:'Secret',flyMax:223.5,flyAcc:130,flyDrag:.1,max:80,accel:16});
+const GX={door:{x:170,z:-659.5},room:{x:-1150,y:1200,z:1150,w:30,d:24,h:8},code:'youknowhim',built:null,car:null,inside:false};
+const gxCodeOk=t=>String(t||'').toLowerCase().replace(/[^a-z]/g,'')===GX.code;
+function buildGhostGarage(){const sc=world.scene,R=GX.room,y=R.y;GX.built=world;GX.inside=false;GX.car=null;
+ const dark=stdMat(0x15171c,.6,.3),wall=stdMat(0x22252c,.8),neon=glowMat(0x00ffd5,2.2);
+ const fl=mesh(box(R.w,1,R.d),dark);fl.position.set(R.x,y-.5,R.z);sc.add(fl);addCollider(R.x-R.w/2,R.x+R.w/2,R.z-R.d/2,R.z+R.d/2,y,{bot:y-1});
+ const ce=mesh(box(R.w,1,R.d),wall);ce.position.set(R.x,y+R.h+.5,R.z);sc.add(ce);addCollider(R.x-R.w/2,R.x+R.w/2,R.z-R.d/2,R.z+R.d/2,y+R.h+1,{bot:y+R.h});
+ for(const [x0,x1,z0,z1] of[[-R.w/2-1,R.w/2+1,-R.d/2-1,-R.d/2],[-R.w/2-1,R.w/2+1,R.d/2,R.d/2+1],[-R.w/2-1,-R.w/2,-R.d/2,R.d/2],[R.w/2,R.w/2+1,-R.d/2,R.d/2]]){const w=mesh(box(x1-x0,R.h,z1-z0),wall);w.position.set(R.x+(x0+x1)/2,y+R.h/2,R.z+(z0+z1)/2);sc.add(w);addCollider(R.x+x0,R.x+x1,R.z+z0,R.z+z1,y+R.h,{bot:y-1});}
+ for(const sx of[-1,1]){const st=mesh(box(R.w-2,.12,.12),neon,false);st.position.set(R.x,y+.08,R.z+sx*(R.d/2-1));sc.add(st);const st2=mesh(box(.12,.12,R.d-2),neon,false);st2.position.set(R.x+sx*(R.w/2-1),y+.08,R.z);sc.add(st2);}
+ const tt=mesh(cyl(4.2,4.2,.25,40),stdMat(0x0d0f13,.3,.6));tt.position.set(R.x,y+.12,R.z);sc.add(tt);const ring=mesh(new THREE.TorusGeometry(4.2,.08,6,48).rotateX(Math.PI/2),neon,false);ring.position.set(R.x,y+.26,R.z);sc.add(ring);GX.tt=tt;
+ for(const sx of[-.3,.3]){const l=new THREE.PointLight(0x00ffd5,1.4,26);l.position.set(R.x+sx*R.w,y+R.h-1,R.z);sc.add(l);}const l2=new THREE.PointLight(0xffffff,.9,30);l2.position.set(R.x,y+R.h-1,R.z);sc.add(l2);
+ const sg=signMesh('GHOST X',6,1.2,'#0b0b10','#00ffd5',.5);sg.position.set(R.x,y+R.h-1.6,R.z-R.d/2+.6);sc.add(sg);
+ const gate=mesh(box(10,6,.3),stdMat(0x30343c,.5,.6));gate.position.set(R.x,y+3,R.z+R.d/2-.2);sc.add(gate);const gl=mesh(box(10,.15,.35),neon,false);gl.position.set(R.x,y+6.1,R.z+R.d/2-.2);sc.add(gl);
+ GX.exit={x:R.x-R.w/2+3,z:R.z-R.d/2+3};const ed=mesh(box(2.4,4,.2),stdMat(0x111111,.5));ed.position.set(GX.exit.x,y+2,R.z-R.d/2+.1);sc.add(ed);}
+function gxSpawnCar(){if(GX.car&&world.vehicles.includes(GX.car))return;const R=GX.room;try{GX.car=spawnVehicle('ghostx',R.x,R.z,Math.PI/2,{temp:1,y:R.y+.3});GX.car.ghost=1;}catch(e){console.warn(e);}}
+function gxEnter(){const R=GX.room;GX.inside=true;gxSpawnCar();P.pos.set(GX.exit.x+1,R.y+.1,GX.exit.z+1.5);P.vel.set(0,0,0);P.yaw=camYaw=Math.PI*.75;bigMsg('???','A hidden garage…',2);SND.tone(180,.6,'sawtooth',.06,90);}
+function gxLeave(){GX.inside=false;P.pos.set(GX.door.x,CITY_H+.2,GX.door.z-2.5);P.vel.set(0,0,0);P.yaw=camYaw=Math.PI;}
+function gxDriveOut(){const v=P.veh;if(!v)return;GX.inside=false;v.pos.set(GX.door.x,CITY_H+.4,GX.door.z-18);v.heading=Math.PI;v.vel.set(0,0,0);v.speed=0;v.flying=false;fxFlash&&fxFlash();bigMsg('GHOST X','Press F to fly · 500 mph',2.4);SND.tone(900,.5,'sine',.1,300);}
+/* code prompt */
+function ensureGxPad(){if($('#gxPad'))return;document.body.insertAdjacentHTML('beforeend',`<div id="gxPad" class="modal hidden"><div class="mbox" style="width:min(360px,92vw);text-align:center"><h2>🔒 GHOST X</h2><p id="gxMsg">This car is locked. Enter the code.</p><input id="gxIn" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:2px solid #00ffd5;background:#0b0b10;color:#fff;font-size:18px;text-align:center"><div class="row"><button class="btn" id="gxCancel">Cancel</button><button class="btn y" id="gxOk">Unlock</button></div></div></div>`);
+ const m=$('#gxPad');m.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#gxOk').click();if(e.key==='Escape')$('#gxCancel').click();});$('#gxCancel').onclick=()=>gxClosePad();
+ $('#gxOk').onclick=()=>{if(gxCodeOk($('#gxIn').value)){SAVE.ghostCode=true;persist();gxClosePad();SND.buy();bigMsg('🔓 GHOST X UNLOCKED','It’s yours to drive',2);if(GX.car&&world.vehicles.includes(GX.car))enterVehicle(GX.car);}else{$('#gxMsg').textContent='❌ Wrong code';$('#gxIn').value='';SND.tone(150,.3,'square',.08);}};}
+function gxOpenPad(){ensureGxPad();paused=true;for(const k in keys)keys[k]=false;mouseDown=rmb=false;if(document.pointerLockElement)document.exitPointerLock();$('#gxMsg').textContent='This car is locked. Enter the code.';$('#gxIn').value='';$('#gxPad').classList.remove('hidden');setTimeout(()=>$('#gxIn').focus(),50);}
+function gxClosePad(){$('#gxPad').classList.add('hidden');paused=false;if(state==='game'&&!IS_TOUCH)lockPointer();}
+function gxInfo(){if(GX.built!==world||P.dead)return null;const R=GX.room;
+ if(GX.inside){if(P.veh&&P.veh===GX.car)return{key:'E',text:'Drive out of the secret garage',act:gxDriveOut};
+  if(!P.veh&&Math.hypot(P.pos.x-GX.exit.x,P.pos.z-GX.exit.z)<2.4)return{key:'E',text:'Leave',act:gxLeave};
+  if(!P.veh&&GX.car&&world.vehicles.includes(GX.car)&&d2(P.pos,GX.car.pos)<4.5&&!SAVE.ghostCode)return{key:'E',text:'🔒 Enter the code to unlock Ghost X',act:gxOpenPad};return null;}
+ if(!P.veh&&Math.abs(P.pos.x-GX.door.x)<2.2&&P.pos.z<GX.door.z&&P.pos.z>GX.door.z-2.6&&Math.abs(P.pos.y-CITY_H)<2.5)return{key:'E',text:'Enter',act:gxEnter};
+ if(!P.veh&&GX.car&&world.vehicles.includes(GX.car)&&d2(P.pos,GX.car.pos)<4.5&&!SAVE.ghostCode)return{key:'E',text:'🔒 Enter the code to unlock Ghost X',act:gxOpenPad};return null;}
+function updGhost(dt){if(!world||!match)return;if(GX.built!==world){GX.built=null;if(world.MP&&world.MP.isles&&!world.MP.moon)try{buildGhostGarage();}catch(e){console.warn(e);}}if(GX.built!==world)return;if(GX.tt)GX.tt.rotation.y+=dt*.4;
+ const R=GX.room;if(GX.inside&&(Math.abs(P.pos.x-R.x)>R.w/2+3||Math.abs(P.pos.z-R.z)>R.d/2+3))GX.inside=false;
+ if(GX.car&&world.vehicles.includes(GX.car)&&!GX.car.driver&&Math.abs(GX.car.pos.x-R.x)<5&&Math.abs(GX.car.pos.z-R.z)<5)GX.car.heading+=dt*.4;}
+const _updateModeGx=updateMode;updateMode=function(dt){_updateModeGx(dt);try{updGhost(dt);}catch(e){console.warn(e);}};
+const _interactInfoGx=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=gxInfo();if(a)return a;}const b=_interactInfoGx();if(b&&b.act&&!SAVE.ghostCode&&/Ghost X/.test(b.text||''))return{key:'E',text:'🔒 Enter the code to unlock Ghost X',act:gxOpenPad};return b;};
 
 
 }

@@ -2012,7 +2012,7 @@ function netUpdate(dt){NET.acc+=dt;if(NET.acc>=1/20){NET.acc=0;sendState();}
   if(!b.alive)continue;const far=d2(b.pos,camera.position)>280;b.char.root.visible=!far;if(far)continue;const sp=b.pos.distanceTo(b.prev||b.pos)/Math.max(dt,.001);b.prev=b.pos.clone();
   b.char.root.position.copy(b.pos);b.char.root.rotation.y=b.yaw;animChar(b.char,dt,{speed:Math.min(sp,9),armed:true});}}
 function sendState(){const v=P.veh;const m={t:'st',n:cleanName(SAVE.name),k:SAVE.skin,p:[+P.pos.x.toFixed(2),+P.pos.y.toFixed(2),+P.pos.z.toFixed(2)],y:+P.yaw.toFixed(3),pi:+camPitch.toFixed(2),sp:+Math.hypot(P.vel.x,P.vel.z).toFixed(1),
- ...(match&&match.race?{rp:+(match.race.fin!=null?1e6-match.race.fin:racerProgress(match.race.cp,match.race.lap,PE.pos)).toFixed(3),rf:match.race.fin}:{}),air:P.sky&&P.sky!=='ship'?P.sky:(!P.onGround&&!P.swim&&!P.veh?'jump':null),sw:P.swim?1:0,em:P.emote||null,dead:P.dead?1:0,ship:P.sky==='ship'?1:0,
+ ...(match&&match.race?{rp:+(match.race.fin!=null?1e6-match.race.fin:racerProgress(match.race.cp,match.race.lap,PE.pos)).toFixed(3),rf:match.race.fin}:{}),air:P.sky&&P.sky!=='ship'?P.sky:(!P.onGround&&!P.swim&&!P.veh?'jump':null),sw:P.swim?1:0,em:P.emote||null,dead:P.dead?1:0,ship:P.sky==='ship'?1:0,rd:typeof RIDE!=='undefined'&&RIDE.ride?[RIDE.ride.id,RIDE.ride.seat]:null,
  v:v?{si:v.si??-1,id:v.id,c:v.home.color,p:[+v.pos.x.toFixed(2),+v.pos.y.toFixed(2),+v.pos.z.toFixed(2)],h:+v.heading.toFixed(3),pt:+v.pitch.toFixed(3),r:+v.roll.toFixed(3),sp:+v.speed.toFixed(1),st:+v.steerVis.toFixed(2),ro:+(v.rotor||0).toFixed(2),th:+(v.throttle||0).toFixed(2)}:null};
  if(NET.host){m.id='host';netBroadcast(m);}else netSendHost(m);}
 function applyBots(m){if(!NET.inMatch||state!=='game'||!world||!match)return;
@@ -4771,6 +4771,33 @@ function updSpectate(dt){if(!SPEC.on)return;if(!match||match.ended||state!=='gam
 const _updateCameraSp=updateCamera;updateCamera=function(dt){_updateCameraSp(dt);if(SPEC.on)try{specCam(dt);}catch(e){}};
 const _updateModeSp=updateMode;updateMode=function(dt){_updateModeSp(dt);try{updSpectate(dt);}catch(e){console.warn(e);}};
 addEventListener('keydown',e=>{if(!SPEC.on||state!=='game')return;if(e.code==='ArrowLeft'||e.code==='KeyA'){specStep(-1);e.preventDefault();}if(e.code==='ArrowRight'||e.code==='KeyD'){specStep(1);e.preventDefault();}},true);
+/* ================= RIDE WITH FRIENDS: up to 4 in a car (2 on bikes, planes and subs) ================= */
+const RIDE={ride:null};
+const seatCap=type=>type==='rocket'?1:['bike','plane','sub'].includes(type)?2:4;
+function seatOffset(vis,type,seat){const s=vis&&vis.seat||{y:.6,z:0};if(type==='bike')return[s.z-.6,s.y+.05,0];return[[s.z,s.y,.62],[s.z-1.15,s.y,-.5],[s.z-1.15,s.y,.5]][(seat-1)%3];}
+/* what a remote driver is driving, as seen on this screen */
+function remoteRide(r){if(!r||!r.s||!r.s.v||!r.vref)return null;const vis=r.staticV?r.staticV.vis:r.vehVis;if(!vis)return null;const type=r.staticV?r.staticV.type:(CARS[r.s.v.id]||{}).type;return{pos:r.vref.pos,heading:r.vref.heading,vis,type};}
+function seatsTaken(driverId){const t=new Set();for(const r of NET.remotes.values())if(r.s&&r.s.rd&&r.s.rd[0]===driverId)t.add(+r.s.rd[1]);if(RIDE.ride&&RIDE.ride.id===driverId)t.add(RIDE.ride.seat);return t;}
+function freeSeat(driverId,type){const cap=seatCap(type),t=seatsTaken(driverId);for(let i=1;i<cap;i++)if(!t.has(i))return i;return 0;}
+function passInfo(){if(typeof NET==='undefined'||!NET.inMatch||P.dead)return null;
+ if(RIDE.ride){const r=NET.remotes.get(RIDE.ride.id);return{key:'E',text:`Get out of ${r?r.name:'the'}’s ride`,act:()=>passExit(true)};}
+ if(P.veh||P.sky)return null;let best=null,bd=4.8;for(const r of NET.remotes.values()){const R=remoteRide(r);if(!R)continue;const d=Math.hypot(P.pos.x-R.pos.x,P.pos.z-R.pos.z);if(d<bd&&Math.abs(P.pos.y-R.pos.y)<3){bd=d;best={r,R};}}
+ if(!best)return null;const seat=freeSeat(best.r.id,best.R.type);if(!seat)return{text:`${best.r.name}’s ride is full (${seatCap(best.R.type)} seats)`};
+ return{key:'E',text:`Ride with ${best.r.name} · seat ${seat+1} of ${seatCap(best.R.type)}`,act:()=>passEnter(best.r.id,seat)};}
+function passEnter(id,seat){RIDE.ride={id,seat};P.vel.set(0,0,0);P.emote=null;SND.ui();toast('You’re a passenger · press E to get out',2200);}
+function passExit(manual){const R=RIDE.ride&&remoteRide(NET.remotes.get(RIDE.ride.id));RIDE.ride=null;if(P.char&&P.char.root.parent!==world.dyn){world.dyn.add(P.char.root);P.char.root.rotation.set(0,0,0);}if(P.char)P.char.root.visible=true;
+ if(R){const rx=Math.cos(R.heading),rz=-Math.sin(R.heading);let x=R.pos.x+rx*2.6,z=R.pos.z+rz*2.6;P.pos.set(x,Math.max(groundH(x,z),roofAt(x,z,R.pos.y+2),R.pos.y)+.1,z);}P.vel.set(0,0,0);if(!manual)toast('The driver got out',1400);}
+/* place riders every frame, after friends' positions are updated */
+function passPost(dt){if(typeof NET==='undefined'||!NET.inMatch){if(RIDE.ride)passExit(false);return;}
+ if(RIDE.ride){const r=NET.remotes.get(RIDE.ride.id),R=remoteRide(r);if(!r||!r.s||!r.s.v||r.s.dead||P.dead){passExit(false);}else if(R){P.pos.set(R.pos.x,R.pos.y+.2,R.pos.z);P.vel.set(0,0,0);P.onGround=true;const c=P.char.root;
+  if(R.vis.hideRider){c.visible=false;}else{if(c.parent!==R.vis.model)R.vis.model.add(c);const o=seatOffset(R.vis,R.type,RIDE.ride.seat);c.position.set(o[0],o[1],o[2]);c.rotation.set(0,Math.PI/2,0);c.visible=true;animChar(P.char,dt,{seated:R.type==='bike'?'bike':'car'});}}}
+ const me=myNetId();for(const r of NET.remotes.values()){const rd=r.s&&r.s.rd,c=r.char&&r.char.root;if(!c)continue;let R=null;
+  if(rd&&!r.s.dead){if(rd[0]===me&&P.veh)R={pos:P.veh.pos,heading:P.veh.heading,vis:P.veh.vis,type:P.veh.type};else if(rd[0]!==r.id)R=remoteRide(NET.remotes.get(rd[0]));}
+  if(R){if(R.vis.hideRider){c.visible=false;r.riding=true;continue;}if(c.parent!==R.vis.model)R.vis.model.add(c);const o=seatOffset(R.vis,R.type,+rd[1]||1);c.position.set(o[0],o[1],o[2]);c.rotation.set(0,Math.PI/2,0);c.visible=true;animChar(r.char,dt,{seated:R.type==='bike'?'bike':'car'});r.riding=true;}
+  else if(r.riding){r.riding=false;world.dyn.add(c);c.rotation.set(0,0,0);c.visible=true;}}}
+const _netUpdatePs=netUpdate;netUpdate=function(dt){_netUpdatePs(dt);try{passPost(dt);}catch(e){console.warn(e);}};
+const _interactInfoPs=interactInfo;interactInfo=function(){if(match){const a=passInfo();if(a&&(RIDE.ride||a.act))return a;const b=_interactInfoPs();if(b)return b;return a||null;}return _interactInfoPs();};
+const _enterVehiclePs=enterVehicle;enterVehicle=function(v){if(RIDE.ride)return;return _enterVehiclePs(v);};
 
 
 }

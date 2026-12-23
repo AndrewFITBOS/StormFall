@@ -5460,6 +5460,68 @@ function uncallCar(){const v=match&&match.myCar;if(!v||!world.vehicles.includes(
  for(let i=0;i<16;i++)puff(v.pos.x,v.pos.y+1,v.pos.z,{life:.8,size:1,grow:2,vy:rnd(1,3),vx:rnd(-2,2),vz:rnd(-2,2),color:0xdddddd,a:.6});toast(`👋 Your ${v.spec.name} drove back home`,2000);SND.ui();}
 const _openCallMenuU=openCallMenu;openCallMenu=function(){_openCallMenuU();const v=match&&match.myCar;if(v&&world.vehicles.includes(v)){const b=document.createElement('div');b.className='row';b.style.marginTop='10px';
  b.innerHTML=`<button class="btn" id="uncallBtn" style="background:#5a1a22">🚫 Send my ${esc(v.spec.name)} away</button>`;$('#callBody').appendChild(b);$('#uncallBtn').onclick=e=>{e.stopPropagation();$('#callModal').classList.add('hidden');paused=false;if(!IS_TOUCH)lockPointer();uncallCar();};}};
+/* ================= SAVE DEFAULTS for new features (also after "Reset the whole game") ================= */
+function newSaveDefaults(){SAVE.biz??=[];SAVE.bizT??=0;SAVE.daily??={last:'',streak:0};SAVE.mods??={};SAVE.rtTimes??=[];SAVE.fame??={likes:0,fol:[],liked:{},following:[]};SAVE.sprites??={};if(SAVE.spriteEq===undefined)SAVE.spriteEq=null;
+ SAVE.rec??={speed:0,red:0,stop:0,pulled:0,tickets:0,ran:0,crashes:0,jailed:0,pts:0};if(SAVE.jail===undefined)SAVE.jail=null;}
+newSaveDefaults();const _ensureSaveR=ensureSave;ensureSave=function(){const r=_ensureSaveR.apply(this,arguments);newSaveDefaults();return r;};
+/* ================= DRIVING RECORD + JAIL ================= */
+const JAIL_AT=15,JAIL={x:380,z:-420,y:5.5,cell:{x0:374,x1:386,z0:-426,z1:-416},door:{x:380,z:-398}};
+XSITES.jail={x0:352,x1:408,z0:-440,z1:-396,y:5.5};
+const bailFor=n=>Math.min(10000000,500000*Math.pow(2,Math.max(0,n-1)));
+function recAdd(k,pts,label){const R=SAVE.rec;R[k]=(R[k]||0)+1;if(!pts)return persist();R.pts+=pts;persist();
+ if(R.pts>=JAIL_AT){goJail();return;}const left=JAIL_AT-R.pts;if(left<=5)toast(`⚠️ Driving record: ${R.pts}/${JAIL_AT} points — ${left} more and you go to JAIL`,3200);}
+const _violationR=violation;violation=function(kind,extra){const before=TL.mode,had=!!(TL.kinds&&TL.kinds[kind]&&TL.mode);const r=_violationR(kind,extra);
+ try{if(!before&&TL.mode==='pull')recAdd('pulled',0);if(TL.mode&&TL.kinds&&TL.kinds[kind]&&!had)recAdd(kind==='speed'?'speed':kind==='red'?'red':'stop',1);}catch(e){}return r;};
+const _payFineR=payFine;payFine=function(n,msg){const r=_payFineR(n,msg);try{if(/got away|running from police/i.test(msg||''))recAdd('ran',3);else recAdd('tickets',0);}catch(e){}return r;};
+const _carHitR=carHit;carHit=function(v,imp,other,hit){const r=_carHitR(v,imp,other,hit);try{if(careerOn()&&v===P.veh&&other&&imp>9&&!(typeof policeDuty==='function'&&policeDuty())){const t=performance.now();if(!carHit.rT||t-carHit.rT>4000){carHit.rT=t;recAdd('crashes',1);}}}catch(e){}return r;};
+function goJail(){const R=SAVE.rec;R.pts=0;R.jailed=(R.jailed||0)+1;SAVE.jail={bail:bailFor(R.jailed)};persist();if(typeof TL!=='undefined'&&TL.mode)endStop();
+ bigMsg('🚔 BUSTED — YOU’RE GOING TO JAIL',`Too many offenses on your driving record. Bail: ⚡${SAVE.jail.bail.toLocaleString()}`,3.4);SND.tone(160,.8,'sawtooth',.12);jailPut();}
+function jailPut(){if(P.veh)exitVehicle(true);P.pos.set(JAIL.x,JAIL.y+.3,JAIL.z-1);P.vel.set(0,0,0);}
+function payBail(){const b=SAVE.jail&&SAVE.jail.bail;if(!b)return;if(SAVE.volts<b){toast(`You need ⚡${b.toLocaleString()} for bail. You have ⚡${SAVE.volts.toLocaleString()}.`,3000);SND.tone(200,.3,'square',.08);return;}
+ SAVE.volts-=b;SAVE.jail=null;persist();P.pos.set(JAIL.door.x,JAIL.y+.3,JAIL.door.z);P.vel.set(0,0,0);bigMsg('🔓 YOU’RE FREE','Bail paid. Drive carefully — your record starts clean.',2.6);SND.buy();}
+XBUILD.push(()=>{const y=JAIL.y,sc=world.scene,cx=JAIL.x,cz=JAIL.z;const wm=stdMat(0x8a8f98,.8,.1),dk=stdMat(0x3a3f4a,.6,.3),bar=stdMat(0x222428,.4,.8);
+ const add=(m,x,yy,z,w,h,d,col=true)=>{const o=mesh(box(w,h,d),m,true,true);o.position.set(x,yy,z);sc.add(o);if(col)addCollider(x-w/2,x+w/2,z-d/2,z+d/2,y+h+(yy-y-h/2));return o;};
+ add(stdMat(0xb8bcc4,.9),cx,y+.05,cz+4,36,.1,26,false);
+ add(wm,cx,y+3,cz-9,36,6,.6);add(wm,cx-18,y+3,cz+4,.6,6,26);add(wm,cx+18,y+3,cz+4,.6,6,26);add(wm,cx-11,y+3,cz+17,14,6,.6);add(wm,cx+11,y+3,cz+17,14,6,.6);
+ add(dk,cx,y+6.2,cz+4,37,.4,27,false);addCollider(cx-18.5,cx+18.5,cz-9.5,cz+17.5,y+6.4,{bot:y+6});const sg=signMesh('🚔 PARADISE ISLES JAIL',16,1.8,'#101826','#ff5050');sg.position.set(cx,y+7.6,cz+17.4);sc.add(sg);
+ const C=JAIL.cell;add(dk,(C.x0+C.x1)/2,y+1.6,C.z0-.2,C.x1-C.x0,3.2,.4);add(dk,C.x0-.2,y+1.6,(C.z0+C.z1)/2,.4,3.2,C.z1-C.z0);add(dk,C.x1+.2,y+1.6,(C.z0+C.z1)/2,.4,3.2,C.z1-C.z0);
+ for(let x=C.x0+.4;x<C.x1;x+=.7){const b=mesh(box(.08,3.2,.08),bar,false);b.position.set(x,y+1.6,C.z1);sc.add(b);}addCollider(C.x0,C.x1,C.z1-.15,C.z1+.15,y+3.2);
+ const bed=mesh(box(1.4,.5,3),stdMat(0x4a5060,.9));bed.position.set(C.x0+1,y+.25,C.z0+2);sc.add(bed);const ph=mesh(box(.5,.8,.3),stdMat(0x1a1a1a,.5));ph.position.set(C.x1-.6,y+1.4,C.z0+.2);sc.add(ph);
+ xDesk(cx,cz+9,y,0);xNpc(cx,cz+7.6,y,0,0x1b2a4a);buildBooth(cx-24,cz+22,'🚔 Jail',0,y+.1);
+ XB.ints.push({career:1,info:()=>SAVE.jail&&nearXZ(P.pos,C.x1-.6,C.z0+.6,2.4)?{key:'E',text:`📞 Pay bail ⚡${SAVE.jail.bail.toLocaleString()} to get out`,act:payBail}:null});});
+function jailHud(){let h=$('#jailHud');if(!h){h=document.createElement('div');h.id='jailHud';h.style.cssText='position:fixed;top:140px;left:50%;transform:translateX(-50%);background:#3a0a10ee;color:#fff;padding:8px 16px;border-radius:12px;font:700 14px Arial,sans-serif;z-index:42;text-align:center;pointer-events:none;display:none';document.body.appendChild(h);}return h;}
+function jailTick(dt){const h=jailHud();if(!SAVE.jail||!careerOn()||!XB.world){h.style.display='none';return;}const C=JAIL.cell;
+ if(P.veh)exitVehicle(true);if(P.sky)P.sky=null;if(P.pos.x<C.x0-3||P.pos.x>C.x1+3||P.pos.z<C.z0-3||P.pos.z>C.z1+3||Math.abs(P.pos.y-JAIL.y)>4)jailPut();
+ P.pos.x=clamp(P.pos.x,C.x0+.5,C.x1-.5);P.pos.z=clamp(P.pos.z,C.z0+.5,C.z1-.6);
+ h.style.display='block';h.innerHTML=`🔒 IN JAIL · Bail ⚡${SAVE.jail.bail.toLocaleString()} · use the phone in your cell to pay<br><small style="font-weight:600;opacity:.85">There’s no other way out (except resetting the whole game in Settings)</small>`;}
+const _updateModeR=updateMode;updateMode=function(dt){_updateModeR(dt);try{jailTick(dt);}catch(e){}};
+/* record screen: in game (Y / 🚔) and in the lobby Stats tab */
+function recHTML(){const R=SAVE.rec,pts=R.pts;const row=(i,n,v)=>`<div style="display:flex;justify-content:space-between;padding:6px 10px;background:#ffffff10;border-radius:8px"><span>${i} ${n}</span><b>${v||0}</b></div>`;
+ return`<div style="margin:6px 0 10px"><div style="display:flex;justify-content:space-between;font-weight:700"><span>Record points</span><span>${pts}/${JAIL_AT}</span></div><div style="height:12px;background:#ffffff18;border-radius:8px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${Math.min(100,pts/JAIL_AT*100)}%;background:${pts>=JAIL_AT-5?'#ff4d4d':pts>=JAIL_AT/2?'#ffb020':'#5fe08a'}"></div></div>
+ <small style="opacity:.8">Speeding, red lights and stop signs = 1 point · crashing into cars = 1 · running from police = 3. Hit ${JAIL_AT} and you go to jail. Next bail: ⚡${bailFor((R.jailed||0)+1).toLocaleString()}.</small></div>
+ <div style="display:grid;gap:5px">${row('🚨','Times pulled over',R.pulled)}${row('🏎️','Speeding',R.speed)}${row('🚦','Red lights run',R.red)}${row('🛑','Stop signs rolled',R.stop)}${row('💥','Crashed into cars',R.crashes)}${row('🏃','Ran from police',R.ran)}${row('🎫','Tickets paid',R.tickets)}${row('🔒','Times in jail',R.jailed)}</div>${SAVE.jail?`<p style="color:#ff6a6a;font-weight:700">You’re in jail right now — bail ⚡${SAVE.jail.bail.toLocaleString()}.</p>`:''}`;}
+function openRecord(){xModal('recModal','🚔 DRIVING RECORD',460);$('#recModalB').innerHTML=recHTML();xOpen('recModal');}
+addEventListener('keydown',e=>{if(e.code!=='KeyY'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openRecord();});
+addTopBtn('tRec','🚔',openRecord);
+const _renderLobbyUIR=renderLobbyUI;renderLobbyUI=function(){const r=_renderLobbyUIR.apply(this,arguments);try{const sb=$('#statsBody');if(sb){let b=$('#statsRec');if(!b){b=document.createElement('div');b.id='statsRec';sb.after(b);}b.innerHTML='<h3>🚔 Driving record</h3>'+recHTML();}}catch(e){}return r;};
+/* ================= LABELED MAP (big map, M) ================= */
+function mapPlaces(){const L=[['🏥','Medical Center',-40,-40],['🏦','Bank',40,40],['🏁','Apex Motors',40,-40],['🏠','Paradise Realty',40,-120],['🔧','FixIt Repair',120,-120],['🚓','Police',120,120],['💎','Jewelry',-120,120],['🍕','Tony’s Pizza',-20,18],['🐶','Pet Shop',-60,18],['🚁','Helipad',200,-200],
+ ['⛵','Trading Post',MARINA.shop.x,MARINA.shop.z],['✈️','Airport',0,-600],['🎢','Fun Park',50,-772],['🚀','Rocket Launch',LAUNCH.x,LAUNCH.z],['🏡','Crystal Cove',(HOOD.x0+HOOD.x1)/2,(HOOD.z0+HOOD.z1)/2],
+ ['🏁','Speedway',-650,-100],['🍿','Drive-In',640,-400],['⚽','Car Soccer',-800,130],['🎈','Balloons',650,240],['🚗','Car Show',600,-250],['🎨','Custom Garage',465,-300],['🚔','Jail',JAIL.x,JAIL.z],['🪂','Canyon Zip',-350,380],['🪂','Mega Zip',-200,400]];
+ const own=BIZ.filter(b=>SAVE.biz.includes(b.id)).map(b=>b.n.replace(/^\S+\s/,''));L.push(['💼',own.length?`Business Center (you own: ${own.join(', ')})`:'Business Center',385,-300]);
+ if(SAVE.myHouse)L.push(['🏰','My Dream House',MYH.cx,MYH.cz]);
+ for(const id in(world.houses||{})){const H=world.houses[id];const own=(typeof ownsH==='function'&&ownsH(id))||(typeof ownsHood==='function'&&ownsHood(id));if(own&&H){const def=HOUSES.find(h=>h.id===id)||(typeof HOOD_HOUSES!=='undefined'&&HOOD_HOUSES.find(h=>h.id===id));L.push(['⭐','My house'+(def?': '+def.name:''),H.cx??H.x??0,H.cz??((H.z0+H.z1)/2||0)]);}}
+ for(const s of(typeof SPR!=='undefined'?SPR.shrines:[]))L.push(['✨','Sprite Shrine',s.x,s.z]);return L;}
+const _drawMapR=drawMap;drawMap=function(ctx,size,scaleM,rotate){const r=_drawMapR(ctx,size,scaleM,rotate);if(rotate||!world.MP||!world.MP.isles)return r;
+ try{const k=size/scaleM;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';const boxes=[],pl=[];
+  for(const [ic,n,x,z] of mapPlaces()){if(!isFinite(x)||!isFinite(z))continue;const a=x*k+size/2,b=z*k+size/2;if(a<0||b<0||a>size||b>size)continue;pl.push({ic,n,a,b});boxes.push({x:a,y:b,w:12,h:12});}
+  ctx.font='12px sans-serif';for(const q of pl)ctx.fillText(q.ic,q.a,q.b);ctx.font='bold 9px Arial,sans-serif';
+  const hit=(x,y,w,h)=>boxes.some(o=>Math.abs(o.x-x)<(o.w+w)/2&&Math.abs(o.y-y)<(o.h+h)/2);
+  for(const q of pl){const w=ctx.measureText(q.n).width+6,h=11;const cands=[[q.a,q.b+11],[q.a,q.b-11],[q.a+w/2+8,q.b],[q.a-w/2-8,q.b],[q.a,q.b+22],[q.a,q.b-22],[q.a+w/2+8,q.b+11],[q.a-w/2-8,q.b-11]];
+   let c=cands.find(([x,y])=>!hit(x,y,w,h));if(!c)c=cands[0];boxes.push({x:c[0],y:c[1],w,h});
+   if(Math.hypot(c[0]-q.a,c[1]-q.b)>14){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q.a,q.b);ctx.lineTo(c[0],c[1]);ctx.stroke();}
+   ctx.fillStyle='rgba(8,12,22,.78)';ctx.fillRect(c[0]-w/2,c[1]-h/2,w,h);ctx.fillStyle=/^My |you own/.test(q.n)?'#ffd23f':'#fff';ctx.fillText(q.n,c[0],c[1]+.5);}
+  ctx.restore();}catch(e){}return r;};
 
 
 }

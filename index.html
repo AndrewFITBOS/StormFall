@@ -5545,6 +5545,7 @@ function drawLabels(ctx,size,scaleM){const k=size/scaleM,lvl=MAPZ.lvl,P2=(x,z)=>
  const free=(x,y,w,h)=>!boxes.some(o=>Math.abs(o.x-x)<(o.w+w)/2+3&&Math.abs(o.y-y)<(o.h+h)/2+2);
  /* small icons first: shrines + sprite chests */
  for(const s of(typeof SPR!=='undefined'?SPR.shrines:[])){const [a,b]=P2(s.x,s.z);ctx.fillStyle='#7fe8ff';ctx.beginPath();ctx.arc(a,b,6,0,TAU);ctx.fill();ctx.fillStyle='#08303a';ctx.font='bold 9px Arial';ctx.fillText('✦',a,b+.5);}
+ for(const p of(typeof XPAD!=='undefined'?XPAD.list:[])){const [a,b]=P2(p.x,p.z);ctx.strokeStyle='#7fe8ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a,b,5,0,TAU);ctx.stroke();}
  for(const c of SPRC.list){const [a,b]=P2(c.x,c.z),on=sprcReady(c);ctx.fillStyle=on?'#b060ff':'rgba(120,90,150,.55)';ctx.fillRect(a-5,b-4,10,8);ctx.fillStyle=on?'#ffc640':'rgba(200,170,90,.5)';ctx.fillRect(a-5,b-1,10,2);}
  const L=mapPlaces().filter(p=>lvl===0?p.t<=0:p.t>=0).sort((a,b)=>(b.gold-a.gold));
  for(const p of L){const [a,b]=P2(p.x,p.z);if(a<-40||b<-20||a>size+40||b>size+20)continue;const txt=`${p.ic} ${p.n}`;ctx.font='bold 13px Arial,sans-serif';const w=ctx.measureText(txt).width+12,h=18;
@@ -5552,7 +5553,7 @@ function drawLabels(ctx,size,scaleM){const k=size/scaleM,lvl=MAPZ.lvl,P2=(x,z)=>
   if(x!==a||y!==b){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(a,b,2.5,0,TAU);ctx.fill();}
   pill(ctx,x,y,txt,p.gold);boxes.push({x,y,w,h});}
  /* legend */
- ctx.textAlign='left';ctx.font='bold 12px Arial,sans-serif';const lg=[['#7fe8ff','●','Sprite Shrine (extract sprites)'],['#b060ff','■','Sprite Chest (refills every 10 min)'],['#ffe066','✦','Wild sprite'],['#ffd23f','●','Yours']];
+ ctx.textAlign='left';ctx.font='bold 12px Arial,sans-serif';const lg=[['#7fe8ff','●','Sprite Shrine'],['#7fe8ff','◯','Extraction pad (stand on it)'],['#b060ff','■','Sprite Chest (refills every 10 min)'],['#ffe066','✦','Wild sprite'],['#ffd23f','●','Yours']];
  ctx.fillStyle='rgba(10,14,26,.82)';ctx.fillRect(10,size-14-lg.length*18-22,262,lg.length*18+26);lg.forEach(([c,s,t],i)=>{const y=size-14-(lg.length-i)*18;ctx.fillStyle=c;ctx.fillText(s,20,y);ctx.fillStyle='#fff';ctx.fillText(t,36,y);});
  ctx.fillStyle='#ffd23f';ctx.fillText(`🔍 ${MAPZ.names[lvl]} · mouse wheel or + / − to zoom`,20,size-14);ctx.restore();}
 function miniExtras(ctx,size,scaleM){const pp=PE.pos,k=size/scaleM;ctx.save();ctx.beginPath();ctx.arc(size/2,size/2,size/2,0,TAU);ctx.clip();ctx.translate(size/2,size/2);ctx.rotate(-Math.PI/2-Math.atan2(Math.cos(camYaw),Math.sin(camYaw)));ctx.textAlign='center';ctx.textBaseline='middle';
@@ -5570,6 +5571,78 @@ function mapBarSync(){const bar=$('#mapBar');if(!bar)return;bar.querySelectorAll
 addEventListener('wheel',e=>{if(state!=='game'||typeof mapOpen==='undefined'||!mapOpen||!world.MP||!world.MP.isles)return;MAPZ.lvl=clamp(MAPZ.lvl+(e.deltaY<0?1:-1),0,2);mapBarSync();},{passive:true});
 addEventListener('keydown',e=>{if(state!=='game'||typeof mapOpen==='undefined'||!mapOpen)return;if(e.key==='+'||e.key==='='){MAPZ.lvl=Math.min(2,MAPZ.lvl+1);mapBarSync();}if(e.key==='-'||e.key==='_'){MAPZ.lvl=Math.max(0,MAPZ.lvl-1);mapBarSync();}});
 const _updateModeMZ=updateMode;updateMode=function(dt){_updateModeMZ(dt);const bar=$('#mapBar');if(bar){const show=typeof mapOpen!=='undefined'&&mapOpen&&state==='game'&&world.MP&&world.MP.isles;bar.style.display=show?'flex':'none';if(show&&!bar.dataset.s){bar.dataset.s=1;mapBarSync();}}};
+/* ================= SPRITE EXTRACTION PADS + PORTABLE EXTRACTOR · WALK-IN BUSINESSES ================= */
+/* ---- extraction pads: stand on the glowing pad for 3 seconds (like Fortnite) ---- */
+const XPAD={list:[],match:null,t:0,cur:null};
+const XPAD_ISLE=[[-300,-480],[480,450],[-380,-180],[180,-470],[-200,-720],[120,560],[330,330],[-330,120]];
+function xpadAdd(x,z,y){y=y??Math.max(groundH(x,z),roofAt(x,z,999),0);const g=new THREE.Group();g.position.set(x,y+.06,z);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,2.8,40),new THREE.MeshBasicMaterial({color:0x7fe8ff,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;g.add(ring);
+ const disk=new THREE.Mesh(new THREE.CircleGeometry(2.2,40),new THREE.MeshBasicMaterial({color:0x2a8aa8,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));disk.rotation.x=-Math.PI/2;g.add(disk);
+ const col=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,4,32,1,true),new THREE.MeshBasicMaterial({color:0x7fe8ff,transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide}));col.position.y=2;g.add(col);
+ world.scene.add(g);if(match.objs)match.objs.push(g);const p={x,z,y,g,ring};XPAD.list.push(p);return p;}
+function xpadSetup(){for(const p of XPAD.list)(p.g.parent||world.scene).remove(p.g);XPAD.list=[];XPAD.match=match;XPAD.cur=null;
+ if(world.MP&&world.MP.isles){for(const [x,z] of XPAD_ISLE){const h=groundH(x,z);if(h>.5)xpadAdd(x,z);}}else{for(const q of[...(world.spots||[])].sort(()=>Math.random()-.5).slice(0,4))xpadAdd(q.x+8,q.z-6);}}
+function xpadTick(dt){if(!sprOkMode())return;if(XPAD.match!==match)xpadSetup();const pp=P.pos;let on=null;for(const p of XPAD.list){p.ring.rotation.z+=dt;if(!P.veh&&Math.hypot(pp.x-p.x,pp.z-p.z)<2.6&&Math.abs(pp.y-p.y)<2.5)on=p;}
+ if(on&&SPR.active&&SPR.found){if(XPAD.cur!==on){XPAD.cur=on;XPAD.t=0;}XPAD.t+=dt;const k=Math.min(1,XPAD.t/3);if(Math.random()<.5)puff(pp.x+rnd(-1.5,1.5),pp.y+.3,pp.z+rnd(-1.5,1.5),{life:.8,size:.3,vy:3,color:0x7fe8ff,add:1});
+  toastOnce(`✨ Extracting ${SPR.active.v.n} ${SPR.active.b.n}… ${Math.round(k*100)}%`);if(k>=1){XPAD.t=0;sprExtract();}}else{XPAD.cur=null;XPAD.t=0;}}
+let _toT=0;function toastOnce(t){const n=performance.now();if(n-_toT>250){_toT=n;toast(t,400);}}
+/* ---- portable extractor: P, then L (or Yes) ---- */
+SAVE.pex??=2;
+function usePex(){if(!sprOkMode())return;const s=SPR.active;if(!s||!SPR.found){toast(s?'Your sprite is already saved in your collection':'You need a sprite you found to extract',2000);return;}
+ if((SAVE.pex|0)<=0){toast('No Portable Extractors left — find them in Sprite Chests or buy one in the ✨ menu (I)',2600);return;}
+ xModal('pexModal','🧲 PORTABLE EXTRACTOR',420);$('#pexModalB').innerHTML=`<p style="text-align:center"><img src="${sprIcon(s)}" style="width:64px"><br>Extract <b>${s.v.n} ${s.b.n}</b> right here?<br><small>Uses 1 of your ${SAVE.pex} Portable Extractor${SAVE.pex===1?'':'s'}.</small></p><div class="row"><button class="btn" id="pexYes">✔ Yes (L)</button></div>`;
+ xOpen('pexModal');const go=()=>{xClose('pexModal');SAVE.pex--;persist();SND.tone(500,.4,'sine',.1,1400);setTimeout(()=>sprExtract(),300);};$('#pexYes').onclick=go;
+ $('#pexModal').onkeydown=e=>{e.stopPropagation();if(e.code==='KeyL'||e.key==='Enter')go();if(e.key==='Escape')xClose('pexModal');};setTimeout(()=>$('#pexYes').focus(),30);}
+addEventListener('keydown',e=>{if(e.repeat||state!=='game')return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+ if(e.code==='KeyL'&&!$('#pexModal')?.classList.contains('hidden')&&$('#pexModal')){e.stopImmediatePropagation();const b=$('#pexYes');if(b)b.click();return;}
+ if(e.code==='KeyP'&&!paused)usePex();},true);
+addTopBtn('tPex','🧲',usePex);
+const _sprcOpenP=sprcOpen;sprcOpen=function(c){const was=sprcReady(c);_sprcOpenP(c);if(was&&Math.random()<.35){SAVE.pex=(SAVE.pex|0)+1;persist();setTimeout(()=>toast('🧲 You also found a Portable Extractor!',2200),600);}};
+const _openSpritesP=openSprites;openSprites=function(){_openSpritesP();const b=$('#sprModalB');if(!b)return;b.insertAdjacentHTML('afterbegin',`<div style="display:flex;gap:8px;align-items:center;background:#ffffff10;border-radius:10px;padding:8px;margin-bottom:8px"><span style="flex:1">🧲 Portable Extractors: <b>${SAVE.pex|0}</b> · press <b>P</b> anywhere to extract the sprite you’re carrying</span><button class="btn" id="pexBuy">Buy 1 · ⚡25,000</button></div>`);
+ $('#pexBuy').onclick=()=>{if(SAVE.volts<25000){toast('You need ⚡25,000',1600);return;}SAVE.volts-=25000;SAVE.pex=(SAVE.pex|0)+1;persist();SND.buy();xClose('sprModal');openSprites();};};
+/* ---- walk-in businesses ---- */
+XSITES.bizA={x0:80,x1:280,z0:-420,z1:-345,y:12};XSITES.bizB={x0:450,x1:600,z0:-540,z1:-455,y:9};
+const ownsBiz=id=>SAVE.biz.includes(id);
+const BIZPLACES=[{id:'hotel',ic:'🏨',n:'Grand Storm Hotel',x:150,z:-385},{id:'studio',ic:'🎬',n:'Stormfall Cinema',x:228,z:-385},{id:'arcade',ic:'🕹️',n:'Neon Arcade',x:480,z:-500},{id:'wash',ic:'🚿',n:'Splash Car Wash',x:540,z:-500},{id:'lemon',ic:'🍋',n:'Lemonade Stand',x:584,z:-470},{id:'pizza',ic:'🍕',n:'Tony’s Pizza',x:-20,z:18}];
+function payOrFree(id,price,what,f){if(ownsBiz(id)){f();toast(`⭐ Free — you own this business!`,1600);return;}if(SAVE.volts<price){toast(`${what} costs ⚡${price}`,1800);return;}SAVE.volts-=price;persist();f();}
+const HOTEL={room:{x:150,z:-392,y:XSITES.bizA.y+9}};
+XBUILD.push(()=>{const A=XSITES.bizA,B=XSITES.bizB,sc=world.scene;
+ /* HOTEL: lobby + a room upstairs */
+ const hy=A.y;pavilion(150,-385,hy,24,18,7,0xc9a46a,'🏨 GRAND STORM HOTEL');for(let f=1;f<=3;f++){const t=mesh(box(24,6,18),stdMat(0xd8c49a,.7),true,true);t.position.set(150,hy+7.4+f*6-3,-385);sc.add(t);for(let w=-4;w<=4;w++){const win=mesh(box(1.6,2.2,.1),glowMat(0xffe0a0,.6),false);win.position.set(150+w*2.5,hy+7.4+f*6-3,-385+9.06);sc.add(win);}}
+ xDesk(150,-390,hy,0);xNpc(150,-391.6,hy,0,0x7a1a2a);
+ const R=HOTEL.room;const fl=mesh(box(10,.3,8),stdMat(0x8a5a3a,.8),false,true);fl.position.set(R.x,R.y-.15,R.z);sc.add(fl);addCollider(R.x-5,R.x+5,R.z-4,R.z+4,R.y,{bot:R.y-.5});
+ for(const [x0,x1,z0,z1] of[[-5,5,-4,-3.8],[-5,5,3.8,4],[-5,-4.8,-4,4],[4.8,5,-4,4]]){const w=mesh(box(x1-x0,3.2,z1-z0),stdMat(0xe8dcc8,.9),false,true);w.position.set(R.x+(x0+x1)/2,R.y+1.6,R.z+(z0+z1)/2);sc.add(w);addCollider(R.x+x0,R.x+x1,R.z+z0,R.z+z1,R.y+3.2,{bot:R.y});}
+ const ceil=mesh(box(10,.2,8),stdMat(0xffffff,.9),false);ceil.position.set(R.x,R.y+3.3,R.z);sc.add(ceil);addCollider(R.x-5,R.x+5,R.z-4,R.z+4,R.y+3.5,{bot:R.y+3.2});
+ const bed=mesh(box(2.2,.6,3),stdMat(0xf4f4f4,.8),true,true);bed.position.set(R.x-2.6,R.y+.3,R.z-1.8);sc.add(bed);const blk=mesh(box(2.2,.1,1.8),stdMat(0x2a4a8a,.8));blk.position.set(R.x-2.6,R.y+.65,R.z-1.2);sc.add(blk);
+ const tv=mesh(box(2.4,1.4,.1),glowMat(0x3a6aaa,.8),false);tv.position.set(R.x+2.8,R.y+1.6,R.z-3.7);sc.add(tv);const lamp=new THREE.PointLight(0xffe0b0,1.2,10);lamp.position.set(R.x,R.y+3,R.z);sc.add(lamp);
+ const dr=mesh(box(1.2,2.2,.1),stdMat(0x5a3a22,.7),false);dr.position.set(R.x+2,R.y+1.1,R.z+3.75);sc.add(dr);
+ XB.ints.push({info:()=>{if(P.veh)return null;if(nearXZ(P.pos,150,-388.4,2.6)&&Math.abs(P.pos.y-hy)<3)return{key:'E',text:ownsBiz('hotel')?'🏨 Get your room (free — you own the hotel)':'🏨 Get a room · ⚡500 a night',act:()=>payOrFree('hotel',500,'A room',()=>{P.pos.set(R.x+1,R.y+.2,R.z+2);P.vel.set(0,0,0);toast('🛎️ Welcome to your room! Sleep in the bed, or use the door to go back down',3000);SND.ui();})};
+  if(Math.abs(P.pos.y-R.y)<2&&nearXZ(P.pos,R.x-2.6,R.z-1.8,2.4))return{key:'E',text:'😴 Sleep (heal up and wake up in the morning)',act:hotelSleep};
+  if(Math.abs(P.pos.y-R.y)<2&&nearXZ(P.pos,R.x+2,R.z+3.4,1.8))return{key:'E',text:'🚪 Leave your room',act:()=>{P.pos.set(150,hy+.2,-379);P.vel.set(0,0,0);}};return null;}});
+ /* CINEMA */
+ pavilion(228,-385,hy,24,26,8,0x2a1a4a,'🎬 STORMFALL CINEMA');const scr=mesh(new THREE.PlaneGeometry(18,8),typeof movieMat==='function'?movieMat():stdMat(0x111111),false);scr.position.set(228,hy+4.6,-397.7);sc.add(scr);
+ for(let r=0;r<5;r++)for(let s=-4;s<=4;s++){if(s===0)continue;const seat=mesh(box(1,.9,1),stdMat(0xa01a2a,.8),true,true);seat.position.set(228+s*1.6,hy+.45+r*.35,-389+r*2.2);sc.add(seat);}
+ if(world.hood&&world.hood.screens)world.hood.screens.push({x:228,y:hy+.1,z:-388,r:12,cinema:1});xNpc(238,-376,hy,Math.PI,0x2a1a4a);
+ XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,228,-386,11)&&Math.abs(P.pos.y-hy)<4?{key:'E',text:MV.sel>=0?`🎬 Now showing: ${MOVIES[MV.sel].title} · pick another`:(ownsBiz('studio')?'🎬 Pick a movie (free — you own the studio)':'🎬 Buy a ticket · ⚡50'),act:()=>{if(MV.sel>=0)return openMovies();payOrFree('studio',50,'A movie ticket',openMovies);}}:null});
+ /* ARCADE */
+ const by=B.y;pavilion(480,-500,by,18,14,6,0x1a1a3a,'🕹️ NEON ARCADE');const cols=[0xff3b8a,0x3bd0ff,0xffd23f,0x5fe08a,0xa060ff,0xff8a30];
+ ALL_GAMES.slice(0,6).forEach(([id,name],i)=>{const x=473+(i%3)*7,z=i<3?-505:-499;const cab=mesh(box(1.4,2.2,1),stdMat(0x15151f,.5),true,true);cab.position.set(x,by+1.1,z);sc.add(cab);addCollider(x-.7,x+.7,z-.5,z+.5,by+2.2);
+  const s=mesh(box(1.1,.8,.05),glowMat(cols[i],1.8),false);s.position.set(x,by+1.5,z+.53);sc.add(s);
+  XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,x,z+1.2,1.3)&&Math.abs(P.pos.y-by)<2?{key:'E',text:`🕹️ Play ${name}${ownsBiz('arcade')?' (free)':' · ⚡25'}`,act:()=>payOrFree('arcade',25,'A game',()=>openArcade(id))}:null});});
+ /* CAR WASH */
+ pavilion(540,-500,by,10,16,5,0x2a8ad8,'🚿 SPLASH CAR WASH');for(let i=0;i<4;i++){const b=mesh(new THREE.CylinderGeometry(.5,.5,3.6,10),stdMat([0x3a8aff,0xff5aa0,0xffd23f,0x5fe08a][i],.9),false);b.position.set(540+(i%2?3:-3),by+2,-504+Math.floor(i/2)*6);sc.add(b);}
+ ring(540,-500,3.5,0x3fd0ff,by+.15);
+ XB.ints.push({info:()=>P.veh&&nearXZ(P.veh.pos,540,-500,5)&&Math.abs(P.veh.pos.y-by)<3?{key:'E',text:ownsBiz('wash')?'🚿 Wash my car (free — you own it)':'🚿 Wash my car · ⚡100 (fixes dents too)',act:()=>payOrFree('wash',100,'A car wash',carWash)}:null});
+ /* LEMONADE */
+ const st=mesh(box(3,1.2,1.4),stdMat(0xffe070,.7),true,true);st.position.set(584,by+.6,-470);sc.add(st);addCollider(582.5,585.5,-470.7,-469.3,by+1.2);const sh=mesh(box(3.4,.1,2),stdMat(0xff6a8a,.8));sh.position.set(584,by+2.6,-470);sc.add(sh);
+ for(const x of[582.6,585.4]){const p=mesh(box(.1,1.4,.1),stdMat(0xffffff));p.position.set(x,by+1.9,-470.6);sc.add(p);}const sg=signMesh('🍋 LEMONADE',3,.6,'#fff7c0','#a06a00');sg.position.set(584,by+1.6,-469.25);sc.add(sg);xNpc(584,-471.4,by,0,0xffd23f);
+ XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,584,-468.4,2)&&Math.abs(P.pos.y-by)<2?{key:'E',text:ownsBiz('lemon')?'🍋 Grab a lemonade (free)':'🍋 Buy a lemonade · ⚡20 (+25 health)',act:()=>payOrFree('lemon',20,'Lemonade',()=>{P.hp=Math.min(100,P.hp+25);SND.tone(880,.15,'sine',.1);toast('🍋 Refreshing! +25 health',1600);})}:null});
+ buildBooth(120,-345+6,'🏨 Hotel & Cinema',0,hy+.1);buildBooth(500,-458,'🕹️ Arcade & Car Wash',0,by+.1);});
+function hotelSleep(){P.hp=100;if(match.mode==='career'&&match.dayT!=null){const t=((match.dayT%DAY_LEN)+DAY_LEN)%DAY_LEN,wake=40;match.dayT+=((wake-t)+DAY_LEN)%DAY_LEN||DAY_LEN;}const f=$('#flash')||document.body;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#000;z-index:80;transition:opacity 1.2s;opacity:1;pointer-events:none';document.body.appendChild(ov);setTimeout(()=>ov.style.opacity=0,900);setTimeout(()=>ov.remove(),2200);toast('☀️ Good morning! You’re fully rested',2400);}
+function carWash(){const v=P.veh;if(!v)return;if(isMine(v))SAVE.carDmg[v.id]=0;v.dmg=0;if(typeof clearDents==='function')clearDents(v);persist();for(let i=0;i<40;i++)puff(v.pos.x+rnd(-2,2),v.pos.y+rnd(.5,2.5),v.pos.z+rnd(-2,2),{life:1.4,size:.8,grow:1.5,vy:rnd(.5,2),color:i%3?0xffffff:0x9fe0ff,a:.8});SND.tone(300,.8,'sine',.06,600);toast('✨ Sparkling clean — dents fixed!',2000);}
+/* add businesses to the map + legend entry */
+const _mapPlacesB=mapPlaces;mapPlaces=function(){const L=_mapPlacesB().filter(p=>p.n!=='Pizza');for(const b of BIZPLACES){const own=ownsBiz(b.id);L.push({ic:b.ic,n:own?`${b.n} (yours)`:b.n,x:b.x,z:b.z,t:b.id==='pizza'?1:0,gold:own});}return L;};
+const _updateModeXP=updateMode;updateMode=function(dt){_updateModeXP(dt);try{xpadTick(dt);}catch(e){console.warn(e);}};
 
 
 }

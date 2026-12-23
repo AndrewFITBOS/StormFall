@@ -5387,7 +5387,7 @@ function sprIcon(s,lock){const k=s.id+(lock?'L':'');if(sprIcons[k])return sprIco
  return sprIcons[k]=c.toDataURL();}
 /* ---------- world: wild sprites, chest drops, shrines ---------- */
 function sprOkMode(){return state==='game'&&match&&!match.ended;}
-function sprSpot(near){for(let k=0;k<30;k++){let x,z;if(near){const a=Math.random()*TAU,r=rnd(60,170);x=P.pos.x+Math.cos(a)*r;z=P.pos.z+Math.sin(a)*r;}else{const s=pick(world.spots||[{x:0,z:0}]);x=s.x+rnd(-12,12);z=s.z+rnd(-12,12);}
+function sprSpot(near){for(let k=0;k<30;k++){let x,z;if(near){const a=Math.random()*TAU,r=rnd(30,110);x=P.pos.x+Math.cos(a)*r;z=P.pos.z+Math.sin(a)*r;}else{const s=pick(world.spots||[{x:0,z:0}]);x=s.x+rnd(-12,12);z=s.z+rnd(-12,12);}
   const h=groundH(x,z);if(h<.5)continue;if(colsNear(x,z).some(c=>x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1&&c.top>h+.5))continue;return new V3(x,h,z);}return null;}
 function sprDrop(s,p,wild){const g=sprModel(s);g.position.copy(p);world.scene.add(g);const ring=new THREE.Mesh(new THREE.RingGeometry(.55,.7,24),new THREE.MeshBasicMaterial({color:new THREE.Color(SPR_VARS.find(v=>v===s.v).ui),transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.x,p.y+.05,p.z);world.scene.add(ring);
  const o={s,g,ring,p:p.clone(),home:p.clone(),t:Math.random()*10,wild,tgt:null};SPR.wild.push(o);return o;}
@@ -5398,9 +5398,9 @@ function sprShrine(x,z){const y=Math.max(groundH(x,z),roofAt(x,z,999),0),g=new T
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,60,8,1,true),new THREE.MeshBasicMaterial({color:0x7fe8ff,transparent:true,opacity:.12,depthWrite:false}));beam.position.y=33;g.add(beam);
  world.scene.add(g);if(match.objs)match.objs.push(g);SPR.shrines.push({x,z,y,g,gem});}
 const ISLE_SHRINES=[[425,-285],[-650,-40],[650,262],[-770,178]];
-function sprSetup(){for(const o of SPR.wild){(o.g.parent||world.scene).remove(o.g);(o.ring.parent||world.scene).remove(o.ring);}for(const sh of SPR.shrines)(sh.g.parent||world.scene).remove(sh.g);SPR.match=match;SPR.wild=[];SPR.shrines=[];SPR.spawnT=4;SPR.found=false;SPR.active=SAVE.spriteEq&&SAVE.sprites[SAVE.spriteEq]?sprById(SAVE.spriteEq):null;sprFollow();SPR.shAcc=0;SPR.vMatch=0;
+function sprSetup(){for(const o of SPR.wild){(o.g.parent||world.scene).remove(o.g);(o.ring.parent||world.scene).remove(o.ring);}for(const sh of SPR.shrines)(sh.g.parent||world.scene).remove(sh.g);SPR.match=match;SPR.wild=[];SPR.shrines=[];SPR.spawnT=2;SPR.found=false;SPR.active=SAVE.spriteEq&&SAVE.sprites[SAVE.spriteEq]?sprById(SAVE.spriteEq):null;sprFollow();SPR.shAcc=0;SPR.vMatch=0;
  if(world.MP&&world.MP.isles)for(const [x,z] of ISLE_SHRINES)sprShrine(x,z);else{const sp=[...(world.spots||[])].sort(()=>Math.random()-.5).slice(0,3);for(const q of sp)sprShrine(q.x+6,q.z+6);}
- if(match.mode==='br')for(let i=0;i<5;i++){const p=sprSpot(false);if(p)sprDrop(rollSprite(),p,true);}
+ if(match.mode==='br')for(let i=0;i<5;i++){const p=sprSpot(false);if(p)sprDrop(rollSprite(),p,true);}else setTimeout(()=>{if(SPR.match!==match)return;for(let i=0;i<3;i++){const p=sprSpot(true);if(p)sprDrop(rollSprite(),p,true);}},1500);
  if(SPR.active&&SPR.active.b.pw==='shield')P.armor=Math.max(P.armor,Math.min(100,40*SPR.active.v.m));}
 function sprFollow(){if(SPR.follow){(SPR.follow.parent||world.scene).remove(SPR.follow);SPR.follow=null;}if(!SPR.active)return;const g=sprModel(SPR.active);g.scale.setScalar(.6);world.scene.add(g);SPR.follow=g;}
 function sprTake(o){const prev=SPR.active,prevFound=SPR.found;sprRemove(o);SPR.active=o.s;SPR.found=true;sprFollow();SND.tone(1200,.12,'sine',.12);setTimeout(()=>SND.tone(1600,.12,'sine',.1),110);
@@ -5439,7 +5439,7 @@ function sprTick(dt){SPR.wps.length=0;const h=sprHud();if(!sprOkMode()){h.style.
   const hop=Math.abs(Math.sin(o.t*4))*.25;o.g.position.set(o.p.x,o.p.y+hop,o.p.z);o.ring.position.set(o.p.x,o.p.y+.05,o.p.z);if(o.g.userData.spin)o.g.userData.spin.rotation.y+=dt*4;}
  for(const sh of SPR.shrines)sh.gem.rotation.y+=dt*1.5;
  if(match.mode!=='br'){SPR.spawnT-=dt;for(const o of[...SPR.wild])if(o.wild&&Math.hypot(o.p.x-P.pos.x,o.p.z-P.pos.z)>320)sprRemove(o);
-  if(SPR.spawnT<=0){SPR.spawnT=35;if(SPR.wild.filter(o=>o.wild).length<4&&!P.sky){const p=sprSpot(true);if(p)sprDrop(rollSprite(),p,true);}}}
+  if(SPR.spawnT<=0){SPR.spawnT=20;if(SPR.wild.filter(o=>o.wild).length<6&&!P.sky){const p=sprSpot(true);if(p){const o=sprDrop(rollSprite(),p,true);if(match.mode==='career'&&Math.random()<.5)toast(`✨ A wild ${o.s.b.n} is nearby — look for ✦ on your map`,2200);}}}}
  sprPowers(dt);}
 const _updateModeSP=updateMode;updateMode=function(dt){_updateModeSP(dt);try{sprTick(dt);}catch(e){console.warn(e);}};
 const _playerDownSP=playerDown;playerDown=function(src){const was=P.dead;const r=_playerDownSP(src);try{if(!was&&P.dead&&SPR.active&&SPR.found){const lost=SPR.active;const p=P.pos.clone();p.y=Math.max(groundH(p.x,p.z),0);sprDrop(lost,p,false);SPR.active=SAVE.spriteEq&&SAVE.sprites[SAVE.spriteEq]?sprById(SAVE.spriteEq):null;SPR.found=false;sprFollow();toast(`💨 You dropped ${lost.v.n} ${lost.b.n} — it wasn’t extracted`,2600);}}catch(e){}return r;};
@@ -5504,24 +5504,72 @@ function openRecord(){xModal('recModal','🚔 DRIVING RECORD',460);$('#recModalB
 addEventListener('keydown',e=>{if(e.code!=='KeyY'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openRecord();});
 addTopBtn('tRec','🚔',openRecord);
 const _renderLobbyUIR=renderLobbyUI;renderLobbyUI=function(){const r=_renderLobbyUIR.apply(this,arguments);try{const sb=$('#statsBody');if(sb){let b=$('#statsRec');if(!b){b=document.createElement('div');b.id='statsRec';sb.after(b);}b.innerHTML='<h3>🚔 Driving record</h3>'+recHTML();}}catch(e){}return r;};
-/* ================= LABELED MAP (big map, M) ================= */
-function mapPlaces(){const L=[['🏥','Medical Center',-40,-40],['🏦','Bank',40,40],['🏁','Apex Motors',40,-40],['🏠','Paradise Realty',40,-120],['🔧','FixIt Repair',120,-120],['🚓','Police',120,120],['💎','Jewelry',-120,120],['🍕','Tony’s Pizza',-20,18],['🐶','Pet Shop',-60,18],['🚁','Helipad',200,-200],
- ['⛵','Trading Post',MARINA.shop.x,MARINA.shop.z],['✈️','Airport',0,-600],['🎢','Fun Park',50,-772],['🚀','Rocket Launch',LAUNCH.x,LAUNCH.z],['🏡','Crystal Cove',(HOOD.x0+HOOD.x1)/2,(HOOD.z0+HOOD.z1)/2],
- ['🏁','Speedway',-650,-100],['🍿','Drive-In',640,-400],['⚽','Car Soccer',-800,130],['🎈','Balloons',650,240],['🚗','Car Show',600,-250],['🎨','Custom Garage',465,-300],['🚔','Jail',JAIL.x,JAIL.z],['🪂','Canyon Zip',-350,380],['🪂','Mega Zip',-200,400]];
- const own=BIZ.filter(b=>SAVE.biz.includes(b.id)).map(b=>b.n.replace(/^\S+\s/,''));L.push(['💼',own.length?`Business Center (you own: ${own.join(', ')})`:'Business Center',385,-300]);
- if(SAVE.myHouse)L.push(['🏰','My Dream House',MYH.cx,MYH.cz]);
- for(const id in(world.houses||{})){const H=world.houses[id];const own=(typeof ownsH==='function'&&ownsH(id))||(typeof ownsHood==='function'&&ownsHood(id));if(own&&H){const def=HOUSES.find(h=>h.id===id)||(typeof HOOD_HOUSES!=='undefined'&&HOOD_HOUSES.find(h=>h.id===id));L.push(['⭐','My house'+(def?': '+def.name:''),H.cx??H.x??0,H.cz??((H.z0+H.z1)/2||0)]);}}
- for(const s of(typeof SPR!=='undefined'?SPR.shrines:[]))L.push(['✨','Sprite Shrine',s.x,s.z]);return L;}
-const _drawMapR=drawMap;drawMap=function(ctx,size,scaleM,rotate){const r=_drawMapR(ctx,size,scaleM,rotate);if(rotate||!world.MP||!world.MP.isles)return r;
- try{const k=size/scaleM;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';const boxes=[],pl=[];
-  for(const [ic,n,x,z] of mapPlaces()){if(!isFinite(x)||!isFinite(z))continue;const a=x*k+size/2,b=z*k+size/2;if(a<0||b<0||a>size||b>size)continue;pl.push({ic,n,a,b});boxes.push({x:a,y:b,w:12,h:12});}
-  ctx.font='12px sans-serif';for(const q of pl)ctx.fillText(q.ic,q.a,q.b);ctx.font='bold 9px Arial,sans-serif';
-  const hit=(x,y,w,h)=>boxes.some(o=>Math.abs(o.x-x)<(o.w+w)/2&&Math.abs(o.y-y)<(o.h+h)/2);
-  for(const q of pl){const w=ctx.measureText(q.n).width+6,h=11;const cands=[[q.a,q.b+11],[q.a,q.b-11],[q.a+w/2+8,q.b],[q.a-w/2-8,q.b],[q.a,q.b+22],[q.a,q.b-22],[q.a+w/2+8,q.b+11],[q.a-w/2-8,q.b-11]];
-   let c=cands.find(([x,y])=>!hit(x,y,w,h));if(!c)c=cands[0];boxes.push({x:c[0],y:c[1],w,h});
-   if(Math.hypot(c[0]-q.a,c[1]-q.b)>14){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q.a,q.b);ctx.lineTo(c[0],c[1]);ctx.stroke();}
-   ctx.fillStyle='rgba(8,12,22,.78)';ctx.fillRect(c[0]-w/2,c[1]-h/2,w,h);ctx.fillStyle=/^My |you own/.test(q.n)?'#ffd23f':'#fff';ctx.fillText(q.n,c[0],c[1]+.5);}
-  ctx.restore();}catch(e){}return r;};
+/* ================= SPRITE CHESTS + EASY-TO-READ BIG MAP (zoom levels, clean labels, legend) ================= */
+const SPRC_ISLE=[[-600,-380],[-450,150],[-850,-100],[300,600],[-100,-320],[150,450],[700,400],[450,-560],[-700,-500],[600,550]];
+const SPRC_REFILL=10*60*1000;SAVE.sprChest??={};
+const SPRC={match:null,list:[]};
+function sprcReady(c){return c.br?!c.used:Date.now()-(SAVE.sprChest[c.id]||0)>SPRC_REFILL;}
+function sprcModel(c){const g=new THREE.Group();g.position.set(c.x,c.y,c.z);const wood=mesh(box(1.5,.85,1),new THREE.MeshStandardMaterial({color:0x5a2a8a,roughness:.6}));wood.position.y=.43;g.add(wood);
+ const trim=mesh(box(1.56,.14,1.06),stdMat(0xffc640,.3,1));trim.position.y=.86;g.add(trim);const lock=mesh(box(.22,.26,.06),stdMat(0xffc640,.3,1));lock.position.set(0,.6,.52);g.add(lock);
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),glowMat(0xc070ff,2.4));gem.position.y=1.35;g.add(gem);const lt=new THREE.PointLight(0xb070ff,1.3,10);lt.position.y=1.4;g.add(lt);
+ world.scene.add(g);if(match.objs)match.objs.push(g);c.g=g;c.gem=gem;c.lt=lt;addCollider(c.x-.75,c.x+.75,c.z-.5,c.z+.5,c.y+.9);}
+function sprcSetup(){for(const c of SPRC.list)if(c.g)(c.g.parent||world.scene).remove(c.g);SPRC.match=match;SPRC.list=[];
+ if(world.MP&&world.MP.isles){if(match.mode==='br')return;SPRC_ISLE.forEach(([x,z],i)=>{const c={id:'isle'+i,x,z,y:Math.max(groundH(x,z),0)};sprcModel(c);SPRC.list.push(c);});}
+ else{const sp=[...(world.spots||[])].sort(()=>Math.random()-.5).slice(0,4);sp.forEach((q,i)=>{const x=q.x-5,z=q.z+5,c={id:'br'+i,br:1,x,z,y:Math.max(groundH(x,z),roofAt(x,z,999),0)};sprcModel(c);SPRC.list.push(c);});}}
+function sprcOpen(c){if(!sprcReady(c))return;if(c.br)c.used=1;else{SAVE.sprChest[c.id]=Date.now();persist();}const s=rollSprite();const p=new V3(c.x+1.6,c.y,c.z+1.2);sprDrop(s,p,false);
+ for(let i=0;i<24;i++)puff(c.x,c.y+1,c.z,{life:1,size:.5,vy:rnd(2,6),vx:rnd(-3,3),vz:rnd(-3,3),color:0xd0a0ff,add:1});SND.tone(700,.12,'triangle',.12);setTimeout(()=>SND.tone(1100,.18,'sine',.12),120);toast(`✨ The Sprite Chest had a ${s.v.n} ${s.b.n}! Pick it up`,2400);}
+function sprcInfo(){if(!sprOkMode()||P.dead||P.veh||P.sky)return null;for(const c of SPRC.list)if(Math.hypot(P.pos.x-c.x,P.pos.z-c.z)<2.4&&Math.abs(P.pos.y-c.y)<2){if(sprcReady(c))return{key:'E',text:'Open the Sprite Chest',act:()=>sprcOpen(c)};
+  const left=Math.ceil((SPRC_REFILL-(Date.now()-(SAVE.sprChest[c.id]||0)))/60000);return{text:c.br?'Empty Sprite Chest':`Empty — this Sprite Chest refills in ${left} min`};}return null;}
+const _interactInfoSC=interactInfo;interactInfo=function(){const a=sprcInfo();if(a&&a.act)return a;const b=_interactInfoSC();return b||a;};
+function sprcTick(dt){if(!sprOkMode())return;if(SPRC.match!==match)sprcSetup();for(const c of SPRC.list){const on=sprcReady(c);c.gem.visible=on;c.lt.visible=on;if(on)c.gem.rotation.y+=dt*2;}}
+const _updateModeSC=updateMode;updateMode=function(dt){_updateModeSC(dt);try{sprcTick(dt);}catch(e){console.warn(e);}};
+/* ---------- the map ---------- */
+const MAPZ={lvl:0,scales:[3200,1500,700],names:['Whole island','Closer','City']};
+function mapPlaces(){const L=[],add=(ic,n,x,z,t=0,gold=false)=>L.push({ic,n,x,z,t,gold});
+ /* city (only when zoomed in) */
+ add('🏥','Medical Center',-40,-40,1);add('🏦','Bank',40,40,1);add('🏁','Apex Motors',40,-40,1);add('🏠','Realty',40,-120,1);add('🔧','FixIt Repair',120,-120,1);add('🚓','Police',120,120,1);
+ add('💎','Jewelry',-120,120,1);add('🍕','Pizza',-20,18,1);add('🐶','Pet Shop',-60,18,1);add('🚁','Helipad',200,-200,1);
+ add('🏙️','Harbor City',0,0,-1);
+ /* around the island */
+ add('⛵','Trading Post',MARINA.shop.x,MARINA.shop.z);add('✈️','Airport',0,-600);add('🎢','Fun Park',50,-772);add('🚀','Rocket Launch',LAUNCH.x,LAUNCH.z);add('🏡','Crystal Cove',(HOOD.x0+HOOD.x1)/2,(HOOD.z0+HOOD.z1)/2);
+ add('🏁','Speedway',-650,-100);add('🍿','Drive-In',640,-400);add('⚽','Car Soccer',-800,130);add('🎈','Balloons',650,240);add('🚗','Car Show',600,-250);add('🎨','Custom Garage',465,-300);add('🚔','Jail',JAIL.x,JAIL.z);
+ add('🪂','Canyon Zip',-350,380);add('🪂','Mega Zip',-200,400);const own=BIZ.filter(b=>SAVE.biz.includes(b.id)).map(b=>b.n.replace(/^\S+\s/,''));add('💼',own.length?'My businesses':'Business Center',385,-300,0,!!own.length);
+ if(SAVE.myHouse)add('🏰','My Dream House',MYH.cx,MYH.cz,0,true);
+ for(const id in(world.houses||{})){const H=world.houses[id];const mine=(typeof ownsH==='function'&&ownsH(id))||(typeof ownsHood==='function'&&ownsHood(id));if(mine&&H){const x=H.cx??H.x,z=H.cz??(H.z0!=null&&H.z1!=null?(H.z0+H.z1)/2:H.z);if(isFinite(x)&&isFinite(z))add('⭐','My house',x,z,0,true);}}
+ return L;}
+function pill(ctx,x,y,txt,gold){ctx.font='bold 13px Arial,sans-serif';const w=ctx.measureText(txt).width+12,h=18;ctx.fillStyle=gold?'rgba(70,52,0,.9)':'rgba(10,14,26,.86)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x-w/2,y-h/2,w,h,9);else ctx.rect(x-w/2,y-h/2,w,h);ctx.fill();
+ ctx.strokeStyle=gold?'#ffd23f':'rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=gold?'#ffe680':'#fff';ctx.fillText(txt,x,y+1);return{w,h};}
+function drawLabels(ctx,size,scaleM){const k=size/scaleM,lvl=MAPZ.lvl,P2=(x,z)=>[x*k+size/2,z*k+size/2];ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';const boxes=[];
+ if(lvl>=1){const ext=300;ctx.lineCap='butt';for(const r of ROADS){for(const [x0,z0,x1,z1] of[[-ext,r,ext,r],[r,-ext,r,ext]]){const [a0,b0]=P2(x0,z0),[a1,b1]=P2(x1,z1);ctx.strokeStyle='#3a3d44';ctx.lineWidth=Math.max(3,14*k);ctx.beginPath();ctx.moveTo(a0,b0);ctx.lineTo(a1,b1);ctx.stroke();ctx.strokeStyle='rgba(255,210,63,.7)';ctx.lineWidth=1;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(a0,b0);ctx.lineTo(a1,b1);ctx.stroke();ctx.setLineDash([]);}}}
+ for(const o of(typeof SPR!=='undefined'?SPR.wild:[])){const [a,b]=P2(o.p.x,o.p.z);ctx.fillStyle='#ffe066';ctx.font='bold 13px Arial';ctx.fillText('✦',a,b);}
+ const free=(x,y,w,h)=>!boxes.some(o=>Math.abs(o.x-x)<(o.w+w)/2+3&&Math.abs(o.y-y)<(o.h+h)/2+2);
+ /* small icons first: shrines + sprite chests */
+ for(const s of(typeof SPR!=='undefined'?SPR.shrines:[])){const [a,b]=P2(s.x,s.z);ctx.fillStyle='#7fe8ff';ctx.beginPath();ctx.arc(a,b,6,0,TAU);ctx.fill();ctx.fillStyle='#08303a';ctx.font='bold 9px Arial';ctx.fillText('✦',a,b+.5);}
+ for(const c of SPRC.list){const [a,b]=P2(c.x,c.z),on=sprcReady(c);ctx.fillStyle=on?'#b060ff':'rgba(120,90,150,.55)';ctx.fillRect(a-5,b-4,10,8);ctx.fillStyle=on?'#ffc640':'rgba(200,170,90,.5)';ctx.fillRect(a-5,b-1,10,2);}
+ const L=mapPlaces().filter(p=>lvl===0?p.t<=0:p.t>=0).sort((a,b)=>(b.gold-a.gold));
+ for(const p of L){const [a,b]=P2(p.x,p.z);if(a<-40||b<-20||a>size+40||b>size+20)continue;const txt=`${p.ic} ${p.n}`;ctx.font='bold 13px Arial,sans-serif';const w=ctx.measureText(txt).width+12,h=18;
+  const C=[[a,b],[a,b-20],[a,b+20],[a+w/2+6,b],[a-w/2-6,b],[a,b-38],[a,b+38]];const c=C.find(([x,y])=>free(x,y,w,h));if(!c){if(!p.gold)continue;}const [x,y]=c||C[0];
+  if(x!==a||y!==b){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(a,b,2.5,0,TAU);ctx.fill();}
+  pill(ctx,x,y,txt,p.gold);boxes.push({x,y,w,h});}
+ /* legend */
+ ctx.textAlign='left';ctx.font='bold 12px Arial,sans-serif';const lg=[['#7fe8ff','●','Sprite Shrine (extract sprites)'],['#b060ff','■','Sprite Chest (refills every 10 min)'],['#ffe066','✦','Wild sprite'],['#ffd23f','●','Yours']];
+ ctx.fillStyle='rgba(10,14,26,.82)';ctx.fillRect(10,size-14-lg.length*18-22,262,lg.length*18+26);lg.forEach(([c,s,t],i)=>{const y=size-14-(lg.length-i)*18;ctx.fillStyle=c;ctx.fillText(s,20,y);ctx.fillStyle='#fff';ctx.fillText(t,36,y);});
+ ctx.fillStyle='#ffd23f';ctx.fillText(`🔍 ${MAPZ.names[lvl]} · mouse wheel or + / − to zoom`,20,size-14);ctx.restore();}
+function miniExtras(ctx,size,scaleM){const pp=PE.pos,k=size/scaleM;ctx.save();ctx.beginPath();ctx.arc(size/2,size/2,size/2,0,TAU);ctx.clip();ctx.translate(size/2,size/2);ctx.rotate(-Math.PI/2-Math.atan2(Math.cos(camYaw),Math.sin(camYaw)));ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const o of(typeof SPR!=='undefined'?SPR.wild:[])){const a=(o.p.x-pp.x)*k,b=(o.p.z-pp.z)*k;if(Math.hypot(a,b)>size/2-6)continue;ctx.fillStyle='#ffe066';ctx.font='bold 14px Arial';ctx.fillText('✦',a,b);}
+ for(const c of SPRC.list){if(!sprcReady(c))continue;const a=(c.x-pp.x)*k,b=(c.z-pp.z)*k;if(Math.hypot(a,b)>size/2-6)continue;ctx.fillStyle='#b060ff';ctx.fillRect(a-4,b-3,8,6);}
+ for(const sh of(typeof SPR!=='undefined'?SPR.shrines:[])){const a=(sh.x-pp.x)*k,b=(sh.z-pp.z)*k;if(Math.hypot(a,b)>size/2-6)continue;ctx.fillStyle='#7fe8ff';ctx.beginPath();ctx.arc(a,b,4,0,TAU);ctx.fill();}ctx.restore();}
+const _drawMapZ=drawMap;drawMap=function(ctx,size,scaleM,rotate){if(rotate){const r=_drawMapZ(ctx,size,scaleM,rotate);try{miniExtras(ctx,size,scaleM);}catch(e){}return r;}if(!ctx.canvas||ctx.canvas.id!=='bigmap')return _drawMapZ(ctx,size,scaleM,rotate);
+ const cv=ctx.canvas;if(cv.width!==900){cv.width=cv.height=900;}size=900;scaleM=world.MP&&world.MP.isles?MAPZ.scales[MAPZ.lvl]:scaleM;const r=_drawMapZ(ctx,size,scaleM,rotate);
+ if(world.MP&&world.MP.isles)try{drawLabels(ctx,size,scaleM);}catch(e){console.warn(e);}else try{const k=size/scaleM;for(const c of SPRC.list){const a=c.x*k+size/2,b=c.z*k+size/2;ctx.fillStyle=sprcReady(c)?'#b060ff':'#5a4a6a';ctx.fillRect(a-5,b-4,10,8);}for(const s of(SPR.shrines||[])){ctx.fillStyle='#7fe8ff';ctx.beginPath();ctx.arc(s.x*k+size/2,s.z*k+size/2,6,0,TAU);ctx.fill();}}catch(e){}return r;};
+(function(){const bm=$('#bigmap');if(!bm)return;bm.width=bm.height=900;bm.style.width=bm.style.height='min(92vmin,900px)';
+ const bar=document.createElement('div');bar.id='mapBar';bar.style.cssText='position:fixed;left:calc(50% + min(46vmin,450px) - 10px);top:calc(50% - min(46vmin,450px) + 10px);transform:translate(-100%,0);display:none;gap:5px;z-index:31;pointer-events:auto';
+ bar.innerHTML=['🌍 Island','🔎 Closer','🏙️ City'].map((t,i)=>`<button class="btn" data-mz="${i}" style="padding:4px 9px;font-size:12px">${t}</button>`).join('');document.body.appendChild(bar);
+ bar.addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('[data-mz]');if(b){MAPZ.lvl=+b.dataset.mz;mapBarSync();}});})();
+function mapBarSync(){const bar=$('#mapBar');if(!bar)return;bar.querySelectorAll('[data-mz]').forEach(b=>{b.style.outline=+b.dataset.mz===MAPZ.lvl?'2px solid #ffd23f':'none';});}
+addEventListener('wheel',e=>{if(state!=='game'||typeof mapOpen==='undefined'||!mapOpen||!world.MP||!world.MP.isles)return;MAPZ.lvl=clamp(MAPZ.lvl+(e.deltaY<0?1:-1),0,2);mapBarSync();},{passive:true});
+addEventListener('keydown',e=>{if(state!=='game'||typeof mapOpen==='undefined'||!mapOpen)return;if(e.key==='+'||e.key==='='){MAPZ.lvl=Math.min(2,MAPZ.lvl+1);mapBarSync();}if(e.key==='-'||e.key==='_'){MAPZ.lvl=Math.max(0,MAPZ.lvl-1);mapBarSync();}});
+const _updateModeMZ=updateMode;updateMode=function(dt){_updateModeMZ(dt);const bar=$('#mapBar');if(bar){const show=typeof mapOpen!=='undefined'&&mapOpen&&state==='game'&&world.MP&&world.MP.isles;bar.style.display=show?'flex':'none';if(show&&!bar.dataset.s){bar.dataset.s=1;mapBarSync();}}};
 
 
 }

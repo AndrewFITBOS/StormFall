@@ -5332,6 +5332,134 @@ addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||state!=='game'||pau
 addTopBtn('tFame','👥',openFame);
 const _updateModeST=updateMode;updateMode=function(dt){_updateModeST(dt);try{modSyncTick(dt);}catch(e){}};
 setTimeout(()=>{try{checkFame();}catch(e){}},2500);
+/* ================= SPRITES: 9 original creatures × 5 variants = 45. Find them wandering or in chests, extract at Sprite Shrines, equip one ================= */
+const SPR_BASES=[
+ {id:'puff',n:'Puffling',col:0xdfe9ff,pw:'jump',d:'Double jump — press jump again in the air'},
+ {id:'ember',n:'Emberkin',col:0xff6a2a,pw:'dmg',d:'Your shots hit harder'},
+ {id:'zap',n:'Zapsy',col:0xffd23f,pw:'reload',d:'Reload faster'},
+ {id:'pebble',n:'Pebblo',col:0x8a8f98,pw:'shield',d:'Free shield that slowly refills'},
+ {id:'drizzle',n:'Drizzle',col:0x3fa8ff,pw:'regen',d:'Health slowly heals back'},
+ {id:'leafy',n:'Leafling',col:0x5fd060,pw:'finder',d:'Shows nearby chests and sprites'},
+ {id:'whisp',n:'Whispy',col:0xc8b8ff,pw:'float',d:'Hold jump in the air to float down slowly'},
+ {id:'coin',n:'Coinbit',col:0x2ad8b0,pw:'volts',d:'Earn more Volts'},
+ {id:'zoom',n:'Zoomer',col:0xff6ad8,pw:'speed',d:'Run faster'}];
+const SPR_VARS=[{id:'normal',n:'Normal',m:1,w:50,ui:'#9aa6b2'},{id:'gummy',n:'Gummy',m:1.25,w:25,ui:'#ff7ad0'},{id:'shadow',n:'Shadow',m:1.45,w:13,ui:'#8a5aff'},{id:'gold',n:'Gold',m:1.65,w:8,ui:'#ffc640'},{id:'crystal',n:'Crystal',m:2,w:4,ui:'#7fe8ff'}];
+const SPR_ALL=[];for(const b of SPR_BASES)for(const v of SPR_VARS)SPR_ALL.push({id:b.id+'_'+v.id,b,v});
+const sprById=id=>SPR_ALL.find(s=>s.id===id);
+SAVE.sprites??={};SAVE.spriteEq??=null;
+const SPR={match:null,active:null,found:false,wild:[],shrines:[],follow:null,spawnT:3,dj:false,shAcc:0,wps:[],hud:null};
+function sprPowerText(s){const m=s.v.m,p=s.b.pw;return p==='dmg'?`+${Math.round(15*m)}% damage`:p==='reload'?`${Math.round(Math.min(60,30*m))}% faster reload`:p==='shield'?`${Math.round(Math.min(100,40*m))} shield`:p==='regen'?`heal ${(1.5*m).toFixed(1)} HP/sec`:p==='finder'?`finds chests within ${Math.round(110*m)} m`:p==='float'?'float + no hard landings':p==='volts'?`+${Math.round(25*m)}% Volts`:p==='speed'?`+${Math.round(15*m)}% run speed`:'double jump';}
+function rollVariant(){let r=Math.random()*100;for(const v of SPR_VARS){if(r<v.w)return v;r-=v.w;}return SPR_VARS[0];}
+function rollSprite(){const b=pick(SPR_BASES),v=rollVariant();return sprById(b.id+'_'+v.id);}
+/* ---------- 3D model ---------- */
+function sprBodyMat(s){const c=s.b.col;switch(s.v.id){case 'gummy':return new THREE.MeshPhysicalMaterial({color:c,roughness:.08,metalness:0,clearcoat:1,transparent:true,opacity:.72});
+ case 'shadow':return new THREE.MeshStandardMaterial({color:0x1c1230,roughness:.5,emissive:c,emissiveIntensity:.18});case 'gold':return new THREE.MeshStandardMaterial({color:0xffc640,roughness:.3,metalness:.6,emissive:0x8a6000,emissiveIntensity:.35});
+ case 'crystal':return new THREE.MeshPhysicalMaterial({color:0xbff0ff,roughness:0,metalness:.1,clearcoat:1,transparent:true,opacity:.6,emissive:0x5fd8ff,emissiveIntensity:.35});default:return new THREE.MeshStandardMaterial({color:c,roughness:.55});}}
+function sprModel(s){const g=new THREE.Group(),bm=sprBodyMat(s),acc=s.v.id==='gold'?bm:s.v.id==='shadow'?glowMat(s.b.col,1.2):s.v.id==='crystal'?bm:stdMat(s.b.col,.5);
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.42,18,14),bm);body.scale.set(1,1.08,.92);body.position.y=.48;body.castShadow=true;g.add(body);
+ const eyeW=s.v.id==='shadow'?glowMat(0xd0a0ff,2.4):new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3}),pup=new THREE.MeshStandardMaterial({color:0x111111,roughness:.3});
+ for(const sx of[-.14,.14]){const e=new THREE.Mesh(new THREE.SphereGeometry(.095,10,8),eyeW);e.position.set(sx,.56,.34);g.add(e);if(s.v.id!=='shadow'){const p=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),pup);p.position.set(sx,.56,.42);g.add(p);}}
+ const add=(geo,m,x,y,z,rx=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);g.add(o);return o;};
+ switch(s.b.id){
+  case 'puff':for(const [x,y,r] of[[-.16,.9,.14],[.02,.96,.17],[.18,.89,.13]])add(new THREE.SphereGeometry(r,10,8),acc,x,y,0);break;
+  case 'ember':{const f=add(new THREE.ConeGeometry(.16,.4,8),s.v.id==='normal'?glowMat(0xff8a20,2):acc,0,1.02,0);g.userData.spin=f;break;}
+  case 'zap':add(new THREE.BoxGeometry(.05,.25,.05),acc,0,.98,0,0,.4);add(new THREE.BoxGeometry(.05,.22,.05),acc,.06,1.16,0,0,-.5);add(new THREE.SphereGeometry(.06,8,6),glowMat(0xffee70,2.4),.02,1.3,0);break;
+  case 'pebble':for(const [x,y,z] of[[-.32,.42,.1],[.3,.6,-.05],[.05,.86,-.1],[-.2,.72,-.25]])add(new THREE.DodecahedronGeometry(.11,0),acc,x,y,z);break;
+  case 'drizzle':add(new THREE.ConeGeometry(.22,.38,12),bm,0,.98,0);break;
+  case 'leafy':add(new THREE.CylinderGeometry(.02,.02,.18,6),stdMat(0x3a7a2a),0,.96,0);{const l=add(new THREE.SphereGeometry(.14,10,6),acc,.09,1.08,0,0,-.6);l.scale.set(1.4,.35,.8);}break;
+  case 'whisp':{const t=add(new THREE.ConeGeometry(.3,.5,12),bm,0,.12,-.05,Math.PI,0);t.scale.set(1,1,.8);body.position.y=.56;break;}
+  case 'coin':add(new THREE.CylinderGeometry(.16,.16,.05,18),s.v.id==='normal'?stdMat(0xffc640,.3,1):acc,0,1.02,0,Math.PI/2,0);break;
+  case 'zoom':for(const sx of[-1,1])add(new THREE.ConeGeometry(.08,.34,8),acc,sx*.2,.92,-.1,-.7,sx*-.4);break;}
+ if(s.v.id==='crystal'||s.v.id==='gold'){const l=new THREE.PointLight(s.v.id==='gold'?0xffc640:0x7fe8ff,.9,5);l.position.y=.6;g.add(l);}
+ return g;}
+/* ---------- icons for menus (2D) ---------- */
+const sprIcons={};
+function sprIcon(s,lock){const k=s.id+(lock?'L':'');if(sprIcons[k])return sprIcons[k];const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');const col=hexC(s.b.col);
+ const body=lock?'#2a3040':s.v.id==='gold'?'#ffc640':s.v.id==='shadow'?'#24163c':s.v.id==='crystal'?'rgba(190,240,255,.75)':s.v.id==='gummy'?col+'bb':col;
+ g.fillStyle=body;g.beginPath();g.ellipse(48,56,30,32,0,0,TAU);g.fill();if(!lock&&(s.v.id==='gummy'||s.v.id==='crystal'||s.v.id==='gold')){g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(38,42,8,5,-.6,0,TAU);g.fill();}
+ const ac=lock?'#3a4256':s.v.id==='gold'?'#ffe08a':s.v.id==='shadow'?col:col;g.fillStyle=ac;
+ switch(s.b.id){case 'puff':for(const [x,r] of[[34,9],[48,11],[62,8]]){g.beginPath();g.arc(x,24,r,0,TAU);g.fill();}break;case 'ember':g.beginPath();g.moveTo(40,28);g.quadraticCurveTo(48,0,56,28);g.fill();break;
+  case 'zap':g.beginPath();g.moveTo(46,26);g.lineTo(54,14);g.lineTo(48,14);g.lineTo(56,2);g.lineTo(44,16);g.lineTo(50,16);g.fill();break;case 'pebble':for(const [x,y] of[[22,50],[74,44],[52,26]]){g.fillRect(x-6,y-6,12,12);}break;
+  case 'drizzle':g.beginPath();g.moveTo(48,4);g.lineTo(34,28);g.lineTo(62,28);g.fill();break;case 'leafy':g.beginPath();g.ellipse(56,20,12,5,-.6,0,TAU);g.fill();break;
+  case 'whisp':g.beginPath();g.moveTo(30,80);g.lineTo(48,96);g.lineTo(66,80);g.fill();break;case 'coin':g.beginPath();g.ellipse(48,22,11,4,0,0,TAU);g.fillStyle=lock?'#3a4256':'#ffc640';g.fill();break;
+  case 'zoom':g.beginPath();g.moveTo(30,30);g.lineTo(20,10);g.lineTo(38,26);g.fill();g.beginPath();g.moveTo(66,30);g.lineTo(76,10);g.lineTo(58,26);g.fill();break;}
+ if(lock){g.fillStyle='#8a94a8';g.font='bold 30px Arial';g.textAlign='center';g.fillText('?',48,66);}else{const eye=s.v.id==='shadow'?'#d0a0ff':'#fff';for(const x of[38,58]){g.fillStyle=eye;g.beginPath();g.arc(x,54,7,0,TAU);g.fill();if(s.v.id!=='shadow'){g.fillStyle='#111';g.beginPath();g.arc(x+1,55,3.5,0,TAU);g.fill();}}}
+ return sprIcons[k]=c.toDataURL();}
+/* ---------- world: wild sprites, chest drops, shrines ---------- */
+function sprOkMode(){return state==='game'&&match&&!match.ended;}
+function sprSpot(near){for(let k=0;k<30;k++){let x,z;if(near){const a=Math.random()*TAU,r=rnd(60,170);x=P.pos.x+Math.cos(a)*r;z=P.pos.z+Math.sin(a)*r;}else{const s=pick(world.spots||[{x:0,z:0}]);x=s.x+rnd(-12,12);z=s.z+rnd(-12,12);}
+  const h=groundH(x,z);if(h<.5)continue;if(colsNear(x,z).some(c=>x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1&&c.top>h+.5))continue;return new V3(x,h,z);}return null;}
+function sprDrop(s,p,wild){const g=sprModel(s);g.position.copy(p);world.scene.add(g);const ring=new THREE.Mesh(new THREE.RingGeometry(.55,.7,24),new THREE.MeshBasicMaterial({color:new THREE.Color(SPR_VARS.find(v=>v===s.v).ui),transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.x,p.y+.05,p.z);world.scene.add(ring);
+ const o={s,g,ring,p:p.clone(),home:p.clone(),t:Math.random()*10,wild,tgt:null};SPR.wild.push(o);return o;}
+function sprRemove(o){world.scene.remove(o.g);world.scene.remove(o.ring);const i=SPR.wild.indexOf(o);if(i>=0)SPR.wild.splice(i,1);}
+function sprShrine(x,z){const y=Math.max(groundH(x,z),roofAt(x,z,999),0),g=new THREE.Group();g.position.set(x,y,z);
+ const base=mesh(new THREE.CylinderGeometry(1.6,1.9,.5,16),stdMat(0x3a3f52,.6,.3),true,true);base.position.y=.25;g.add(base);const pil=mesh(new THREE.CylinderGeometry(.35,.5,2.6,10),stdMat(0x5a6278,.5,.4));pil.position.y=1.8;g.add(pil);
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.55,0),glowMat(0x7fe8ff,2.2));gem.position.y=3.6;g.add(gem);const lt=new THREE.PointLight(0x7fe8ff,1.4,16);lt.position.y=3.6;g.add(lt);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,60,8,1,true),new THREE.MeshBasicMaterial({color:0x7fe8ff,transparent:true,opacity:.12,depthWrite:false}));beam.position.y=33;g.add(beam);
+ world.scene.add(g);if(match.objs)match.objs.push(g);SPR.shrines.push({x,z,y,g,gem});}
+const ISLE_SHRINES=[[425,-285],[-650,-40],[650,262],[-770,178]];
+function sprSetup(){for(const o of SPR.wild){(o.g.parent||world.scene).remove(o.g);(o.ring.parent||world.scene).remove(o.ring);}for(const sh of SPR.shrines)(sh.g.parent||world.scene).remove(sh.g);SPR.match=match;SPR.wild=[];SPR.shrines=[];SPR.spawnT=4;SPR.found=false;SPR.active=SAVE.spriteEq&&SAVE.sprites[SAVE.spriteEq]?sprById(SAVE.spriteEq):null;sprFollow();SPR.shAcc=0;SPR.vMatch=0;
+ if(world.MP&&world.MP.isles)for(const [x,z] of ISLE_SHRINES)sprShrine(x,z);else{const sp=[...(world.spots||[])].sort(()=>Math.random()-.5).slice(0,3);for(const q of sp)sprShrine(q.x+6,q.z+6);}
+ if(match.mode==='br')for(let i=0;i<5;i++){const p=sprSpot(false);if(p)sprDrop(rollSprite(),p,true);}
+ if(SPR.active&&SPR.active.b.pw==='shield')P.armor=Math.max(P.armor,Math.min(100,40*SPR.active.v.m));}
+function sprFollow(){if(SPR.follow){(SPR.follow.parent||world.scene).remove(SPR.follow);SPR.follow=null;}if(!SPR.active)return;const g=sprModel(SPR.active);g.scale.setScalar(.6);world.scene.add(g);SPR.follow=g;}
+function sprTake(o){const prev=SPR.active,prevFound=SPR.found;sprRemove(o);SPR.active=o.s;SPR.found=true;sprFollow();SND.tone(1200,.12,'sine',.12);setTimeout(()=>SND.tone(1600,.12,'sine',.1),110);
+ if(SPR.active.b.pw==='shield')P.armor=Math.max(P.armor,Math.min(100,40*SPR.active.v.m));
+ if(prev&&prevFound){const p=P.pos.clone();p.x+=1.6;sprDrop(prev,p,false);}
+ const have=SAVE.sprites[o.s.id];bigMsg(`✨ ${o.s.v.n.toUpperCase()} ${o.s.b.n.toUpperCase()}`,`${sprPowerText(o.s)} · ${have?'you already have this one':'extract it at a Sprite Shrine to keep it!'}`,2.4);}
+function sprExtract(){const s=SPR.active;if(!s||!SPR.found)return;const dup=!!SAVE.sprites[s.id];SAVE.sprites[s.id]=true;SPR.found=false;persist();const pay=dup?150:300;earn(pay);
+ bigMsg(dup?'EXTRACTED (duplicate)':'✨ SPRITE EXTRACTED!',`${s.v.n} ${s.b.n} ${dup?'was already in your collection':'is now in your collection'} · +⚡${pay}`,2.6);SND.buy();
+ for(let i=0;i<24;i++)puff(P.pos.x,P.pos.y+1.5,P.pos.z,{life:1,size:.5,vy:rnd(1,5),vx:rnd(-3,3),vz:rnd(-3,3),color:0x7fe8ff,add:1});}
+function sprInfo(){if(!sprOkMode()||P.dead||P.sky)return null;if(!P.veh)for(const o of SPR.wild){if(Math.hypot(P.pos.x-o.p.x,P.pos.z-o.p.z)<2.6&&Math.abs(P.pos.y-o.p.y)<2.5)return{key:'E',text:`Pick up ${o.s.v.n} ${o.s.b.n} (${sprPowerText(o.s)})`,act:()=>sprTake(o)};}
+ for(const sh of SPR.shrines)if(Math.hypot(P.pos.x-sh.x,P.pos.z-sh.z)<4&&Math.abs(P.pos.y-sh.y)<4){if(SPR.active&&SPR.found)return{key:'E',text:`Extract ${SPR.active.v.n} ${SPR.active.b.n} to keep it forever`,act:sprExtract};return{text:SPR.active?'✨ Sprite Shrine — your sprite is already safe':'✨ Sprite Shrine — bring a sprite you found here to keep it'};}
+ return null;}
+const _interactInfoSP=interactInfo;interactInfo=function(){const a=sprInfo();if(a&&a.act)return a;const b=_interactInfoSP();return b||a;};
+const _trackSP=track;track=function(stat,n){const r=_trackSP(stat,n);try{if(stat==='crate'&&sprOkMode()&&Math.random()<.18){const p=P.pos.clone();p.x+=1.4;p.y=Math.max(groundH(p.x,p.z),roofAt(p.x,p.z,P.pos.y+1),0);sprDrop(rollSprite(),p,false);toast('✨ A sprite popped out of the chest!',2000);}}catch(e){}return r;};
+/* ---------- powers ---------- */
+const sprPw=k=>SPR.active&&SPR.active.b.pw===k&&sprOkMode()?SPR.active.v.m:0;
+const _curWSP=curW;curW=function(){const w=_curWSP();const m=sprPw('dmg');if(m)w.dmg*=1+.15*m;return w;};
+const _reloadSP=reload;reload=function(){const was=P.reloading;const r=_reloadSP();const m=sprPw('reload');if(m&&P.reloading>0&&was<=0)P.reloading*=1-Math.min(.6,.3*m);return r;};
+const _earnSP=earn;earn=function(n){const m=sprPw('volts');return _earnSP(m&&n>0?Math.round(n*(1+.25*m)):n);};
+addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||state!=='game'||paused)return;const m=sprPw('jump');if(!m||P.onGround||P.veh||P.sky||P.swim||P.dead||SPR.dj)return;SPR.dj=true;P.vel.y=8*(.9+.12*m);for(let i=0;i<8;i++)puff(P.pos.x,P.pos.y+.2,P.pos.z,{life:.5,size:.5,grow:1.5,vx:rnd(-2,2),vz:rnd(-2,2),color:0xffffff,a:.7});SND.tone(900,.08,'sine',.08);});
+function sprPowers(dt){if(P.dead||!sprOkMode())return;if(P.onGround)SPR.dj=false;let m;
+ if((m=sprPw('regen'))&&P.hp<100&&!P.sky)P.hp=Math.min(100,P.hp+1.5*m*dt);
+ if((m=sprPw('shield'))){const cap=Math.min(100,40*m);if(P.armor<cap){SPR.shAcc+=dt;if(SPR.shAcc>1){SPR.shAcc=0;P.armor=Math.min(cap,P.armor+3);}}}
+ if((m=sprPw('float'))&&!P.onGround&&!P.veh&&!P.sky&&!P.swim){if(keys.Space&&P.vel.y<-2.5)P.vel.y=-2.5;else if(P.vel.y<-16)P.vel.y=-16;}
+ if((m=sprPw('speed'))&&!P.veh&&!P.sky&&P.onGround&&!P.swim){const bx=P.vel.x*dt*.15*m,bz=P.vel.z*dt*.15*m;if(Math.hypot(bx,bz)<.5){P.pos.x+=bx;P.pos.z+=bz;if(typeof pushOut==='function')pushOut(P.pos,.4,P.pos.y);}}
+ if((m=sprPw('finder'))){const R=110*m;for(const c of(match.crates||[]))if(c.position.distanceTo(P.pos)<R)SPR.wps.push({pos:new V3(c.position.x,c.position.y+1.6,c.position.z),label:'📦',cls:''});for(const o of SPR.wild)if(o.p.distanceTo(P.pos)<R*1.5)SPR.wps.push({pos:new V3(o.p.x,o.p.y+1.4,o.p.z),label:'✨',cls:''});}}
+const _updateMarkersSP=updateMarkers;updateMarkers=function(){if(!SPR.wps.length)return _updateMarkersSP();const keep=match.wps;match.wps=[...keep,...SPR.wps];try{return _updateMarkersSP();}finally{match.wps=keep;}};
+/* ---------- per frame ---------- */
+function sprHud(){if(!SPR.hud){const h=document.createElement('div');h.id='sprHud';h.style.cssText='position:fixed;left:16px;top:104px;background:#0b1020cc;color:#fff;padding:5px 10px 5px 5px;border-radius:12px;font:700 12px Arial,sans-serif;z-index:40;display:none;align-items:center;gap:6px;pointer-events:none';document.body.appendChild(h);SPR.hud=h;}return SPR.hud;}
+function sprTick(dt){SPR.wps.length=0;const h=sprHud();if(!sprOkMode()){h.style.display='none';return;}if(SPR.match!==match)sprSetup();
+ const s=SPR.active;if(s){h.style.display='flex';h.innerHTML=`<img src="${sprIcon(s)}" style="width:30px;height:30px"><div>${s.v.n} ${s.b.n}${SPR.found?' <span style="color:#ffd23f">· not saved — extract it!</span>':''}<br><span style="opacity:.8;font-weight:600">${sprPowerText(s)}</span></div>`;}else h.style.display='none';
+ if(SPR.follow){const g=SPR.follow,tt=T;const yaw=P.yaw||0;const tx=P.pos.x+Math.cos(-yaw)*0.9-Math.sin(-yaw)*-.4,tz=P.pos.z+Math.sin(-yaw)*0.9+Math.cos(-yaw)*-.4;const ty=(P.veh?P.veh.pos.y+2.2:P.pos.y+1.9)+Math.sin(tt*3)*.12;
+  g.position.x=lerp(g.position.x||tx,tx,Math.min(1,dt*6));g.position.z=lerp(g.position.z||tz,tz,Math.min(1,dt*6));g.position.y=lerp(g.position.y||ty,ty,Math.min(1,dt*6));g.rotation.y=yaw+Math.PI;g.visible=!P.dead&&!(P.veh&&P.veh.type==='sub');}
+ for(const o of SPR.wild){o.t+=dt;if(o.wild){if(!o.tgt||o.p.distanceTo(o.tgt)<.5){const a=Math.random()*TAU,r=rnd(1,6);o.tgt=new V3(o.home.x+Math.cos(a)*r,0,o.home.z+Math.sin(a)*r);o.tgt.y=Math.max(groundH(o.tgt.x,o.tgt.z),0);}
+   const dx=o.tgt.x-o.p.x,dz=o.tgt.z-o.p.z,l=Math.hypot(dx,dz)||1;o.p.x+=dx/l*Math.min(l,1.2*dt);o.p.z+=dz/l*Math.min(l,1.2*dt);o.p.y=Math.max(groundH(o.p.x,o.p.z),roofAt(o.p.x,o.p.z,o.p.y+1),0);o.g.rotation.y=Math.atan2(dx,dz);}
+  const hop=Math.abs(Math.sin(o.t*4))*.25;o.g.position.set(o.p.x,o.p.y+hop,o.p.z);o.ring.position.set(o.p.x,o.p.y+.05,o.p.z);if(o.g.userData.spin)o.g.userData.spin.rotation.y+=dt*4;}
+ for(const sh of SPR.shrines)sh.gem.rotation.y+=dt*1.5;
+ if(match.mode!=='br'){SPR.spawnT-=dt;for(const o of[...SPR.wild])if(o.wild&&Math.hypot(o.p.x-P.pos.x,o.p.z-P.pos.z)>320)sprRemove(o);
+  if(SPR.spawnT<=0){SPR.spawnT=35;if(SPR.wild.filter(o=>o.wild).length<4&&!P.sky){const p=sprSpot(true);if(p)sprDrop(rollSprite(),p,true);}}}
+ sprPowers(dt);}
+const _updateModeSP=updateMode;updateMode=function(dt){_updateModeSP(dt);try{sprTick(dt);}catch(e){console.warn(e);}};
+const _playerDownSP=playerDown;playerDown=function(src){const was=P.dead;const r=_playerDownSP(src);try{if(!was&&P.dead&&SPR.active&&SPR.found){const lost=SPR.active;const p=P.pos.clone();p.y=Math.max(groundH(p.x,p.z),0);sprDrop(lost,p,false);SPR.active=SAVE.spriteEq&&SAVE.sprites[SAVE.spriteEq]?sprById(SAVE.spriteEq):null;SPR.found=false;sprFollow();toast(`💨 You dropped ${lost.v.n} ${lost.b.n} — it wasn’t extracted`,2600);}}catch(e){}return r;};
+/* ---------- collection screens: Locker (lobby) + I key in game ---------- */
+function sprGridHTML(){const n=Object.keys(SAVE.sprites).filter(k=>sprById(k)).length;
+ return`<p class="mpnote">Collected <b>${n}/${SPR_ALL.length}</b> · Find sprites wandering around or in chests, then extract them at a ✨ Sprite Shrine. Click one you own to equip it — your equipped sprite comes into every match with you and gives its power.</p>
+ <div style="display:grid;grid-template-columns:110px repeat(5,1fr);gap:4px;align-items:center;font:600 11px Arial,sans-serif"><div></div>${SPR_VARS.map(v=>`<div style="text-align:center;color:${v.ui}">${v.n}</div>`).join('')}
+ ${SPR_BASES.map(b=>`<div><b>${b.n}</b><br><span style="opacity:.7">${b.d}</span></div>`+SPR_VARS.map(v=>{const s=sprById(b.id+'_'+v.id),own=!!SAVE.sprites[s.id],eq=SAVE.spriteEq===s.id;return`<div ${own?`data-spr="${s.id}"`:''} title="${own?`${v.n} ${b.n} · ${sprPowerText(s)}`:'Not found yet'}" style="text-align:center;padding:3px;border-radius:10px;cursor:${own?'pointer':'default'};background:${eq?'#ffd23f33':'#ffffff0d'};outline:${eq?'2px solid #ffd23f':'none'}"><img src="${sprIcon(s,!own)}" style="width:46px;height:46px">${eq?'<div style="color:#ffd23f">Equipped</div>':''}</div>`;}).join('')).join('')}</div>`;}
+function sprBind(root,after){root.querySelectorAll('[data-spr]').forEach(el=>el.onclick=()=>{const id=el.dataset.spr;SAVE.spriteEq=SAVE.spriteEq===id?null:id;persist();SND.ui();if(state==='game'&&!SPR.found){SPR.active=SAVE.spriteEq?sprById(SAVE.spriteEq):null;sprFollow();}after();});}
+function renderSprLocker(){const tab=$('#tab-locker .panel-wrap');if(!tab)return;let box=$('#lockerSprites');if(!box){const h=document.createElement('h3');h.textContent='✨ Sprites';box=document.createElement('div');box.id='lockerSprites';const pets=$('#lockerPets');if(pets){pets.after(box);pets.after(h);}else{tab.append(h,box);}}box.innerHTML=sprGridHTML();sprBind(box,renderSprLocker);}
+const _renderLobbyUISP=renderLobbyUI;renderLobbyUI=function(){const r=_renderLobbyUISP.apply(this,arguments);try{renderSprLocker();}catch(e){console.warn(e);}return r;};
+function openSprites(){xModal('sprModal','✨ SPRITES',720);const s=SPR.active;$('#sprModalB').innerHTML=(s?`<div style="display:flex;gap:10px;align-items:center;background:#ffffff10;border-radius:12px;padding:8px;margin-bottom:8px"><img src="${sprIcon(s)}" style="width:54px"><div><b>${s.v.n} ${s.b.n}</b> — ${sprPowerText(s)}<br><small>${SPR.found?'⚠️ Not saved yet — take it to a ✨ Sprite Shrine (the tall glowing beams) to keep it. If you get knocked out, you drop it.':'In your collection'}</small></div></div>`:'<p class="mpnote">No sprite with you right now.</p>')+sprGridHTML();
+ const rr=()=>{xClose('sprModal');openSprites();};sprBind($('#sprModalB'),rr);xOpen('sprModal');}
+addEventListener('keydown',e=>{if(e.code!=='KeyI'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openSprites();});
+addTopBtn('tSpr','✨',openSprites);
+/* ================= SEND YOUR CALLED CAR AWAY (button in the 📱 call menu) ================= */
+function uncallCar(){const v=match&&match.myCar;if(!v||!world.vehicles.includes(v)){toast('You don’t have a called car out right now',1800);return;}if(P.veh===v)exitVehicle(true);removeVehicle(v);match.myCar=null;
+ for(let i=0;i<16;i++)puff(v.pos.x,v.pos.y+1,v.pos.z,{life:.8,size:1,grow:2,vy:rnd(1,3),vx:rnd(-2,2),vz:rnd(-2,2),color:0xdddddd,a:.6});toast(`👋 Your ${v.spec.name} drove back home`,2000);SND.ui();}
+const _openCallMenuU=openCallMenu;openCallMenu=function(){_openCallMenuU();const v=match&&match.myCar;if(v&&world.vehicles.includes(v)){const b=document.createElement('div');b.className='row';b.style.marginTop='10px';
+ b.innerHTML=`<button class="btn" id="uncallBtn" style="background:#5a1a22">🚫 Send my ${esc(v.spec.name)} away</button>`;$('#callBody').appendChild(b);$('#uncallBtn').onclick=e=>{e.stopPropagation();$('#callModal').classList.add('hidden');paused=false;if(!IS_TOUCH)lockPointer();uncallCar();};}};
 
 
 }

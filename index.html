@@ -1445,8 +1445,8 @@ function respawnRoam(){if(!match||match.ended)return;if(P.veh)exitVehicle(true);
 function playerDown(src){if(P.dead)return;
  if(['roam','chase','gang'].includes(match.mode)){if(W.stars>0){P.hp=1;busted();return;}P.dead=true;dissolve(P.pos);P.char.root.visible=false;bigMsg('KNOCKED OUT','Respawning…',2.5);setTimeout(respawnRoam,2800);return;}
  P.dead=true;dissolve(P.pos);P.char.root.visible=false;if(P.veh)exitVehicle(true);P.char.root.visible=false;
- if(match.mode==='br'&&NET.inMatch&&match.cfg.vs){bigMsg('ELIMINATED','Your team is still fighting…',3);return;}
- if(match.mode==='br'&&NET.inMatch){setTimeout(()=>endMatch('lose','ELIMINATED',NET.remotes.size?'Your squad is still fighting!':'Better luck next drop.'),1600);}
+ if(match.mode==='br'&&NET.inMatch&&match.cfg.vs){bigMsg('ELIMINATED','Your team is still fighting…',3);if(typeof startSpectate==='function')startSpectate();return;}
+ if(match.mode==='br'&&NET.inMatch){if(typeof startSpectate==='function'&&startSpectate())return;setTimeout(()=>endMatch('lose','ELIMINATED',NET.remotes.size?'Your squad is still fighting!':'Better luck next drop.'),1600);}
  else if(match.mode==='br'){const teams=aliveTeams();teams.delete(0);const place=teams.size+1;setTimeout(()=>endMatch('lose','ELIMINATED',`You placed #${place} of ${match.teams}`,{place}),1600);}
  else setTimeout(()=>endMatch('lose','MISSION FAILED','You were taken out. Regroup and try again.'),1600);}
 /* ================= MODES ================= */
@@ -4746,6 +4746,31 @@ function updGhost(dt){if(!world||!match)return;if(GX.built!==world){GX.built=nul
  if(GX.car&&world.vehicles.includes(GX.car)&&!GX.car.driver&&Math.abs(GX.car.pos.x-R.x)<5&&Math.abs(GX.car.pos.z-R.z)<5)GX.car.heading+=dt*.4;}
 const _updateModeGx=updateMode;updateMode=function(dt){_updateModeGx(dt);try{updGhost(dt);}catch(e){console.warn(e);}};
 const _interactInfoGx=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=gxInfo();if(a)return a;}const b=_interactInfoGx();if(b&&b.act&&!SAVE.ghostCode&&/Ghost X/.test(b.text||''))return{key:'E',text:'🔒 Enter the code to unlock Ghost X',act:gxOpenPad};return b;};
+/* ================= SPECTATE FRIENDS AFTER YOU'RE KNOCKED OUT (party Battle Royale) ================= */
+const SPEC={on:false,id:null,yaw:0};
+const specOk=r=>!!(r&&r.s&&!r.s.dead&&performance.now()-r.last<6000);
+const specList=()=>[...NET.remotes.values()].filter(specOk);
+function specHud(){let h=$('#specHud');if(!h){document.body.insertAdjacentHTML('beforeend',`<div id="specHud" class="hidden" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;background:#0b1424e6;border:2px solid #ffd23f;border-radius:14px;padding:10px 14px;color:#fff;text-align:center;max-width:94vw"></div>`);h=$('#specHud');
+  h.addEventListener('click',e=>{const b=e.target.closest('[data-spec]');if(b){SPEC.id=b.dataset.spec;renderSpec();SND.ui();}if(e.target.closest('#specPrev'))specStep(-1);if(e.target.closest('#specNext'))specStep(1);if(e.target.closest('#specLeave'))specLeave();});}return h;}
+function renderSpec(){const h=specHud();if(!SPEC.on){h.classList.add('hidden');return;}const L=specList(),cur=NET.remotes.get(SPEC.id);h.classList.remove('hidden');
+ h.innerHTML=`<div style="font-size:13px;opacity:.75;letter-spacing:1px">SPECTATING</div><div style="font-size:22px;font-weight:700;margin:2px 0 8px">👁 ${esc(cur?cur.name:'…')}</div>
+ <div class="opts" style="justify-content:center"><button class="btn" id="specPrev" aria-label="Previous friend">◀</button>${L.map(r=>`<button class="opt${r.id===SPEC.id?' on':''}" data-spec="${esc(r.id)}">${esc(r.name)}</button>`).join('')}<button class="btn" id="specNext" aria-label="Next friend">▶</button></div>
+ <div class="row" style="margin-top:6px;justify-content:center"><button class="btn" id="specLeave">${match&&match.cfg.vs?'Stop watching':'Leave · see results'}</button></div><div style="font-size:12px;opacity:.6;margin-top:4px">${IS_TOUCH?'Tap a name to watch them':'← / → to switch friends'}</div>`;}
+function startSpectate(){if(!NET.inMatch||!match||match.mode!=='br')return false;const L=specList();if(!L.length)return false;SPEC.on=true;SPEC.cp=null;SPEC.id=L[0].id;if(document.pointerLockElement)document.exitPointerLock();renderSpec();
+ setTimeout(()=>{if(SPEC.on){bigMsg('KNOCKED OUT',`Spectating ${NET.remotes.get(SPEC.id)?NET.remotes.get(SPEC.id).name:'your squad'}`,2.2);renderSpec();}},1200);return true;}
+function specStep(d){const L=specList();if(!L.length)return;let i=L.findIndex(r=>r.id===SPEC.id);i=(i+d+L.length)%L.length;SPEC.id=L[i].id;renderSpec();SND.ui();}
+function specLeave(){const vs=match&&match.cfg.vs;SPEC.on=false;renderSpec();if(!vs&&match&&!match.ended)endMatch('lose','ELIMINATED',NET.remotes.size?'Your squad is still fighting!':'Better luck next drop.');}
+function specStop(){if(!SPEC.on)return;SPEC.on=false;renderSpec();}
+function specCam(dt){const r=NET.remotes.get(SPEC.id);if(!r)return;const s=r.s||{};const inV=r.vref&&s.v;const tgt=inV?r.vref.pos:r.pos;const yaw=inV?(r.vref.heading||0):(+s.y||0),pit=inV?-.12:clamp(+s.pi||0,-1.2,1.2);
+ SPEC.yaw=lerpA(SPEC.yaw,yaw,Math.min(1,dt*8));const fx=Math.sin(SPEC.yaw),fz=Math.cos(SPEC.yaw),dist=inV?9:4.4,h=inV?3.2:1.9;
+ const cp=new V3(tgt.x-fx*dist*Math.cos(pit),tgt.y+h-Math.sin(pit)*dist*.6,tgt.z-fz*dist*Math.cos(pit));const gy=groundH(cp.x,cp.z)+.4;if(cp.y<gy)cp.y=gy;if(!SPEC.cp||SPEC.cp.distanceTo(cp)>60)SPEC.cp=cp.clone();else SPEC.cp.lerp(cp,Math.min(1,dt*10));camera.position.copy(SPEC.cp);
+ camera.lookAt(tgt.x+fx*6,tgt.y+(inV?1.2:1.5)+Math.sin(pit)*6,tgt.z+fz*6);}
+function updSpectate(dt){if(!SPEC.on)return;if(!match||match.ended||state!=='game'||!NET.inMatch||!P.dead){specStop();return;}const cur=NET.remotes.get(SPEC.id);
+ if(!specOk(cur)){const L=specList();if(L.length){SPEC.id=L[0].id;renderSpec();toast(`Now watching ${L[0].name}`,1600);}else{const vs=match.cfg.vs;SPEC.on=false;renderSpec();if(!vs&&!match.ended)endMatch('lose','ELIMINATED','Your whole squad is out.');}}
+ SPEC.t=(SPEC.t||0)+dt;if(SPEC.t>1){SPEC.t=0;const ids=specList().map(r=>r.id).join(',');if(ids!==SPEC.ids){SPEC.ids=ids;renderSpec();}}}
+const _updateCameraSp=updateCamera;updateCamera=function(dt){_updateCameraSp(dt);if(SPEC.on)try{specCam(dt);}catch(e){}};
+const _updateModeSp=updateMode;updateMode=function(dt){_updateModeSp(dt);try{updSpectate(dt);}catch(e){console.warn(e);}};
+addEventListener('keydown',e=>{if(!SPEC.on||state!=='game')return;if(e.code==='ArrowLeft'||e.code==='KeyA'){specStep(-1);e.preventDefault();}if(e.code==='ArrowRight'||e.code==='KeyD'){specStep(1);e.preventDefault();}},true);
 
 
 }

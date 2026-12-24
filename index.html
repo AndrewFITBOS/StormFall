@@ -1729,7 +1729,21 @@ function renderLobbyUI(){$('#volts').textContent=SAVE.volts;makeThumbs();
  const lb=modeLabel(SAVE.cfg);$('#modeName').textContent=lb.name;$('#modeSub').textContent=lb.sub;
  $('#musicBtn').classList.toggle('off',!SAVE.music);$('#musicBtn2').textContent=SAVE.music?'On':'Off';$('#sens').value=SAVE.sens;$('#quality').value=SAVE.quality;
  const daily=Date.now()-SAVE.daily>20*3600e3;$('#dailyBtn').disabled=!daily;$('#dailyBtn').style.opacity=daily?1:.45;$('#dailyBtn').textContent=daily?'Claim daily 250 ⚡':'Daily claimed · come back tomorrow';}
-const CONTROLS=[['Phone','Left thumb moves · right thumb looks · on-screen buttons do the rest'],['W A S D','Move · drive'],['Arrow keys','Walk and drive (same as W A S D)'],['Mouse','Look and aim (hold right mouse if the cursor isn’t locked)'],['Left click','Shoot · place a build piece'],['Right click / Z','Aim / zoom in (hold right click, or press Z to zoom in and Z again to zoom out) · with the sniper, Space also shoots while scoped in'],['1–5 / wheel','Pick a weapon slot'],['Q','Build mode on/off (Build matches) · then 1 wall, 2 floor, 3 ramp, 4 roof'],['F','Edit the wall you aim at: solid → door → window (E opens/closes doors)'],['R','Reload · reset car in a race'],['Shift','Sprint · nitro boost in cars · helicopter down · plane nose down'],['Helicopters','W / ↑ take off, climb and fly forward · S / ↓ go down and back · Space / Shift up and down · A D / ← → turn'],['Rocket','W or Space to launch · A D turn · W S tilt · on the way down hold Space to slow down, it guides you onto the pad'],['Planes','W / ↑ speed up · S / ↓ nose down in the air (brake on the runway) · Space nose up · A D / ← → turn'],['Space','Jump · handbrake · open parachute · helicopter up · plane nose up · leave dropship'],['E','Pick up / swap weapons'],['K or 🔑','Secret vault codes (needs your password)'],['G then 1–5','Quick pings'],['Enter / T','Text chat (with friends)'],['E','Enter / steal / exit vehicles · hold to rob or grab intel'],['B then 1–8','Emotes'],['H','Horn'],['M','Big map'],['Esc / P','Pause · reset match · return to lobby']];
+const CONTROLS=[['Phone','Left thumb moves · right thumb looks · on-screen buttons do the rest'],
+['W A S D / arrows','Move · drive'],['Mouse','Look and aim (hold right mouse if the cursor isn’t locked)'],['Left click','Shoot · place a build piece'],['Right click / Z','Aim / zoom in (hold right click, or press Z to zoom in and Z again to zoom out) · with the sniper, Space also shoots while scoped in'],
+['1–5 / wheel','Pick a weapon slot (with the big map open, the wheel zooms the map instead)'],['R','Reload · reset your car in a race'],['Shift','Sprint · nitro boost in cars · helicopter down · plane nose down'],
+['Space','Jump · handbrake · open parachute · helicopter up · plane nose up · leave the dropship · float up in Zero-G'],
+['E','Pick up / swap weapons · get in, steal or get out of vehicles · hold to rob or grab intel · open and close doors · talk to shops, desks and counters · ride lifts, ferries, the Sky Train and zip lines · sit in the cinema · take skis off and carry them'],
+['Q','Build mode on/off (Build matches) · then 1 wall, 2 floor, 3 ramp, 4 roof'],['F','Edit the wall you aim at: solid → door → window · fly or land a flying car · type the code at a gated house'],
+['Helicopters','W / ↑ take off, climb and fly forward · S / ↓ go down and back · Space / Shift up and down · A D / ← → turn'],['Planes','W / ↑ speed up · S / ↓ nose down in the air (brake on the runway) · Space nose up · A D / ← → turn'],['Rocket','W or Space to launch · A D turn · W S tilt · on the way down hold Space to slow down, it guides you onto the pad'],
+['C','Call one of your cars (sorted by type) · send your car away'],['H','Horn'],['J','Drift mode on/off'],
+['M','Big map · scroll or swipe to zoom · click or tap to drop a pin (friends see it) · right-click removes it'],
+['I','Sprite collection · equip, level up and trade sprites'],['V','Bring a sprite into the match (only 1 at a time)'],['N','Switch which sprite is on your back'],
+['P','Pause (reset match, return to lobby, reset your builds) · when you’re carrying a sprite you found, P opens the portable extractor instead (press L or Yes to extract)'],
+['L','Friends & Fame (likes and follows) · put your skis back on at the ski mountain'],['Y','Your driving record'],['O','Party games with friends (car soccer, hide & seek, cops & robbers)'],
+['U then 1–9','Quick reactions'],['B then 1–8','Emotes · press 9 for the next page of emotes'],['G then 1–5','Quick pings'],['Enter / T','Text chat (with friends)'],
+['X','Turn invisible (needs a pass with that power)'],['K or 🔑','Secret vault codes (needs your password)'],['🏆 🎒 😀 buttons','Achievements, sprite bag, reactions and more are also on-screen buttons'],
+['Esc / P','Pause · resume · reset match · reset your builds · return to lobby']];
 function confirmBox(title,text,yes,img){const ci=$('#cfImg');if(img){ci.src=img;ci.style.display='block';}else ci.style.display='none';$('#cfTitle').textContent=title;$('#cfText').textContent=text;$('#confirmModal').classList.remove('hidden');$('#cfYes').onclick=()=>{$('#confirmModal').classList.add('hidden');yes();};$('#cfNo').onclick=()=>$('#confirmModal').classList.add('hidden');}
 function setTab(t){lobby.tab=t;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('#lobby .tab').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+t));if(t==='garage'&&!lobby.car)setGarageCar();renderLobbyUI();SND.ui();}
 let draftCfg=null;
@@ -1765,7 +1779,7 @@ document.addEventListener('pointerlockerror',()=>{noLock=true;toast('Mouse lock 
 
 /* ================= INPUT ================= */
 addEventListener('keydown',e=>{if(state!=='game'||chatOpen||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))return;if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
- if(e.code==='Escape'||e.code==='KeyP'){if(paused&&!$('#pause').classList.contains('hidden'))resume();else if(noLock||e.code==='KeyP')pause();return;}
+ if(e.code==='KeyP'&&!paused&&typeof SPR!=='undefined'&&SPR.active&&SPR.found&&typeof sprOkMode==='function'&&sprOkMode())return;if(e.code==='Escape'||e.code==='KeyP'){if(paused&&!$('#pause').classList.contains('hidden'))resume();else if(noLock||e.code==='KeyP')pause();return;}
  if(paused||e.repeat){keys[e.code]=true;return;}keys[e.code]=true;
  if(emoteOpen&&/^Digit[1-9]$/.test(e.code)){const own=EMOTES.filter(x=>SAVE.emotes.includes(x.id));if(e.code==='Digit9'){if(own.length>8){emotePage=(emotePage+1)%Math.ceil(own.length/8);toggleEmotes(true,1);}return;}const em=own[emotePage*8+(+e.code.slice(5))-1];if(em&&!P.veh&&!P.sky){P.emote=em.id;P.emoteT=0;track('emote');}toggleEmotes(false);return;}
  switch(e.code){case 'KeyE':{const ii=interactInfo();if(ii&&!ii.hold&&ii.act)ii.act();break;}
@@ -5535,8 +5549,8 @@ function mapPlaces(){const L=[],add=(ic,n,x,z,t=0,gold=false)=>L.push({ic,n,x,z,
  add('🏙️','Harbor City',0,0,-1);
  /* around the island */
  add('⛵','Trading Post',MARINA.shop.x,MARINA.shop.z);add('✈️','Airport',0,-600);add('🎢','Fun Park',50,-772);add('🚀','Rocket Launch',LAUNCH.x,LAUNCH.z);add('🏡','Crystal Cove',(HOOD.x0+HOOD.x1)/2,(HOOD.z0+HOOD.z1)/2);
- add('🏁','Speedway',-650,-100);add('🍿','Drive-In',640,-400);add('⚽','Car Soccer',-800,130);add('🎈','Balloons',650,240);add('🚗','Car Show',600,-250);add('🎨','Custom Garage',465,-300);add('🚔','Jail',JAIL.x,JAIL.z);
- add('🪂','Canyon Zip',-350,380);add('🪂','Mega Zip',-200,400);const own=BIZ.filter(b=>SAVE.biz.includes(b.id)).map(b=>b.n.replace(/^\S+\s/,''));add('💼',own.length?'My businesses':'Business Center',385,-300,0,!!own.length);
+ add('🏁','Speedway',-650,-100);add('🍿','Drive-In',640,-400);add('⚽','Car Soccer',-800,130);add('🎈','Balloons',650,240);add('🚗','Car Show',600,-250);add('🚔','Jail',JAIL.x,JAIL.z);
+ add('🪂','Canyon Zip',-350,380);add('🪂','Mega Zip',-200,400);const own=BIZ.filter(b=>SAVE.biz.includes(b.id)).map(b=>b.n.replace(/^\S+\s/,''));add('🛍️','Shop Row',-40,98,0);
  if(SAVE.myHouse)add('🏰','My Dream House',MYH.cx,MYH.cz,0,true);
  for(const id in(world.houses||{})){const H=world.houses[id];const mine=(typeof ownsH==='function'&&ownsH(id))||(typeof ownsHood==='function'&&ownsHood(id));if(mine&&H){const x=H.cx??H.x,z=H.cz??(H.z0!=null&&H.z1!=null?(H.z0+H.z1)/2:H.z);if(isFinite(x)&&isFinite(z))add('⭐','My house',x,z,0,true);}}
  return L;}
@@ -5598,7 +5612,7 @@ function usePex(){if(!sprOkMode())return;const s=SPR.active;if(!s||!SPR.found){t
  $('#pexModal').onkeydown=e=>{e.stopPropagation();if(e.code==='KeyL'||e.key==='Enter')go();if(e.key==='Escape')xClose('pexModal');};setTimeout(()=>$('#pexYes').focus(),30);}
 addEventListener('keydown',e=>{if(e.repeat||state!=='game')return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  if(e.code==='KeyL'&&!$('#pexModal')?.classList.contains('hidden')&&$('#pexModal')){e.stopImmediatePropagation();const b=$('#pexYes');if(b)b.click();return;}
- if(e.code==='KeyP'&&!paused)usePex();},true);
+ if(e.code==='KeyP'&&!paused&&SPR.active&&SPR.found)usePex();},true);
 addTopBtn('tPex','🧲',usePex);
 const _sprcOpenP=sprcOpen;sprcOpen=function(c){const was=sprcReady(c);_sprcOpenP(c);if(was&&Math.random()<.35){SAVE.pex=(SAVE.pex|0)+1;persist();setTimeout(()=>toast('🧲 You also found a Portable Extractor!',2200),600);}};
 const _openSpritesP=openSprites;openSprites=function(){_openSpritesP();const b=$('#sprModalB');if(!b)return;b.insertAdjacentHTML('afterbegin',`<div style="display:flex;gap:8px;align-items:center;background:#ffffff10;border-radius:10px;padding:8px;margin-bottom:8px"><span style="flex:1">🧲 Portable Extractors: <b>${SAVE.pex|0}</b> · press <b>P</b> anywhere to extract the sprite you’re carrying</span><button class="btn" id="pexBuy">Buy 1 · ⚡25,000</button></div>`);
@@ -5627,7 +5641,7 @@ XBUILD.push(()=>{const A=XSITES.bizA,B=XSITES.bizB,sc=world.scene;
 function hotelSleep(){P.hp=100;if(match.mode==='career'&&match.dayT!=null){const t=((match.dayT%DAY_LEN)+DAY_LEN)%DAY_LEN,wake=40;match.dayT+=((wake-t)+DAY_LEN)%DAY_LEN||DAY_LEN;}const f=$('#flash')||document.body;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#000;z-index:80;transition:opacity 1.2s;opacity:1;pointer-events:none';document.body.appendChild(ov);setTimeout(()=>ov.style.opacity=0,900);setTimeout(()=>ov.remove(),2200);toast('☀️ Good morning! You’re fully rested',2400);}
 function carWash(){const v=P.veh;if(!v)return;if(isMine(v))SAVE.carDmg[v.id]=0;v.dmg=0;if(typeof clearDents==='function')clearDents(v);persist();for(let i=0;i<40;i++)puff(v.pos.x+rnd(-2,2),v.pos.y+rnd(.5,2.5),v.pos.z+rnd(-2,2),{life:1.4,size:.8,grow:1.5,vy:rnd(.5,2),color:i%3?0xffffff:0x9fe0ff,a:.8});SND.tone(300,.8,'sine',.06,600);toast('✨ Sparkling clean — dents fixed!',2000);}
 /* add businesses to the map + legend entry */
-const _mapPlacesB=mapPlaces;mapPlaces=function(){const L=_mapPlacesB().filter(p=>p.n!=='Pizza');for(const b of BIZPLACES){const own=ownsBiz(b.id);L.push({ic:b.ic,n:own?`${b.n} (yours)`:b.n,x:b.x,z:b.z,t:b.id==='pizza'?1:0,gold:own});}return L;};
+const _mapPlacesB=mapPlaces;mapPlaces=function(){const L=_mapPlacesB().filter(p=>p.n!=='Pizza');for(const b of BIZPLACES){const own=ownsBiz(b.id);L.push({ic:b.ic,n:own?`${b.n} (yours)`:b.n,x:b.x,z:b.z,t:(b.id==='pizza'||b.id==='hotel'||b.id==='studio')?1:0,gold:own});}return L;};
 const _updateModeXP=updateMode;updateMode=function(dt){_updateModeXP(dt);try{xpadTick(dt);}catch(e){console.warn(e);}};
 /* ================= SPEED-UPS: far-away lights off, quiet HUD updates, nearby-only NPC animation ================= */
 const PERF={lights:[],scanT:0,tT:0,world:null};
@@ -5996,7 +6010,7 @@ function clothRender(store){const O=SAVE.outfit,own=SAVE.clothes;const cats=stor
  $('#clothOff').onclick=()=>{if(store==='fb')O.shoes=0;else{O.hat=0;O.jacket=0;O.shoes=0;}persist();SND.ui&&SND.ui();toast(store==='fb'?'👟 Shoes off':'🚫 Outfit off — you can put it back on any time for free',1800);clothRender(store);};$$('#clothModalB [data-ck]').forEach(el=>el.onclick=()=>{const k=el.dataset.ck,i=+el.dataset.cn,o=CLOTHES[k][i];if(o[1]&&!own[k+i]){if(SAVE.volts<o[1])return toast(`You need ${fmtV(o[1])}`,1600);SAVE.volts-=o[1];own[k+i]=1;SND.buy();}O[k]=i;persist();clothRender(store);});
  $$('#clothModalB [data-cc]').forEach(el=>el.onclick=()=>{O[el.dataset.cc[0]+'c']=+el.dataset.ci;persist();clothRender(store);});}
 function openCloth(store){xModal('clothModal',store==='fb'?'👟 FIT BOS':'🧥 STORM THREADS',560);$('#clothModal h2').textContent=store==='fb'?'👟 FIT BOS SHOES':'🧥 STORM THREADS';clothRender(store);xOpen('clothModal');}
-const _mapPlacesC=mapPlaces;mapPlaces=function(){const L=_mapPlacesC();L.push({ic:'🛍️',n:'Shop Row',x:430,z:-300,t:0});return L;};
+const _mapPlacesC=mapPlaces;mapPlaces=function(){const L=_mapPlacesC();return L;};
 /* ---------- achievements + trophy room ---------- */
 SAVE.ach??={};SAVE.visited??={};SAVE.topMph??=0;
 const ACH=[['volts10k','💰','Pocket Money','Have ⚡10,000',1000,()=>SAVE.volts>=1e4],['volts1m','🤑','Millionaire','Have ⚡1,000,000',10000,()=>SAVE.volts>=1e6],['mph200','🏎️','Speed Demon','Drive 200 mph',2000,()=>SAVE.topMph>=200],
@@ -6454,7 +6468,7 @@ function buildShopRow(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),zf=24,dep=2
  for(let i=0;i<3;i++)cB(C,.6,.05,dep*.7,gc-4+i*4,gh-.38,zf-dep/2,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));const tb=cB(C,6,2.4,.1,gc+3,2.2,gzb+.36,csMat('tools',()=>litMat(0x3a4a5a,.25,.6)));for(let i=0;i<4;i++)cB(C,.8,.8,.8,gx1-1.2,.4+i*.8,gzb+1.2,csMat('tire',()=>stdMat(0x111111,.9)),{cast:1});
  cZone(C,gx0,gx1,gzb,zf,-.5,gh);const P2=(lx,lz)=>C.w(lx,lz);[CG.x,CG.z]=P2(gc,zf-dep/2+1);CG.y=C.y;[CG.nx,CG.nz]=P2(gc+4.5,gzb+2.5);CG.nyaw=cWY(C,0);[CG.kx,CG.kz]=P2(gc-4.5,gzb+2);CG.ry=C.ry;const f=P2(gc-4.5,gzb+2.8);CG.fx=f[0]-CG.kx;CG.fz=f[1]-CG.kz;
  // back parking lot + sidewalk details
- cB(C,56,.06,24,0,.04,-15,csMat('lot',()=>litMat(0x34363a,.08,.95)),{recv:1});for(let i=-6;i<=6;i++)cB(C,.15,.07,5,i*4,.06,-8,csMat('line',()=>litMat(0xf4f4f4,.3,.6)));
+ cB(C,56,.06,25,0,.04,-15.5,csMat('lot',()=>litMat(0x34363a,.08,.95)),{recv:1});buildParkingLot(C);
  for(const lx of[-24,-10,6,20])cityLamp(C,lx,29.2);for(const lx of[-21.5,-8.5,4]){cityBench(C,lx,29.6);}for(const lx of[-27,-14,-1])cityPlanter(C,lx,26);
  const [bx2,bz2]=C.w(-29.6,29);buildBooth(bx2,bz2,'🛍️ Shop Row',0,C.y+.02);}
 /* street furniture */
@@ -6485,7 +6499,7 @@ function buildHotel(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-25,X1=25,
  cB(C,10,1.15,1.6,-15,.58,-6,csMat('desk',()=>litMat(0x3a2414,.2,.5)),{col:1,cast:1});cB(C,10.2,.1,1.8,-15,1.2,-6,gold);const [rx,rz]=C.w(-15,-7.6);xNpc(rx,rz,C.y,cWY(C,0),0x7a1a2a);cSign(C,'🛎️ RECEPTION',5,.7,-15,3.2,-8.6,'#1a1208','#e8c060');
  for(const lx of[12,18])cB(C,3.2,.7,1.2,lx,.35,6,csMat('sofa',()=>litMat(0x2a4a6a,.2,.8)),{col:1,cast:1});cB(C,2,.45,1.2,15,.23,3,csMat('desk',()=>litMat(0x3a2414,.2,.5)),{col:1});
  for(const lx of[-22,22]){cB(C,1,.9,1,lx,.45,18,csMat('plant',()=>litMat(0x6a4a3a,.1,.8)),{col:1});cB(C,1.2,1.6,1.2,lx,1.7,18,csMat('bush',()=>litMat(0x3f7a32,.15,.9)));}
- cInt(C,-15,-4.4,0,2.4,()=>CSH.hotel.room?{key:'E',text:`🛎️ Your room is ${CSH.hotel.room} — take the elevator to ${HTL.names[CSH.hotel.floor]}`,act:()=>toast(`🔑 Room ${CSH.hotel.room} · ${HTL.names[CSH.hotel.floor]} · it's the 3rd door on the left`,2600)}:{key:'E',text:ownsBiz('hotel')?'🛎️ Check in (free — you own the hotel)':'🛎️ Check in · ⚡500 a night',act:()=>payOrFree('hotel',500,'A room',()=>{const f=2+Math.floor(Math.random()*5);CSH.hotel.floor=f-1;CSH.hotel.room=f*100+3;SND.ui();bigMsg(`🔑 ROOM ${CSH.hotel.room}`,`Take the elevator to ${HTL.names[f-1]} · 3rd door on the left`,3);})});
+ cInt(C,-15,-4.4,0,2.4,()=>CSH.hotel.room?{key:'E',text:`🛎️ Front desk · Room ${CSH.hotel.room} (check out here)`,act:openHotelDesk}:{key:'E',text:ownsBiz('hotel')?'🛎️ Check in (free — you own the hotel)':'🛎️ Check in · ⚡500 a night',act:()=>payOrFree('hotel',500,'A room',()=>{const f=2+Math.floor(Math.random()*5);CSH.hotel.floor=f-1;CSH.hotel.room=f*100+3;SND.ui();bigMsg(`🔑 ROOM ${CSH.hotel.room}`,`Take the elevator to ${HTL.names[f-1]} · 3rd door on the left`,3);})});
  // elevators (lobby + every floor + roof) at the back of the corridor
  cB(C,10,H,2,0,H/2,Z0+1.4,csMat('core',()=>litMat(0xd8ccb4,.3,.8)),{col:1});
  for(let i=0;i<HTL.levels.length;i++){const Y=HTL.levels[i];cB(C,2.6,3,.12,0,Y+1.5,Z0+2.45,csMat('elevD',()=>stdMat(0xd8b060,.25,.9)));cB(C,.1,3,.14,0,Y+1.5,Z0+2.5,csMat('elevL',()=>stdMat(0x7a6030,.4,.6)));cSign(C,'🛗 '+HTL.names[i].toUpperCase(),2.6,.45,0,Y+3.35,Z0+2.52,'#1a1208','#e8c060');
@@ -6571,7 +6585,7 @@ function resetMyBuilds(){const mine=BUILD.pieces.filter(p=>p.mine);if(!mine.leng
 (function(){const r=$('#pRestart');if(!r)return;const b=document.createElement('button');b.className='btn';b.id='pBuilds';b.textContent='🧹 Reset my builds';r.after(b);b.onclick=()=>{resetMyBuilds();};})();
 /* ---------- map labels ---------- */
 for(const b of BIZPLACES){if(b.id==='hotel'){b.x=40;b.z=97;}if(b.id==='studio'){b.x=120;b.z=14;}}
-const _mapPlacesCS=mapPlaces;mapPlaces=function(){const L=_mapPlacesCS().filter(p=>p.n!=='Shop Row');L.push({ic:'🛍️',n:'Shop Row',x:-40,z:98,t:0});return L;};
+
 /* ---------- street details around the out-of-town places: lights, fences, benches, signs ---------- */
 const SD_SITES={bizB:'🕹️ ARCADE · CAR WASH · LEMONADE',spark:'🏟️ STORM SPORTS PARK',kart:'🏎️ FUN PARK GO-KARTS',ball:'🎈 SKY BALLOON RIDES',drive:'🍿 STARLIGHT DRIVE-IN',show:'🚗 CAR SHOW',soc:'⚽ CAR SOCCER ARENA'};
 function sdFree(x,z,r,site){for(const c of colsNear(x,z))if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r&&c.top>-1e8)return false;for(const k in XSITES){const S=XSITES[k];if(S!==site&&x>S.x0-2&&x<S.x1+2&&z>S.z0-2&&z<S.z1+2)return false;}return Math.abs(groundH(x,z)-site.y)<1.3;}
@@ -6593,6 +6607,26 @@ function buildStreetDetails(){const posts=[],rails=[],lamps=[],benches=[];const 
  add(box(2,.1,.5),csMat('benchW',()=>litMat(0x8a5a32,.15,.7)),benches,([x,y,z,a])=>{D.position.set(x,y+.5,z);D.rotation.set(0,a+Math.PI/2,0);});add(box(2,.5,.08),csMat('benchW',()=>litMat(0x8a5a32,.15,.7)),benches,([x,y,z,a])=>{D.position.set(x+Math.cos(a)*.22,y+.8,z-Math.sin(a)*.22);D.rotation.set(0,a+Math.PI/2,0);});
  return{posts:posts.length,lamps:lamps.length,benches:benches.length};}
 XBUILD.push(()=>{try{CSH.sd=buildStreetDetails();}catch(e){console.warn('street',e);}});
+
+/* ---------- parking lot behind Shop Row: parked cars, a few open spots, and a reward for a perfect park ---------- */
+const PARK={spots:[],done:{}};
+function buildParkingLot(C){PARK.spots=[];PARK.done={};const lm=csMat('line',()=>litMat(0xf4f4f4,.3,.6));const rows=[{z0:-9.6,z1:-4,face:Math.PI},{z0:-26.6,z1:-21,face:0}],SW=3;let seed=7;const r=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+ const cars=[];for(const R of rows){const zc=(R.z0+R.z1)/2;for(let k=0;k<=18;k++)cB(C,.14,.07,R.z1-R.z0,-27+k*SW,.06,zc,lm);cB(C,54,.07,.14,0,.06,R.face?R.z0:R.z1,lm);
+  const empty=new Set();while(empty.size<4)empty.add(1+Math.floor(r()*16));
+  for(let k=0;k<18;k++){const lx=-27+SW*k+SW/2;if(empty.has(k)){const [x,z]=C.w(lx,zc);PARK.spots.push({x,z,ry:C.ry+R.face,id:PARK.spots.length,w:SW,d:R.z1-R.z0});cB(C,1.2,.07,1.2,lx,.06,zc,csMat('pmark',()=>litMat(0x2a7bff,.4,.6)));}else cars.push([lx,zc,R.face,[0xd82a3a,0x2a6fd8,0xf4f4f4,0x111111,0x9aa3ad,0x2fa84a,0xffd23f,0x7a4a2a][Math.floor(r()*8)],.9+r()*.25]);}}
+ const n=cars.length,body=new THREE.InstancedMesh(box(1.9,.75,4.4),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.4}),n),cab=new THREE.InstancedMesh(box(1.7,.6,2.3),new THREE.MeshStandardMaterial({color:0x1a2430,roughness:.15,metalness:.6}),n),wh=new THREE.InstancedMesh(cyl(.36,.36,.28,12),stdMat(0x111111,.9),n*4);const Cc=new THREE.Color(),D=new THREE.Object3D();
+ cars.forEach(([lx,lz,face,col,s],i)=>{const [x,z]=C.w(lx,lz),ry=C.ry+face;D.position.set(x,C.y+.7,z);D.rotation.set(0,ry,0);D.scale.set(1,1,1);D.updateMatrix();body.setMatrixAt(i,D.matrix);body.setColorAt(i,Cc.setHex(col));
+  const off=new THREE.Vector3(0,.66,-.2).applyAxisAngle(new THREE.Vector3(0,1,0),ry);D.position.set(x+off.x,C.y+.7+off.y,z+off.z);D.updateMatrix();cab.setMatrixAt(i,D.matrix);
+  let w=0;for(const [ox,oz] of[[-.95,1.4],[.95,1.4],[-.95,-1.4],[.95,-1.4]]){const o=new THREE.Vector3(ox,0,oz).applyAxisAngle(new THREE.Vector3(0,1,0),ry);D.position.set(x+o.x,C.y+.36,z+o.z);D.rotation.set(0,ry,Math.PI/2);D.updateMatrix();wh.setMatrixAt(i*4+w++,D.matrix);}D.rotation.set(0,0,0);
+  cCol(C,lx-.98,lx+.98,lz-2.25,lz+2.25,0,1.45);});body.castShadow=cab.castShadow=true;world.scene.add(body,cab,wh);}
+function parkTick(){const v=P.veh;if(!v||!PARK.spots.length||CSH.world!==world||Math.abs(v.speed||0)>.4||!['car','truck'].includes(v.type))return;
+ for(const s of PARK.spots){if(PARK.done[s.id])continue;const dx=v.pos.x-s.x,dz=v.pos.z-s.z;if(Math.hypot(dx,dz)>2.2)continue;const lz=dx*Math.sin(s.ry)+dz*Math.cos(s.ry),lx=dx*Math.cos(s.ry)-dz*Math.sin(s.ry);
+  const fwd=Math.atan2(Math.sin((v.heading||0)-s.ry),Math.cos((v.heading||0)-s.ry)),aligned=Math.min(Math.abs(fwd),Math.PI-Math.abs(fwd))<.2,half=(s.w-(v.spec.W||1.9))/2;
+  if(aligned&&Math.abs(lx)<Math.max(.25,half)&&Math.abs(lz)<.9){PARK.done[s.id]=1;earn(250);SND.buy();bigMsg('🅿️ PERFECT PARKING!','Right between the lines · +⚡250',2);}else if(!PARK.hintT||T-PARK.hintT>6){PARK.hintT=T;toast(aligned?'🅿️ Almost — get it centered between the lines':'🅿️ Straighten out to park',1300);}}}
+const _updModePK=updateMode;updateMode=function(dt){_updModePK(dt);if(state==='game')try{parkTick();}catch(e){}};
+
+function openHotelDesk(){xModal('htlDeskModal','🛎️ FRONT DESK',380);const h=CSH.hotel;$('#htlDeskModalB').innerHTML=`<p>You're staying in <b>Room ${h.room}</b> on <b>${HTL.names[h.floor]}</b>.<br><small>Take the elevator, then it's the 3rd door on the left.</small></p><div class="row" style="justify-content:flex-start"><button class="btn y" id="htlOut">🧳 Check out</button></div>`;
+ $('#htlOut').onclick=()=>{const n=h.room;h.room=0;h.floor=0;for(const D of CSH.doors)if(D.name==='room')D.open=false;xClose('htlDeskModal');SND.ui&&SND.ui();bigMsg('🧳 CHECKED OUT',`Thanks for staying in Room ${n}! Come back any time`,2.4);};xOpen('htlDeskModal');}
 /* ================= CUSTOM GARAGE 2: try everything for free, see it on the car, then pay once · reset to stock ================= */
 const GAR={draft:null,vid:null,peek:false};
 function garOwn(id){SAVE.modOwn??={};return SAVE.modOwn[id]||(SAVE.modOwn[id]={});}

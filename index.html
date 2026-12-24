@@ -3432,7 +3432,7 @@ function driveOut(id,near){let x,z,h=0,y;const D=world.dealer;
  if(!near&&D){x=D.lot.x+rnd(-24,-12);z=D.lot.z+rnd(-1,1);h=Math.PI/2;y=D.y+.2;}else{const a=camYaw;x=P.pos.x+Math.sin(a+Math.PI/2)*5;z=P.pos.z+Math.cos(a+Math.PI/2)*5;h=camYaw+Math.PI;y=Math.max(groundH(x,z),roofAt(x,z,P.pos.y+2),0);}
  if(match.myCar&&world.vehicles.includes(match.myCar)&&!match.myCar.driver)removeVehicle(match.myCar);
  const v=spawnVehicle(id,x,z,h,{temp:1,y});match.myCar=v;if(!near&&D){P.pos.set(x+3,y+.2,z+4);P.vel.set(0,0,0);}fxFlash&&fxFlash();bigMsg(CARS[id].name.toUpperCase(),'Your car is ready',1.6);SND.buy();}
-function callCar(){if(state!=='game'||!match||P.veh||P.dead)return;dealerSave();if(!SAVE.cars.length){toast('Buy a car at Apex Motors first (lobby → Garage → Car Shop, or the dealership in the city)',3000);return;}
+function callCar(){if(state!=='game'||!match||P.dead||(P.veh&&P.veh!==match.myCar))return;dealerSave();if(!SAVE.cars.length){toast('Buy a car at Apex Motors first (lobby → Garage → Car Shop, or the dealership in the city)',3000);return;}
  if(match.cfg&&['br','race'].includes(match.mode)){toast('You can\'t call your car in this mode',1800);return;}
  openCallMenu();}
 function openCallMenu(){paused=true;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock();const m=$('#callModal');m.classList.remove('hidden');
@@ -4970,7 +4970,8 @@ const MODS={sp:[['None',0],['Lip spoiler',15000],['GT wing',30000],['Big race wi
  horn:[['Stock',0],['Truck',5000],['Tune',8000],['Train',8000],['Clown',5000],['Air horn',10000]]};
 SAVE.mods??={};const modsOf=id=>SAVE.mods[id]||(SAVE.mods[id]={sp:0,rim:0,neon:0,horn:0});
 const M_TIRE=()=>typeof M!=='undefined'&&M.tire;
-const moddable=v=>v&&!v.temp&&['car','truck'].includes(v.type)&&!(v.vis&&(v.vis.yacht||v.vis.cruise));
+const moddable=v=>v&&(!v.temp||(match&&v===match.myCar))&&['car','truck'].includes(v.type)&&!(v.vis&&(v.vis.yacht||v.vis.cruise));
+const CUST={v:null,hintT:0};function custVeh(){if(P.veh)return P.veh;const S=XSITES.shops;let best=null,bd=6;for(const v of world.vehicles){if(v.driver&&v.driver!=='player')continue;const d=Math.hypot(v.pos.x-465,v.pos.z-300*-1);if(d<bd&&Math.abs(v.pos.y-S.y)<3){bd=d;best=v;}}return best;}
 function modBox(model){model.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(model.matrixWorld).invert(),b=new THREE.Box3(),t=new THREE.Box3(),m4=new THREE.Matrix4();
  const walk=o=>{if(o.name==='mods'||(P.char&&o===P.char.root)||o.isSprite||o.userData.wheel||o.userData.isCharRoot)return;if(o.isMesh&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();t.copy(o.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv,o.matrixWorld));b.union(t);}for(const c of o.children)walk(c);};walk(model);return b;}
 function applyMods(v,Mx){if(!v||!v.vis||!v.vis.model)return;const model=v.vis.model;let g=model.getObjectByName('mods');if(g)model.remove(g);const M=Mx||SAVE.mods[v.id];if(!M)return;
@@ -4986,14 +4987,16 @@ const _enterVehicleM=enterVehicle;enterVehicle=function(v){const r=_enterVehicle
 const _spawnVehicleM=spawnVehicle;spawnVehicle=function(id,x,z,h,o){const v=_spawnVehicleM(id,x,z,h,o);try{if(v&&!v.temp&&SAVE.mods[id])setTimeout(()=>applyMods(v),0);}catch(e){}return v;};
 const HORNS=[null,()=>{SND.tone(150,.6,'sawtooth',.16);SND.tone(185,.6,'sawtooth',.12);},()=>{[523,659,784,659,880].forEach((f,i)=>setTimeout(()=>SND.tone(f,.14,'square',.1),i*130));},
  ()=>{SND.tone(311,.9,'sawtooth',.11);SND.tone(370,.9,'sawtooth',.1);SND.tone(466,.9,'sawtooth',.08);},()=>{SND.tone(900,.12,'square',.1,1500);setTimeout(()=>SND.tone(1300,.15,'square',.1,700),140);},()=>{SND.tone(233,1,'sawtooth',.2);SND.tone(277,1,'sawtooth',.16);}];
-const _hornM=SND.horn.bind(SND);SND.horn=function(){const v=P.veh,h=v&&SAVE.mods[v.id]&&SAVE.mods[v.id].horn;if(h&&HORNS[h])return HORNS[h]();return _hornM();};
-function custRender(){const v=P.veh;if(!moddable(v)){$('#custModalB').innerHTML='<p>Drive one of <b>your own</b> cars or trucks in here to customize it.</p>';return;}const M=modsOf(v.id);
+const _hornM=SND.horn.bind(SND);SND.horn=function(){const v=P.veh||CUST.v,h=v&&SAVE.mods[v.id]&&SAVE.mods[v.id].horn;if(h&&HORNS[h])return HORNS[h]();return _hornM();};
+function custRender(){const v=CUST.v=custVeh();if(!moddable(v)){$('#custModalB').innerHTML=v?'<p>That isn’t one of <b>your own</b> cars. Call one of your cars with C, park it on the pink circle, then come back here.</p>':'<p>Park one of <b>your own</b> cars or trucks on the <b style="color:#ff40d0">pink circle</b>, get out, then press E here.</p>';return;}const M=modsOf(v.id);
  const row=(k,title)=>`<h3 style="margin:10px 0 4px">${title}</h3><div class="opts">${MODS[k].map((o,i)=>`<button class="opt${M[k]===i?' on':''}" data-mk="${k}" data-mi="${i}">${o[0]}${o[1]&&M[k]!==i?` · ${fmtV(o[1])}`:''}</button>`).join('')}</div>`;
  $('#custModalB').innerHTML=`<p class="mpnote">Customizing your <b>${esc(v.spec.name)}</b>. You have ${fmtV(SAVE.volts)}. Press H in the car to hear your horn.</p>${row('sp','🪽 Spoiler')}${row('rim','🛞 Rims')}${row('neon','💡 Underglow')}${row('horn','📯 Horn')}`;
  $$('#custModalB [data-mk]').forEach(el=>el.onclick=()=>{const k=el.dataset.mk,i=+el.dataset.mi,o=MODS[k][i];if(M[k]===i)return;if(SAVE.volts<o[1]){toast(`You need ${fmtV(o[1])}`,1800);return;}SAVE.volts-=o[1];M[k]=i;persist();applyMods(v);if(k==='horn')SND.horn();else SND.buy();custRender();});}
 function openCust(){xModal('custModal','🎨 CUSTOM GARAGE',620);custRender();xOpen('custModal');}
 XBUILD.push(()=>{const S=XSITES.shops;pavilion(465,-300,S.y,20,16,6.5,0x7a2fa0,'🎨 CUSTOM GARAGE');const pad=ring(465,-300,4.5,0xff40d0,S.y+.2);xNpc(472,-305,S.y,-.6,0x7a2fa0);
- XB.ints.push({info:()=>P.veh&&nearXZ(P.veh.pos,465,-300,7)&&Math.abs(P.veh.pos.y-S.y)<3?{key:'E',text:moddable(P.veh)?'Customize this car':'Custom Garage (your own cars only)',act:openCust}:null});
+ const kx=459,kz=-306.5;const st=mesh(box(.3,1.1,.3),stdMat(0x2a2f3a,.5,.3));st.position.set(kx,S.y+.55,kz);world.scene.add(st);const scr=mesh(box(1.4,.9,.12),glowMat(0xff40d0,.9),false);scr.position.set(kx,S.y+1.4,kz);scr.rotation.x=-.25;world.scene.add(scr);const ks=signMesh('🖌️ DESIGN STATION',3.2,.6,'#101826','#ff40d0');ks.position.set(kx,S.y+2.3,kz);world.scene.add(ks);
+ XB.ints.push({info:()=>{if(P.veh){if(nearXZ(P.veh.pos,465,-300,5)&&Math.abs(P.veh.pos.y-S.y)<3&&T-CUST.hintT>8){CUST.hintT=T;toast(moddable(P.veh)?'🎨 Parked! Get out and use the 🖌️ Design Station to customize':'🎨 Only your own cars can be customized here',2600);}return null;}
+  if(!nearXZ(P.pos,kx,kz+.8,2.4)||Math.abs(P.pos.y-S.y)>3)return null;const v=custVeh();return{key:'E',text:moddable(v)?`🎨 Customize your ${v.spec.name}`:'🎨 Design Station · park your own car on the pink circle first',act:openCust};}});
  buildBooth(452,-284,'🎨 Custom Garage',0,S.y+.14);});
 const _updateModeBZ=updateMode;updateMode=function(dt){_updateModeBZ(dt);bizTick(dt);reactTick(dt);};
 /* ================= WORLD: Speedway + race driver job, drive-in, balloons, zip lines, night events, weekend car show ================= */
@@ -5291,7 +5294,7 @@ function modSyncTick(dt){MODSYNC.t-=dt;if(MODSYNC.t>0)return;MODSYNC.t=1;if(type
  for(const r of NET.remotes.values()){const mm=r.modsMsg;if(!mm||!r.s||!r.s.v||r.s.v.id!==mm.vid)continue;const vis=r.staticV?r.staticV.vis:r.vehVis;if(!vis||r.modVis===vis)continue;r.modVis=vis;try{applyMods({vis,id:mm.vid},mm.m);}catch(e){console.warn(e);}}}
 /* garage UI additions */
 let LOGO_COL=3,LOGO_DRAW=false;
-const _custRenderS=custRender;custRender=function(){_custRenderS();const v=P.veh;if(!moddable(v))return;const M=modsOf(v.id);M.wc??=2;M.tc??=1;M.wrap??=0;
+const _custRenderS=custRender;custRender=function(){_custRenderS();const v=CUST.v;if(!moddable(v))return;const M=modsOf(v.id);M.wc??=2;M.tc??=1;M.wrap??=0;
  const sw=(attr,sel)=>DPAL.map((c,i)=>i?`<button data-${attr}="${i}" style="width:24px;height:24px;border-radius:6px;border:${sel===i?'3px solid #ffd23f':'1px solid #fff4'};background:${hexC(c)};cursor:pointer"></button>`:'').join('');
  const box=$('#custModalB');box.insertAdjacentHTML('beforeend',`<h3 style="margin:12px 0 4px">🎨 Wrap design</h3><div class="opts">${WRAPS.map((o,i)=>`<button class="opt${(M.wrap|0)===i?' on':''}" data-wr="${i}">${o[0]}${o[1]&&(M.wrap|0)!==i?` · ${fmtV(o[1])}`:''}</button>`).join('')}</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"><small style="width:100%">Wrap color (free)</small>${sw('wcol',M.wc)}</div>
  <h3 style="margin:12px 0 4px">🔤 Your words</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="custTxt" maxlength="14" value="${esc(M.txt||'')}" placeholder="Type up to 14 letters" style="flex:1;min-width:150px;padding:8px;border-radius:8px;border:1px solid #fff3;background:#0b1020;color:#fff"><button class="btn" id="custTxtGo">Put on car · ${fmtV(10000)}</button>${M.txt?'<button class="btn" id="custTxtDel">Remove</button>':''}</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"><small style="width:100%">Letter color (free)</small>${sw('tcol',M.tc)}</div>
@@ -6087,8 +6090,8 @@ const _startMatchPin=startMatch;startMatch=function(){PIN.mine=null;PIN.remote.c
 /* ================= C menu: your cars sorted by type ================= */
 function carGroup(id){const c=CARS[id]||{},s=(c.sub||'')+' '+(c.name||'')+' '+id;if(c.fly||c.type==='heli'||c.type==='plane')return 0;if(c.type==='truck'||/pickup|truck|jumper|monster|dune/i.test(s))return 1;if(c.type==='bike')return 3;if(c.type==='boat')return 5;if(/limo|luxury|sovereign/i.test(s))return 4;if(['hyper','gt'].includes(c.kind)||/hyper|super|gt\b|track|sport|racing|v10|v12|concept|scissor|police|interceptor/i.test(s))return 2;return 6;}
 const CAR_GROUPS=['✈️ Flying','🛻 Pickup Trucks','🏎️ Sports Cars','🏍️ Bikes','🚘 Luxury','🚤 Boats','🚗 Everyday & Other'];
-const _openCallMenuS=openCallMenu;openCallMenu=function(){_openCallMenuS();const g=CAR_GROUPS.map(()=>[]);for(const id of SAVE.cars)if(CARS[id])g[carGroup(id)].push(id);
- $('#callBody').innerHTML=g.map((L,i)=>L.length?`<h3 style="margin:10px 0 5px;text-align:left">${CAR_GROUPS[i]} <small style="opacity:.6">${L.length}</small></h3><div class="opts">${L.sort((a,b)=>CARS[a].name.localeCompare(CARS[b].name)).map(id=>`<button class="opt" data-call="${id}">${CARS[id].name}</button>`).join('')}</div>`:'').join('');};
+const _openCallMenuS=openCallMenu;openCallMenu=function(){_openCallMenuS();const ub=$('#uncallBtn'),urow=ub&&ub.parentElement;const g=CAR_GROUPS.map(()=>[]);for(const id of SAVE.cars)if(CARS[id])g[carGroup(id)].push(id);
+ $('#callBody').innerHTML=g.map((L,i)=>L.length?`<h3 style="margin:10px 0 5px;text-align:left">${CAR_GROUPS[i]} <small style="opacity:.6">${L.length}</small></h3><div class="opts">${L.sort((a,b)=>CARS[a].name.localeCompare(CARS[b].name)).map(id=>`<button class="opt" data-call="${id}">${CARS[id].name}</button>`).join('')}</div>`:'').join('');if(P.veh)$('#callBody').innerHTML='<p class="mpnote">You\'re driving your car right now.</p>';if(urow){urow.style.margin='0 0 10px';$('#callBody').prepend(urow);$('#uncallBtn').onclick=e=>{e.stopPropagation();$('#callModal').classList.add('hidden');paused=false;if(!IS_TOUCH)lockPointer();uncallCar();};}};
 /* ================= FUN ACTIVITIES: go-karts · boat races · sky diving · bowling · mini golf · trampolines · paintball ================= */
 XSITES.kart={x0:-215,x1:-65,z0:-830,z1:-688,y:8};XSITES.spark={x0:300,x1:500,z0:-822,z1:-680,y:6};XSITES.skyt={x0:224,x1:256,z0:-702,z1:-668,y:6};
 const FN={hud:null};
@@ -6249,6 +6252,8 @@ const _startMatchF2=startMatch;startMatch=function(){crsEnd(true);BW.on=GF.on=SK
 const _mapPlacesF2=mapPlaces;mapPlaces=function(){const L=_mapPlacesF2();L.push({ic:'🏎️',n:'Go-Karts',x:-140,z:-764,t:0},{ic:'🏟️',n:'Sports Park',x:400,z:-750,t:0},{ic:'🎳',n:'Bowling',x:340,z:-745,t:1},{ic:'🎨',n:'Paintball',x:445,z:-722,t:1},{ic:'⛳',n:'Mini Golf',x:410,z:-792,t:1},{ic:'🤸',n:'Trampolines',x:474,z:-796,t:1},{ic:'🪂',n:'Sky Dive',x:240,z:-650,t:0},{ic:'🚤',n:'Boat Races',x:BOATR.dock.x,z:BOATR.dock.z,t:0});return L;};
 ACH.push(['strike','🎳','Strike!','Bowl a strike',1500,()=>SAVE.b2.strike],['ace','⛳','Hole in One','Get a hole in one at mini golf',2500,()=>SAVE.b2.ace],['bull','🪂','Bullseye','Land a sky dive in the center',2500,()=>SAVE.b2.bull],
  ['boatr','🚤','Captain','Finish a boat race',1500,()=>SAVE.b2.boatDone],['kartr','🏁','Kart Racer','Finish a go-kart race',1500,()=>SAVE.b2.kartDone],['paint','🎨','Paint Pro','Get 15 tags in one paintball game',2500,()=>(SAVE.b2.paint||0)>=15],['tramp','🤸','Bounce House','Do a 10-bounce combo',1500,()=>SAVE.b2.tramp]);
+/* teleport booths for the new places */
+XBUILD.push(()=>{for(const [x,z,n,y] of[[-122,-693,'🏎️ Go-Karts',8],[380,-687,'🏟️ Sports Park',6],[255,-645,'🪂 Sky Dive',6],[628,128,'🚤 Boat Races & Volcano Ferry',null],[248,-372,'👟 FIT BOS & Storm Threads',12]])try{buildBooth(x,z,n,0,y==null?undefined:y+.1);}catch(e){console.warn(e);}});
 /* ================= VOLCANO ISLAND · SKY TRAIN · SPACE STATION · SEASONS ================= */
 /* ---------- VOLCANO ISLAND (a new far-away world, reached by ferry from the Marina) ---------- */
 WREG.volcano={cx:-3100,cz:-3100,R:520};

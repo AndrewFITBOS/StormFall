@@ -5328,7 +5328,7 @@ function fameRender(){const F=SAVE.fame,pts=famePts(),today=dayStr(new Date());c
  $$('#fameModalB [data-like]').forEach(el=>el.onclick=()=>{const r=NET.remotes.get(el.dataset.like);if(!r)return;F.liked[r.name]=today;persist();netRelay({t:'x2',k:'like',from:myNetId(),to:el.dataset.like,n:SAVE.name});toast(`👍 You liked ${r.name}`,1500);SND.ui();fameRender();});
  $$('#fameModalB [data-fol]').forEach(el=>el.onclick=()=>{const r=NET.remotes.get(el.dataset.fol);if(!r)return;const n=r.name,on=!F.following.includes(n);if(on)F.following.push(n);else F.following.splice(F.following.indexOf(n),1);persist();netRelay({t:'x2',k:'follow',from:myNetId(),to:el.dataset.fol,n:SAVE.name,on:on?1:0});toast(on?`➕ You followed ${n}`:`You unfollowed ${n}`,1500);SND.ui();fameRender();});}
 function openFame(){xModal('fameModal','👥 FRIENDS & FAME',520);fameRender();xOpen('fameModal');}
-addEventListener('keydown',e=>{if(e.code!=='KeyV'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openFame();});
+addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openFame();});
 addTopBtn('tFame','👥',openFame);
 const _updateModeST=updateMode;updateMode=function(dt){_updateModeST(dt);try{modSyncTick(dt);}catch(e){}};
 setTimeout(()=>{try{checkFame();}catch(e){}},2500);
@@ -5876,7 +5876,7 @@ sprTake=function(o){sprRemove(o);const it={s:o.s,found:true};const have=SAVE.spr
  else{const old=SPR.bag[SPR.ai];if(old.found){const p=P.pos.clone();p.x+=1.6;sprDrop(old.s,p,false);}SPR.bag[SPR.ai]=it;sprSetActive(SPR.ai);bigMsg(`✨ ${o.s.v.n.toUpperCase()} ${o.s.b.n.toUpperCase()}`,`Your bag is full — swapped with the sprite on your back · ${sprPowerText(o.s)}`,2.4);}};
 sprExtract=function(){const one=SPR._one;SPR._one=false;const items=one?[SPR.bag[SPR.ai]].filter(x=>x&&x.found):SPR.bag.filter(x=>x.found);if(!items.length)return;let pay=0,news=0;
  for(const it of items){const dup=!!SAVE.sprites[it.s.id];SAVE.sprites[it.s.id]=true;it.found=false;pay+=dup?150:300;if(!dup)news++;}SPR.bag=SPR.bag.filter(x=>!items.includes(x));if(SPR.bag.length)sprSetActive(Math.min(SPR.ai,SPR.bag.length-1));else{SPR.active=null;SPR.found=false;SPR.ai=0;sprFollow();}persist();earn(pay);
- bigMsg(items.length>1?`✨ ${items.length} SPRITES EXTRACTED!`:'✨ SPRITE EXTRACTED!',`${news?news+' new for your collection':'already in your collection'} · +⚡${pay} · your bag has room again — press L to bring one in`,2.8);SND.buy();
+ bigMsg(items.length>1?`✨ ${items.length} SPRITES EXTRACTED!`:'✨ SPRITE EXTRACTED!',`${news?news+' new for your collection':'already in your collection'} · +⚡${pay} · your bag has room again — press V to bring one in`,2.8);SND.buy();
  for(let i=0;i<24;i++)puff(P.pos.x,P.pos.y+1.5,P.pos.z,{life:1,size:.5,vy:rnd(1,5),vx:rnd(-3,3),vz:rnd(-3,3),color:0x7fe8ff,add:1});};
 function sprCycle(){if(SPR.bag.length<2){toast(SPR.bag.length?'Only one sprite in your bag':'Your sprite bag is empty',1400);return;}sprSetActive((SPR.ai+1)%SPR.bag.length);SND.ui();toast(`✨ ${SPR.active.v.n} ${SPR.active.b.n} is on your back · ${sprPowerText(SPR.active)}`,1800);}
 addEventListener('keydown',e=>{if(e.code!=='KeyN'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;sprCycle();});
@@ -5922,7 +5922,7 @@ function openBring(){if(!sprOkMode())return;xModal('bringModal','✨ BRING A SPR
  B.querySelectorAll('[data-bring]').forEach(el=>el.onclick=()=>{const s=sprById(el.dataset.bring);const i=SPR.bag.findIndex(x=>x.s.id===s.id);xClose('bringModal');
   if(i>=0){sprSetActive(i);toast(`✨ ${s.v.n} ${s.b.n} is on your back`,1600);return;}if(SPR.bag.length>=SPR_BAG_MAX){toast('Your sprite bag is full (5) — extract some first',2200);return;}
   SPR.bag.push({s,found:false});sprSetActive(SPR.bag.length-1);SND.tone(1200,.12,'sine',.12);toast(`✨ Brought ${s.v.n} ${s.b.n} into the game · ${sprPowerText(s)}`,2200);});xOpen('bringModal');}
-addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openBring();});
+addEventListener('keydown',e=>{if(e.code!=='KeyV'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openBring();});
 addTopBtn('tBring','🎒',openBring);
 
 

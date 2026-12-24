@@ -5855,12 +5855,16 @@ function ensureReg(k){if(WLD.world!==world){WLD.world=world;WLD.built={};WLD.int
 function wldInfo(){if(WLD.world!==world||P.dead)return null;for(const it of WLD.ints){const r=it.info();if(r)return r;}return null;}
 const _interactInfoW=interactInfo;interactInfo=function(){const a=wldInfo();if(a&&a.act)return a;return _interactInfoW()||a;};
 function wldTick(dt){if(WLD.crater)WLD.crater.sw.rotation.z+=dt*.8;if(WLD.world!==world||!match)return;const here=curReg();if(here!==WLD.here){WLD.here=here;const mini=$('#mini');if(mini)mini.style.visibility=here?'hidden':'visible';}
- if(here==='metro'&&WLD.built.metro)metroTick(dt);for(const f of WLD.tick)try{f(dt);}catch(e){console.warn(e);}if(SKI.on&&here!=='ski'&&!LIFT.ride)skiOff();if(SURF.on&&here!=='beach')surfOff();}
+ if(here==='metro'&&WLD.built.metro)metroTick(dt);for(const f of WLD.tick)try{f(dt);}catch(e){console.warn(e);}if(SKI.on&&here!=='ski'&&!LIFT.ride)skiOff();if(SKI.had&&here!=='ski'){SKI.had=0;if(SKI.mesh&&SKI.mesh.parent)SKI.mesh.parent.remove(SKI.mesh);}if(SURF.on&&here!=='beach')surfOff();}
 const _updateModeW=updateMode;updateMode=function(dt){_updateModeW(dt);try{wldTick(dt);}catch(e){console.warn(e);}};
-/* E takes your skis off anywhere (and puts them back on while you're on the mountain) */
+/* E takes your skis off and you carry them · L puts them back on */
+function skiHold(){skiOff();SKI.had=1;P.vel.set(0,0,0);if(SKI.mesh&&P.char){const arm=P.char.p.armR&&(P.char.p.armR.el||P.char.p.armR.sh);if(arm){arm.add(SKI.mesh);SKI.mesh.position.set(0,-.55,.15);SKI.mesh.rotation.set(Math.PI/2,0,0);}}toast('🎿 Carrying your skis — press L to put them back on',2200);}
+function skiWear(){if(SKI.mesh&&SKI.mesh.parent)SKI.mesh.parent.remove(SKI.mesh);SKI.had=0;skiOnF();SKI.mesh.position.set(0,0,0);SKI.mesh.rotation.set(0,0,0);}
+const _skiOffH=skiOff;skiOff=function(){_skiOffH();};
 const _interactInfoSK=interactInfo;interactInfo=function(){const b=_interactInfoSK();if(b&&b.act)return b;if(P.veh||P.dead||LIFT.ride||ZIP.ride)return b;
- if(SKI.on)return{key:'E',text:'⛷️ Take off your skis',act:()=>{skiOff();SKI.had=1;P.vel.set(0,0,0);toast('Skis off — press E to put them back on',1800);}};
- if(SKI.had&&inReg('ski'))return{key:'E',text:'⛷️ Put your skis back on',act:()=>skiOnF()};return b;};
+ if(SKI.on)return{key:'E',text:'⛷️ Take off your skis',act:skiHold};if(SKI.had&&inReg('ski'))return b||{text:'🎿 Holding skis · press L to put them on'};return b;};
+addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||state!=='game'||paused||!SKI.had||SKI.on||P.veh)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(!inReg('ski'))return;e.stopImmediatePropagation();skiWear();},true);
+const _openFameSK=openFame;openFame=function(){if(SKI.had&&!SKI.on&&!P.veh&&inReg('ski'))return skiWear();return _openFameSK();};
 
 
 }

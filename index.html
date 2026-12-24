@@ -5328,7 +5328,7 @@ function fameRender(){const F=SAVE.fame,pts=famePts(),today=dayStr(new Date());c
  $$('#fameModalB [data-like]').forEach(el=>el.onclick=()=>{const r=NET.remotes.get(el.dataset.like);if(!r)return;F.liked[r.name]=today;persist();netRelay({t:'x2',k:'like',from:myNetId(),to:el.dataset.like,n:SAVE.name});toast(`👍 You liked ${r.name}`,1500);SND.ui();fameRender();});
  $$('#fameModalB [data-fol]').forEach(el=>el.onclick=()=>{const r=NET.remotes.get(el.dataset.fol);if(!r)return;const n=r.name,on=!F.following.includes(n);if(on)F.following.push(n);else F.following.splice(F.following.indexOf(n),1);persist();netRelay({t:'x2',k:'follow',from:myNetId(),to:el.dataset.fol,n:SAVE.name,on:on?1:0});toast(on?`➕ You followed ${n}`:`You unfollowed ${n}`,1500);SND.ui();fameRender();});}
 function openFame(){xModal('fameModal','👥 FRIENDS & FAME',520);fameRender();xOpen('fameModal');}
-addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openFame();});
+addEventListener('keydown',e=>{if(e.code!=='KeyV'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openFame();});
 addTopBtn('tFame','👥',openFame);
 const _updateModeST=updateMode;updateMode=function(dt){_updateModeST(dt);try{modSyncTick(dt);}catch(e){}};
 setTimeout(()=>{try{checkFame();}catch(e){}},2500);
@@ -5864,7 +5864,6 @@ const _skiOffH=skiOff;skiOff=function(){_skiOffH();};
 const _interactInfoSK=interactInfo;interactInfo=function(){const b=_interactInfoSK();if(b&&b.act)return b;if(P.veh||P.dead||LIFT.ride||ZIP.ride)return b;
  if(SKI.on)return{key:'E',text:'⛷️ Take off your skis',act:skiHold};if(SKI.had&&inReg('ski'))return b||{text:'🎿 Holding skis · press L to put them on'};return b;};
 addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||state!=='game'||paused||!SKI.had||SKI.on||P.veh)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(!inReg('ski'))return;e.stopImmediatePropagation();skiWear();},true);
-const _openFameSK=openFame;openFame=function(){if(SKI.had&&!SKI.on&&!P.veh&&inReg('ski'))return skiWear();return _openFameSK();};
 /* ================= SPRITE BAG: carry up to 5 sprites (one on your back gives its power) — N to switch ================= */
 const SPR_BAG_MAX=5;SPR.bag=[];SPR.ai=0;
 const sprAnyFound=()=>SPR.bag.some(x=>x.found);
@@ -5876,8 +5875,8 @@ sprTake=function(o){sprRemove(o);const it={s:o.s,found:true};const have=SAVE.spr
  if(SPR.bag.length<SPR_BAG_MAX){SPR.bag.push(it);if(SPR.bag.length===1||!SPR.active)sprSetActive(SPR.bag.length-1);bigMsg(`✨ ${o.s.v.n.toUpperCase()} ${o.s.b.n.toUpperCase()}`,`Added to your sprite bag (${SPR.bag.length}/${SPR_BAG_MAX}) · ${have?'you already have this one':'extract it to keep it'} · N to switch`,2.4);}
  else{const old=SPR.bag[SPR.ai];if(old.found){const p=P.pos.clone();p.x+=1.6;sprDrop(old.s,p,false);}SPR.bag[SPR.ai]=it;sprSetActive(SPR.ai);bigMsg(`✨ ${o.s.v.n.toUpperCase()} ${o.s.b.n.toUpperCase()}`,`Your bag is full — swapped with the sprite on your back · ${sprPowerText(o.s)}`,2.4);}};
 sprExtract=function(){const one=SPR._one;SPR._one=false;const items=one?[SPR.bag[SPR.ai]].filter(x=>x&&x.found):SPR.bag.filter(x=>x.found);if(!items.length)return;let pay=0,news=0;
- for(const it of items){const dup=!!SAVE.sprites[it.s.id];SAVE.sprites[it.s.id]=true;it.found=false;pay+=dup?150:300;if(!dup)news++;}SPR.found=!!(SPR.bag[SPR.ai]&&SPR.bag[SPR.ai].found);persist();earn(pay);
- bigMsg(items.length>1?`✨ ${items.length} SPRITES EXTRACTED!`:'✨ SPRITE EXTRACTED!',`${news?news+' new for your collection':'already in your collection'} · +⚡${pay}`,2.6);SND.buy();
+ for(const it of items){const dup=!!SAVE.sprites[it.s.id];SAVE.sprites[it.s.id]=true;it.found=false;pay+=dup?150:300;if(!dup)news++;}SPR.bag=SPR.bag.filter(x=>!items.includes(x));if(SPR.bag.length)sprSetActive(Math.min(SPR.ai,SPR.bag.length-1));else{SPR.active=null;SPR.found=false;SPR.ai=0;sprFollow();}persist();earn(pay);
+ bigMsg(items.length>1?`✨ ${items.length} SPRITES EXTRACTED!`:'✨ SPRITE EXTRACTED!',`${news?news+' new for your collection':'already in your collection'} · +⚡${pay} · your bag has room again — press L to bring one in`,2.8);SND.buy();
  for(let i=0;i<24;i++)puff(P.pos.x,P.pos.y+1.5,P.pos.z,{life:1,size:.5,vy:rnd(1,5),vx:rnd(-3,3),vz:rnd(-3,3),color:0x7fe8ff,add:1});};
 function sprCycle(){if(SPR.bag.length<2){toast(SPR.bag.length?'Only one sprite in your bag':'Your sprite bag is empty',1400);return;}sprSetActive((SPR.ai+1)%SPR.bag.length);SND.ui();toast(`✨ ${SPR.active.v.n} ${SPR.active.b.n} is on your back · ${sprPowerText(SPR.active)}`,1800);}
 addEventListener('keydown',e=>{if(e.code!=='KeyN'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;sprCycle();});
@@ -5906,6 +5905,25 @@ const _renderPetShopR=renderPetShop;renderPetShop=function(){_renderPetShopR();c
  b.insertAdjacentHTML('beforeend',`<div class="row" style="margin-top:8px"><button class="btn" id="petReturn" style="background:#5a1a22">🏠 Return ${esc(cur.name)} to the shop (+⚡${PET_PRICE.toLocaleString()} back)</button></div>`);
  $('#petReturn').onclick=()=>confirmBox(`Return ${cur.name}?`,`${cur.name} goes back to Paws & Co. and you get your ⚡${PET_PRICE.toLocaleString()} back. You can adopt again any time.`,()=>{
   if(EV.pet){(EV.pet.d.root.parent||world.scene).remove(EV.pet.d.root);EV.pet=null;}const n=cur.name;SAVE.dog=null;SAVE.volts+=PET_PRICE;persist();toast(`🐶 ${n} is back at the shop. +⚡${PET_PRICE.toLocaleString()}`,2400);SND.ui();renderPetShop();});};
+/* ================= L: bring a sprite from your collection into the game · sort by rarity ================= */
+const VAR_RANK={crystal:5,gold:4,shadow:3,gummy:2,normal:1};SAVE.sprSort??='rare';
+function sprSorted(list,mode){const L=[...list];if(mode==='type')return L.sort((a,b)=>SPR_BASES.indexOf(a.b)-SPR_BASES.indexOf(b.b)||VAR_RANK[b.v.id]-VAR_RANK[a.v.id]);
+ return L.sort((a,b)=>(mode==='common'?1:-1)*(VAR_RANK[a.v.id]-VAR_RANK[b.v.id])||SPR_BASES.indexOf(a.b)-SPR_BASES.indexOf(b.b));}
+const sortBar=cur=>`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${[['rare','💎 Rarest first'],['common','⬇ Most common first'],['type','🔤 By type']].map(([k,t])=>`<button class="opt${cur===k?' on':''}" data-sprsort="${k}">${t}</button>`).join('')}</div>`;
+function sprCell(s,own,eq,extra=''){return`<div ${own?`data-spr="${s.id}"`:''} title="${own?`${s.v.n} ${s.b.n} · ${sprPowerText(s)}`:'Not found yet'}" style="text-align:center;padding:4px;border-radius:10px;cursor:${own?'pointer':'default'};background:${eq?'#ffd23f33':'#ffffff0d'};outline:${eq?'2px solid #ffd23f':'none'}"><img src="${sprIcon(s,!own)}" style="width:46px;height:46px"><div style="font-size:10px;line-height:1.2"><span style="color:${s.v.ui}">${s.v.n}</span><br>${own?s.b.n:'???'}</div>${eq?'<div style="color:#ffd23f;font-size:10px">Equipped</div>':''}${extra}</div>`;}
+const _sprGridHTMLS=sprGridHTML;sprGridHTML=function(){const mode=SAVE.sprSort;if(mode==='type')return sortBar(mode)+_sprGridHTMLS();const n=Object.keys(SAVE.sprites).filter(k=>sprById(k)).length;
+ return sortBar(mode)+`<p class="mpnote">Collected <b>${n}/${SPR_ALL.length}</b> · click one you own to equip it for every match.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px">${sprSorted(SPR_ALL,mode).sort((a,b)=>(!!SAVE.sprites[b.id])-(!!SAVE.sprites[a.id])).map(s=>sprCell(s,!!SAVE.sprites[s.id],SAVE.spriteEq===s.id)).join('')}</div>`;};
+const _sprBindS=sprBind;sprBind=function(root,after){_sprBindS(root,after);root.querySelectorAll('[data-sprsort]').forEach(el=>el.onclick=()=>{SAVE.sprSort=el.dataset.sprsort;persist();SND.ui();after();});};
+function openBring(){if(!sprOkMode())return;xModal('bringModal','✨ BRING A SPRITE INTO THE GAME',680);const own=SPR_ALL.filter(s=>SAVE.sprites[s.id]);const inBag=new Set(SPR.bag.map(x=>x.s.id));const mode=SAVE.sprSort;
+ $('#bringModalB').innerHTML=own.length?`<p class="mpnote">Pick a sprite from your collection. It goes on your back and gives its power. Bag: <b>${SPR.bag.length}/${SPR_BAG_MAX}</b></p>${sortBar(mode)}
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px">${sprSorted(own,mode).map(s=>`<div data-bring="${s.id}" title="${s.v.n} ${s.b.n} · ${sprPowerText(s)}" style="text-align:center;padding:4px;border-radius:10px;cursor:pointer;background:${inBag.has(s.id)?'#5fe08a33':'#ffffff0d'}"><img src="${sprIcon(s)}" style="width:46px;height:46px"><div style="font-size:10px;line-height:1.2"><span style="color:${s.v.ui}">${s.v.n}</span><br>${s.b.n}${inBag.has(s.id)?'<br><span style="color:#5fe08a">in bag</span>':''}</div></div>`).join('')}</div>`
+ :'<p>You haven’t extracted any sprites yet. Find one, then take it to a ✨ Sprite Shrine or an extraction pad.</p>';
+ const B=$('#bringModalB');B.querySelectorAll('[data-sprsort]').forEach(el=>el.onclick=()=>{SAVE.sprSort=el.dataset.sprsort;persist();xClose('bringModal');openBring();});
+ B.querySelectorAll('[data-bring]').forEach(el=>el.onclick=()=>{const s=sprById(el.dataset.bring);const i=SPR.bag.findIndex(x=>x.s.id===s.id);xClose('bringModal');
+  if(i>=0){sprSetActive(i);toast(`✨ ${s.v.n} ${s.b.n} is on your back`,1600);return;}if(SPR.bag.length>=SPR_BAG_MAX){toast('Your sprite bag is full (5) — extract some first',2200);return;}
+  SPR.bag.push({s,found:false});sprSetActive(SPR.bag.length-1);SND.tone(1200,.12,'sine',.12);toast(`✨ Brought ${s.v.n} ${s.b.n} into the game · ${sprPowerText(s)}`,2200);});xOpen('bringModal');}
+addEventListener('keydown',e=>{if(e.code!=='KeyL'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;openBring();});
+addTopBtn('tBring','🎒',openBring);
 
 
 }

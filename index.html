@@ -6717,7 +6717,7 @@ const _custRenderD2=custRender;custRender=function(){_custRenderD2();const v=CUS
   ${hasL?`<div style="background:#ffffff0d;border-radius:10px;padding:6px 10px;margin:4px 0"><b>✏️ Logo</b>${sl('lx','← Left / Right →',0,1,d.lx)}${sl('ly','↑ Up / Down ↓',0,1,d.ly)}${sl('ls','Size',.3,2.2,d.ls)}</div>`:''}
   ${D.txt?`<div style="background:#ffffff0d;border-radius:10px;padding:6px 10px;margin:4px 0"><b>🔤 Words</b>${sl('tx','← Left / Right →',0,1,d.tx)}${sl('ty','↑ Up / Down ↓',0,1,d.ty)}${sl('ts','Size',.3,2.2,d.ts)}</div>`:''}
   ${hasL||D.txt?`<small>Which sides</small>${pick('side',['Both sides','Left side only','Right side only'],d.side)}<small>Roof</small>${pick('roof',['Not on the roof','Also on the roof'],d.roof)}<button class="btn" id="decReset" style="margin-top:6px">↺ Put them back where they started</button>`:''}`;
- const anchor=B.querySelector('#logoPad');const sec=anchor?anchor.closest('div').parentElement:null;if(sec)sec.insertAdjacentHTML('afterend',`<div id="decPlace">${html}</div>`);else B.insertAdjacentHTML('beforeend',`<div id="decPlace">${html}</div>`);
+ document.querySelectorAll('#decPlace').forEach(e=>e.remove());B.insertAdjacentHTML('beforeend',`<div id="decPlace">${html}</div>`);
  let tmr=0;$$('#decPlace [data-dp]').forEach(el=>{el.oninput=()=>{D[el.dataset.dp]=+el.value;clearTimeout(tmr);tmr=setTimeout(()=>garShow(v),90);};el.onchange=()=>{D[el.dataset.dp]=+el.value;garShow(v);custRender();};el.onpointerdown=e=>e.stopPropagation();});
  $$('#decPlace [data-dpk]').forEach(el=>el.onclick=()=>{D[el.dataset.dpk]=+el.dataset.dpv;garShow(v);custRender();});
  if($('#decReset'))$('#decReset').onclick=()=>{for(const k of['lx','ly','ls','tx','ty','ts','side','roof'])delete D[k];garShow(v);custRender();};};

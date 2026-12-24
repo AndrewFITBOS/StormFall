@@ -5901,6 +5901,11 @@ for(const k of['ski','beach','candy','dino']){const f=BUILDERS[k];BUILDERS[k]=fu
 BUILDERS.metro=(f=>function(){f();try{const M=WREG.metro;sprShrine(M.cx+18,M.cz+18);}catch(e){}})(BUILDERS.metro);
 /* far shrines: only the light beam is drawn */
 const SHC={t:0};const _updateModeSH=updateMode;updateMode=function(dt){_updateModeSH(dt);SHC.t-=dt;if(SHC.t>0)return;SHC.t=.5;const cp=camera.position;for(const sh of SPR.shrines){const far=Math.hypot(sh.x-cp.x,sh.z-cp.z)>230;if(sh.far===far)continue;sh.far=far;sh.g.children.forEach(c=>{if(!(c.geometry&&c.geometry.type==='CylinderGeometry'&&c.geometry.parameters.height===60))c.visible=!far;});}};
+/* ================= RETURN YOUR DOG at Paws & Co. Pets (full refund) ================= */
+const _renderPetShopR=renderPetShop;renderPetShop=function(){_renderPetShopR();const cur=SAVE.dog;if(!cur)return;const b=$('#petBody');if(!b)return;
+ b.insertAdjacentHTML('beforeend',`<div class="row" style="margin-top:8px"><button class="btn" id="petReturn" style="background:#5a1a22">🏠 Return ${esc(cur.name)} to the shop (+⚡${PET_PRICE.toLocaleString()} back)</button></div>`);
+ $('#petReturn').onclick=()=>confirmBox(`Return ${cur.name}?`,`${cur.name} goes back to Paws & Co. and you get your ⚡${PET_PRICE.toLocaleString()} back. You can adopt again any time.`,()=>{
+  if(EV.pet){(EV.pet.d.root.parent||world.scene).remove(EV.pet.d.root);EV.pet=null;}const n=cur.name;SAVE.dog=null;SAVE.volts+=PET_PRICE;persist();toast(`🐶 ${n} is back at the shop. +⚡${PET_PRICE.toLocaleString()}`,2400);SND.ui();renderPetShop();});};
 
 
 }

@@ -5857,6 +5857,10 @@ const _interactInfoW=interactInfo;interactInfo=function(){const a=wldInfo();if(a
 function wldTick(dt){if(WLD.crater)WLD.crater.sw.rotation.z+=dt*.8;if(WLD.world!==world||!match)return;const here=curReg();if(here!==WLD.here){WLD.here=here;const mini=$('#mini');if(mini)mini.style.visibility=here?'hidden':'visible';}
  if(here==='metro'&&WLD.built.metro)metroTick(dt);for(const f of WLD.tick)try{f(dt);}catch(e){console.warn(e);}if(SKI.on&&here!=='ski'&&!LIFT.ride)skiOff();if(SURF.on&&here!=='beach')surfOff();}
 const _updateModeW=updateMode;updateMode=function(dt){_updateModeW(dt);try{wldTick(dt);}catch(e){console.warn(e);}};
+/* E takes your skis off anywhere (and puts them back on while you're on the mountain) */
+const _interactInfoSK=interactInfo;interactInfo=function(){const b=_interactInfoSK();if(b&&b.act)return b;if(P.veh||P.dead||LIFT.ride||ZIP.ride)return b;
+ if(SKI.on)return{key:'E',text:'⛷️ Take off your skis',act:()=>{skiOff();SKI.had=1;P.vel.set(0,0,0);toast('Skis off — press E to put them back on',1800);}};
+ if(SKI.had&&inReg('ski'))return{key:'E',text:'⛷️ Put your skis back on',act:()=>skiOnF()};return b;};
 
 
 }

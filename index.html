@@ -5888,6 +5888,19 @@ const _playerDownB=playerDown;playerDown=function(src){const was=P.dead;const r=
 const _openSpritesB=openSprites;openSprites=function(){_openSpritesB();const b=$('#sprModalB');if(!b||!SPR.bag.length)return;
  b.insertAdjacentHTML('afterbegin',`<div style="background:#ffffff10;border-radius:10px;padding:8px;margin-bottom:8px"><b>🎒 Sprite bag ${SPR.bag.length}/${SPR_BAG_MAX}</b> <small>· tap one to put it on your back (or press N)</small><div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">${SPR.bag.map((x,i)=>`<div data-bag="${i}" style="text-align:center;cursor:pointer;padding:4px;border-radius:10px;${i===SPR.ai?'outline:2px solid #ffd23f;background:#ffd23f22':''}"><img src="${sprIcon(x.s)}" style="width:42px"><div style="font-size:10px">${x.s.v.n} ${x.s.b.n}<br>${x.found?'<span style="color:#ffd23f">not saved</span>':'saved'}</div></div>`).join('')}</div></div>`);
  b.querySelectorAll('[data-bag]').forEach(el=>el.onclick=()=>{sprSetActive(+el.dataset.bag);SND.ui();xClose('sprModal');openSprites();});};
+/* ================= MORE SPRITE SHRINES all over the island (+ one in each new world) ================= */
+function shrineSpotOk(x,z){if(Math.hypot(x,z)>1000)return false;const h=groundH(x,z);if(!(h>1.5&&h<120))return false;for(const [a,b] of[[4,0],[-4,0],[0,4],[0,-4]])if(Math.abs(groundH(x+a,z+b)-h)>1.2)return false;
+ if(colsNear(x,z).some(c=>x>c.x0-5&&x<c.x1+5&&z>c.z0-5&&z<c.z1+5&&c.top<500))return false;if(inXtra(x,z))return false;
+ if(Math.abs(x)<320&&Math.abs(z)<320){for(const r of ROADS)if(Math.abs(x-r)<14||Math.abs(z-r)<14)return false;}
+ if(x>-380&&x<380&&z>-710&&z<-480)return false;if(Math.abs(x)<22&&z<-250&&z>-540)return false;if(x>40&&x<115&&z>230&&z<730)return false;if(x>-170&&x<115&&z>690&&z<735)return false;
+ if(x>HOOD.x0-10&&x<HOOD.x1+10&&z>HOOD.z0-10&&z<HOOD.z1+10)return false;if(Math.abs(x-LAUNCH.x)<70&&Math.abs(z-LAUNCH.z)<70)return false;
+ for(const s of SPR.shrines)if(Math.hypot(s.x-x,s.z-z)<190)return false;for(const p of(typeof XPAD!=='undefined'?XPAD.list:[]))if(Math.hypot(p.x-x,p.z-z)<12)return false;return true;}
+function moreShrines(){const r=mulberry(4242);for(let gx=-1050;gx<=1050;gx+=210)for(let gz=-1050;gz<=1050;gz+=210){for(let k=0;k<6;k++){const x=gx+(r()-.5)*150,z=gz+(r()-.5)*150;if(shrineSpotOk(x,z)){sprShrine(x,z);break;}}}}
+const _sprSetupS=sprSetup;sprSetup=function(){_sprSetupS();try{if(world.MP&&world.MP.isles&&match.mode!=='br')moreShrines();}catch(e){console.warn(e);}};
+for(const k of['ski','beach','candy','dino']){const f=BUILDERS[k];BUILDERS[k]=function(){f();try{const T=WLD.towers[k];if(T)sprShrine(T.x+18,T.z+6);}catch(e){}};}
+BUILDERS.metro=(f=>function(){f();try{const M=WREG.metro;sprShrine(M.cx+18,M.cz+18);}catch(e){}})(BUILDERS.metro);
+/* far shrines: only the light beam is drawn */
+const SHC={t:0};const _updateModeSH=updateMode;updateMode=function(dt){_updateModeSH(dt);SHC.t-=dt;if(SHC.t>0)return;SHC.t=.5;const cp=camera.position;for(const sh of SPR.shrines){const far=Math.hypot(sh.x-cp.x,sh.z-cp.z)>230;if(sh.far===far)continue;sh.far=far;sh.g.children.forEach(c=>{if(!(c.geometry&&c.geometry.type==='CylinderGeometry'&&c.geometry.parameters.height===60))c.visible=!far;});}};
 
 
 }

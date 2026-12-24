@@ -4891,7 +4891,7 @@ function driftTick(dt){const h=driftHud(),v=P.veh;if(state!=='game'||!match||mat
 const _carHitD=carHit;carHit=function(v,imp,other,hit){if(v===P.veh&&imp>8&&DR.pts>0){DR.pts=0;toast('💥 Drift lost!',1000);}return _carHitD(v,imp,other,hit);};
 const _updateModeD=updateMode;updateMode=function(dt){_updateModeD(dt);try{driftTick(dt);}catch(e){}};
 addEventListener('keydown',e=>{if(e.code!=='KeyJ'||e.repeat||state!=='game'||paused)return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;toggleDrift();});
-function addTopBtn(id,label,fn){let top=$('#tTop2');if(!top){const base=$('#tTop');if(!base)return;top=document.createElement('div');top.id='tTop2';base.parentNode.appendChild(top);const st=document.createElement('style');st.textContent='#tTop2{position:absolute;left:276px;top:186px;display:flex;gap:6px}#tTop2 .tb{position:static}body.touch #tTop2{top:224px}#tTop2 .tb.on{background:rgba(255,210,63,.7)}';document.head.appendChild(st);}
+function addTopBtn(id,label,fn){let top=$('#tTop2');if(!top){const base=$('#tTop');if(!base)return;top=document.createElement('div');top.id='tTop2';base.parentNode.appendChild(top);const st=document.createElement('style');st.textContent='#tTop2{position:absolute;left:276px;top:186px;display:flex;gap:6px}#tTop2 .tb{position:static}body.touch #tTop2{top:56px;left:215px;right:165px;flex-wrap:wrap;justify-content:center;gap:5px}body.touch #tTop2 .tb{width:40px;height:40px;font-size:11px}body.touch #funHud{top:150px!important}#tTop2 .tb.on{background:rgba(255,210,63,.7)}';document.head.appendChild(st);}
  if($('#'+id))return;const b=document.createElement('div');b.className='tb sm';b.id=id;b.textContent=label;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();});top.appendChild(b);}
 addTopBtn('tDrift','DRIFT',toggleDrift);
 /* ================= NEW PLACES (shared): flat sites + builders ================= */
@@ -6074,7 +6074,7 @@ addEventListener('mousedown',e=>{if(!pinMapOpen()||!document.pointerLockElement)
  bar.innerHTML='<span id="pinTip">📍 Click the map to drop a pin · right-click removes it</span><button class="btn" id="pinDel" style="padding:3px 9px;font-size:12px">🗑 Remove pin</button><button class="btn" id="pinX" style="padding:3px 9px;font-size:12px">✖ Close map</button>';document.body.appendChild(bar);
  bar.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.id==='pinDel')pinClear();if(e.target.id==='pinX'&&pinMapOpen()){mapOpen=false;$('#bigmap').classList.add('hidden');}});})();
 /* in the world: a tall light beam at each pin + a distance tag on screen */
-function pinBeacon(id,col){let b=PIN.beacons.get(id);if(b&&b.col===col)return b;if(b){world.scene.remove(b.m);}const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,260,10,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=5;world.scene.add(m);b={m,col};PIN.beacons.set(id,b);return b;}
+function pinBeacon(id,col){let b=PIN.beacons.get(id);if(b&&b.col===col)return b;if(b){world.scene.remove(b.m);}const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,260,10,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=5;m.userData.noCull=1;world.scene.add(m);b={m,col};PIN.beacons.set(id,b);return b;}
 function pinTick(){if(PIN.world!==world){for(const b of PIN.beacons.values())(b.m.parent||world.scene).remove(b.m);PIN.beacons.clear();PIN.world=world;}
  const open=pinMapOpen();const bar=$('#pinBar');if(bar){bar.style.display=open?'flex':'none';const t=$('#pinTip');if(t)t.textContent=document.pointerLockElement?'📍 Move the mouse and click to drop a pin · right-click removes it · M closes':'📍 Tap the map to drop a pin · tap it again to remove it';}
  if(open&&!PIN.wasOpen){const me=pinsHere().find(p=>p.id==='me');PIN.cur=me?pinToMap(me.x,me.z):pinToMap(PE.pos.x,PE.pos.z);}PIN.wasOpen=open;
@@ -6364,6 +6364,37 @@ XBUILD.push(()=>{try{seasonApply();}catch(e){console.warn('season',e);}});
 const _updModeF3=updateMode;updateMode=function(dt){_updModeF3(dt);if(state!=='game')return;try{trnTick(dt);}catch(e){console.warn(e);}try{sstTick(dt);}catch(e){}try{if(XB.world)seasonTick(dt);}catch(e){}};
 const _mapPlacesF3=mapPlaces;mapPlaces=function(){const L=_mapPlacesF3();for(const s of TRN.st)L.push({ic:'🚝',n:s.name+' Stn',x:s.kx,z:s.kz,t:1});L.push({ic:'⛴️',n:'Volcano Ferry',x:BOATR.dock.x+8,z:BOATR.dock.z,t:0});return L;};
 ACH.push(['volc','🌋','Lava Explorer','Visit Volcano Island',2500,()=>SAVE.visited.volcano],['summit','📸','Summit','Take the summit photo on the volcano',2000,()=>VOL.photo],['train','🚝','All Aboard','Ride the Sky Train',1000,()=>!!TRN.ride],['space','🛰️','Astronaut','Visit the Space Station',3000,()=>SAVE.visited.station]);
+/* ================= PERFORMANCE 2: clean up removed 3D objects · skip drawing tiny far-away things ================= */
+/* ---- memory cleanup: anything taken out of the world gets its GPU data freed once it's really gone ---- */
+const GCQ=new Set();let gcT=45;
+const _o3Remove=THREE.Object3D.prototype.remove;
+THREE.Object3D.prototype.remove=function(...objs){for(const o of objs)if(o&&o!==this&&o.isObject3D)GCQ.add(o);return _o3Remove.apply(this,objs);};
+function gcAttached(o){while(o){if(o.isScene)return true;o=o.parent;}return false;}
+function gcSweep(){if(!GCQ.size)return 0;const used=new Set(),usedT=new Set(),cached=new Set(Object.values(GEO));
+ const mark=s=>{if(s)s.traverse(o=>{if(o.geometry)used.add(o.geometry);const ms=Array.isArray(o.material)?o.material:o.material?[o.material]:[];for(const m of ms)for(const k of['map','emissiveMap','normalMap','roughnessMap','alphaMap'])if(m[k])usedT.add(m[k]);});};
+ if(world)mark(world.scene);if(lobby&&lobby.scene)mark(lobby.scene);let n=0;
+ for(const o of GCQ){if(gcAttached(o))continue;o.traverse(c=>{const g=c.geometry;if(g&&!used.has(g)&&!cached.has(g)&&!g.userData.gcDone){g.dispose();g.userData.gcDone=1;n++;}
+   const ms=Array.isArray(c.material)?c.material:c.material?[c.material]:[];for(const m of ms)for(const k of['map','emissiveMap'])if(m[k]&&!usedT.has(m[k])&&!m[k].userData.gcDone){m[k].dispose();m[k].userData.gcDone=1;}});}
+ GCQ.clear();return n;}
+/* geometries that come back into the world later are simply uploaded again */
+const _enterLobbyGC=enterLobby;enterLobby=function(){const r=_enterLobbyGC.apply(this,arguments);try{gcSweep();}catch(e){}return r;};
+const _setupMatchGC=setupMatch;setupMatch=function(){try{gcSweep();}catch(e){}return _setupMatchGC.apply(this,arguments);};
+/* ---- far-away culling: skip drawing small things you can't really see ---- */
+const FC={list:null,world:null,i:0};
+function fcBuild(){FC.world=world;FC.list=[];const sc=world.scene,B=new THREE.Box3(),S=new THREE.Sphere();
+ for(const o of sc.children){if(o.isLight||o.isCamera||o.isPoints||o.isInstancedMesh||o===world.dyn||o.userData.isCharRoot||o.userData.noCull)continue;let mesh=false;o.traverse(c=>{if(c.isMesh)mesh=true;});if(!mesh)continue;
+  B.setFromObject(o);if(B.isEmpty())continue;B.getBoundingSphere(S);if(!isFinite(S.radius)||S.radius>1000)continue;FC.list.push({o,c:S.center.clone(),r:S.radius,p:o.position.clone(),hid:false});}}
+function fcTick(){if(!world||!world.scene)return;if(FC.world!==world||!FC.list){fcBuild();return;}
+ const sc=world.scene;if(FC.list.length&&sc.children.length>FC.n+40){FC.n=sc.children.length;fcAdd();}
+ const cam=camera.position,far=sc.fog?sc.fog.far:camera.far,L=FC.list,N=L.length,step=Math.ceil(N/6);
+ for(let k=0;k<step;k++){const e=L[FC.i++%N];if(!e)continue;const o=e.o;if(!o.parent){continue;}
+  const dx=o.position.x-e.p.x,dy=o.position.y-e.p.y,dz=o.position.z-e.p.z;if(dx||dy||dz){e.c.x+=dx;e.c.y+=dy;e.c.z+=dz;e.p.copy(o.position);}
+  const d=Math.hypot(e.c.x-cam.x,e.c.y-cam.y,e.c.z-cam.z)-e.r;const cull=d>far||(e.r<6&&d>380)||(e.r<20&&d>800);
+  if(cull){if(o.visible){o.visible=false;e.hid=true;}}else if(e.hid){if(!o.visible)o.visible=true;e.hid=false;}}}
+/* pick up things built after the first pass (new worlds, booths, events) */
+function fcAdd(){const have=new Set(FC.list.map(e=>e.o)),B=new THREE.Box3(),S=new THREE.Sphere();for(const o of world.scene.children){if(have.has(o)||o.isLight||o.isCamera||o.isPoints||o.isInstancedMesh||o===world.dyn||o.userData.isCharRoot||o.userData.noCull)continue;let mesh=false;o.traverse(c=>{if(c.isMesh)mesh=true;});if(!mesh)continue;B.setFromObject(o);if(B.isEmpty())continue;B.getBoundingSphere(S);if(!isFinite(S.radius)||S.radius>1000)continue;FC.list.push({o,c:S.center.clone(),r:S.radius,p:o.position.clone(),hid:false});}FC.list=FC.list.filter(e=>e.o.parent);}
+const _updModeFC=updateMode;updateMode=function(dt){_updModeFC(dt);if(state!=='game')return;try{if(FC.world===world&&FC.list&&FC.n==null)FC.n=world.scene.children.length;fcTick();}catch(e){}gcT-=dt;if(gcT<=0){gcT=45;try{gcSweep();}catch(e){}}};
+const _startMatchFC=startMatch;startMatch=function(){FC.list=null;FC.world=null;FC.n=null;return _startMatchFC.apply(this,arguments);};
 
 
 }

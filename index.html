@@ -1003,10 +1003,10 @@ function buildCity(R,MP){const sc=world.scene,y0=CITY_H;
   if(OPEN_BLOCKS.includes(bx+','+bz)){const fl=3+Math.floor(R()*3);buildEnterable({x:bx,z:bz-8,w:30,d:24,floors:fl,y0:y0,ruin:false,rng:R,name:'Open building'});bld(bx,bz+21,50,14,tall()*.7,styles[Math.floor(R()*styles.length)]);continue;}
   if(MP.isles&&bx===120&&bz===-120){buildRepairShop(bx,bz,y0);continue;}
   if(MP.isles&&bx===40&&bz===-120){buildRealty(bx,bz,y0);continue;}
-  if(!sp){const r=R();const st=()=>styles[Math.floor(R()*styles.length)];
+  if(!sp){const _cs=MP.isles&&CITYSHOP[bx+','+bz],_m0=sc.children.length,_c0=world.cols.length,_r0=roofBits.length;const r=R();const st=()=>styles[Math.floor(R()*styles.length)];
    if(r<.3)bld(bx,bz,48+R()*6,48+R()*6,tall()*1.2,st());
    else if(r<.65){bld(bx-14,bz,24,50,tall(),st());bld(bx+14,bz,24,50,tall(),st());}
-   else for(const ox of[-14,14])for(const oz of[-14,14])bld(bx+ox,bz+oz,24,24,tall()*.8,st());continue;}
+   else for(const ox of[-14,14])for(const oz of[-14,14])bld(bx+ox,bz+oz,24,24,tall()*.8,st());if(_cs){cityShopClear(_m0,_c0,_r0,roofBits);_cs(bx,bz,y0);}continue;}
   if(sp==='bank'){bld(bx,bz+12,54,30,24,'white');for(let i=-3;i<=3;i++){const c=mesh(cyl(.9,1,12,14),stdMat(0xece8de,.6));c.position.set(bx+i*7,y0+6,bz-6);sc.add(c);}
    const ped=mesh(box(56,3,10),stdMat(0xe4e0d6,.6));ped.position.set(bx,y0+13.5,bz-4);sc.add(ped);const s=signMesh('HARBOR BANK',30,4,'#1a1a1a','#e9c46a',1.2);s.position.set(bx,y0+13.5,bz-9.05);s.rotation.y=Math.PI;sc.add(s);
    const stp=mesh(box(50,.5,6),stdMat(0xd8d4cc,.8),false,true);stp.position.set(bx,y0+.25,bz-12);sc.add(stp);addCollider(bx-28,bx+28,bz-9,bz-3,y0+15);}
@@ -3931,8 +3931,9 @@ function updateTraffic(dt){const h=$('#limitHud');if(!world.traffic||!careerOn()
   if(ground&&Math.abs(v.pos.x)<300&&Math.abs(v.pos.z)<300){const mph=Math.abs(v.speed)*MPS2MPH;
   if(Math.abs(v.speed)<2.7)TL.stopT=0;else TL.stopT+=dt;
   let box=null;for(const I of world.traffic.ints)if(Math.abs(v.pos.x-I.x)<6&&Math.abs(v.pos.z-I.z)<6){box=I;break;}
+  if(TL.pend&&box!==TL.pend.box){const a1=Math.atan2(v.vel.x,v.vel.z);let d=a1-TL.pend.a0;d=Math.atan2(Math.sin(d),Math.cos(d));const right=d<-.6&&d>-2.4;if(!right)violation(TL.pend.kind);else if(T-(TL.rtT||-99)>20){TL.rtT=T;toast('↪️ Right turn — that\'s allowed',1400);}TL.pend=null;}
   if(box&&box!==TL.lastBox&&Math.abs(v.speed)>4){const axis=Math.abs(v.vel.x)>Math.abs(v.vel.z)?'x':'z';
-   const dir=axis==='x'?Math.sign(v.vel.x):Math.sign(v.vel.z);if(box.type==='light'&&lightState(axis,match.t)==='r')violation('red');else if(box.type==='stop'&&(box.signs||[]).includes(axis+dir)&&TL.stopT>4)violation('stop');}
+   const dir=axis==='x'?Math.sign(v.vel.x):Math.sign(v.vel.z);let kind=null;if(box.type==='light'&&lightState(axis,match.t)==='r')kind='red';else if(box.type==='stop'&&(box.signs||[]).includes(axis+dir)&&TL.stopT>4)kind='stop';if(kind)TL.pend={box,kind,a0:Math.atan2(v.vel.x,v.vel.z)};}
   TL.lastBox=box;}
  if(TL.mode==='pull'){TL.t+=dt;const cop=TL.cop;if(!cop||!world.vehicles.includes(cop)){TL.far=99;}const pp=playerPos();const d=cop&&world.vehicles.includes(cop)?Math.hypot(cop.pos.x-pp.x,cop.pos.z-pp.z):999;
   const stopped=!P.veh||Math.abs(P.veh.speed)<1.5;const arrived=d<14&&cop&&Math.abs(cop.speed)<1.2;if(stopped&&(arrived||(TL.t>30&&d<45)))TL.still+=dt;else TL.still=0;
@@ -4934,8 +4935,7 @@ function bizRender(){const left=Math.max(0,Math.ceil(BIZ_PERIOD-SAVE.bizT)),inc=
  <div style="display:grid;gap:8px">${BIZ.map(b=>{const own=SAVE.biz.includes(b.id);return`<div style="display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:10px;padding:10px"><div style="flex:1"><b>${b.n}</b><br><small>Earns ${fmtV(b.e)} every 5 min</small></div>${own?'<b style="color:#5fe08a">✔ Owned</b>':`<button class="btn" data-biz="${b.id}">Buy ${fmtV(b.p)}</button>`}</div>`;}).join('')}</div>`;
  $$('#bizModalB [data-biz]').forEach(el=>el.onclick=()=>{const b=BIZ.find(q=>q.id===el.dataset.biz);if(SAVE.volts<b.p){toast(`You need ${fmtV(b.p)} — you have ${fmtV(SAVE.volts)}`,2200);return;}SAVE.volts-=b.p;SAVE.biz.push(b.id);persist();SND.buy();toast(`🎉 You own ${b.n}!`,2200);bizRender();});}
 function openBiz(){xModal('bizModal','💼 BUSINESS CENTER');bizRender();xOpen('bizModal');}
-XBUILD.push(()=>{const S=XSITES.shops;pavilion(385,-300,S.y,22,14,6,0x2f5f9a,'💼 BUSINESS CENTER');xDesk(385,-304,S.y,0);xNpc(385,-305.6,S.y,0,0x22344f);
- XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,385,-302.4,2.6)&&Math.abs(P.pos.y-S.y)<3?{key:'E',text:'Business Center — buy a business',act:openBiz}:null});const b=buildBooth(372,-284,'💼 Business Center',0,S.y+.14);});
+
 /* ================= DAILY LOGIN REWARDS ================= */
 const DAILY=[1000,2000,3000,5000,7500,10000,15000];SAVE.daily??={last:'',streak:0};
 const dayStr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -4971,7 +4971,7 @@ const MODS={sp:[['None',0],['Lip spoiler',15000],['GT wing',30000],['Big race wi
 SAVE.mods??={};const modsOf=id=>SAVE.mods[id]||(SAVE.mods[id]={sp:0,rim:0,neon:0,horn:0});
 const M_TIRE=()=>typeof M!=='undefined'&&M.tire;
 const moddable=v=>v&&(!v.temp||(match&&v===match.myCar))&&['car','truck'].includes(v.type)&&!(v.vis&&(v.vis.yacht||v.vis.cruise));
-const CUST={v:null,hintT:0};function custVeh(){if(P.veh)return P.veh;const S=XSITES.shops;let best=null,bd=6;for(const v of world.vehicles){if(v.driver&&v.driver!=='player')continue;const d=Math.hypot(v.pos.x-465,v.pos.z-300*-1);if(d<bd&&Math.abs(v.pos.y-S.y)<3){bd=d;best=v;}}return best;}
+const CUST={v:null,hintT:0};const CG={x:465,z:-300,y:XSITES.shops.y,nx:472,nz:-305,nyaw:-.6,kx:459,kz:-306.5,fx:0,fz:.8,ry:0};function custVeh(){if(P.veh)return P.veh;let best=null,bd=6;for(const v of world.vehicles){if(v.driver&&v.driver!=='player')continue;const d=Math.hypot(v.pos.x-CG.x,v.pos.z-CG.z);if(d<bd&&Math.abs(v.pos.y-CG.y)<3){bd=d;best=v;}}return best;}
 function modBox(model){model.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(model.matrixWorld).invert(),b=new THREE.Box3(),t=new THREE.Box3(),m4=new THREE.Matrix4();
  const walk=o=>{if(o.name==='mods'||(P.char&&o===P.char.root)||o.isSprite||o.userData.wheel||o.userData.isCharRoot)return;if(o.isMesh&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();t.copy(o.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv,o.matrixWorld));b.union(t);}for(const c of o.children)walk(c);};walk(model);return b;}
 function applyMods(v,Mx){if(!v||!v.vis||!v.vis.model)return;const model=v.vis.model;let g=model.getObjectByName('mods');if(g)model.remove(g);const M=Mx||SAVE.mods[v.id];if(!M)return;
@@ -4993,11 +4993,11 @@ function custRender(){const v=CUST.v=custVeh();if(!moddable(v)){$('#custModalB')
  $('#custModalB').innerHTML=`<p class="mpnote">Customizing your <b>${esc(v.spec.name)}</b>. You have ${fmtV(SAVE.volts)}. Press H in the car to hear your horn.</p>${row('sp','🪽 Spoiler')}${row('rim','🛞 Rims')}${row('neon','💡 Underglow')}${row('horn','📯 Horn')}`;
  $$('#custModalB [data-mk]').forEach(el=>el.onclick=()=>{const k=el.dataset.mk,i=+el.dataset.mi,o=MODS[k][i];if(M[k]===i)return;if(SAVE.volts<o[1]){toast(`You need ${fmtV(o[1])}`,1800);return;}SAVE.volts-=o[1];M[k]=i;persist();applyMods(v);if(k==='horn')SND.horn();else SND.buy();custRender();});}
 function openCust(){xModal('custModal','🎨 CUSTOM GARAGE',620);custRender();xOpen('custModal');}
-XBUILD.push(()=>{const S=XSITES.shops;pavilion(465,-300,S.y,20,16,6.5,0x7a2fa0,'🎨 CUSTOM GARAGE');const pad=ring(465,-300,4.5,0xff40d0,S.y+.2);xNpc(472,-305,S.y,-.6,0x7a2fa0);
- const kx=459,kz=-306.5;const st=mesh(box(.3,1.1,.3),stdMat(0x2a2f3a,.5,.3));st.position.set(kx,S.y+.55,kz);world.scene.add(st);const scr=mesh(box(1.4,.9,.12),glowMat(0xff40d0,.9),false);scr.position.set(kx,S.y+1.4,kz);scr.rotation.x=-.25;world.scene.add(scr);const ks=signMesh('🖌️ DESIGN STATION',3.2,.6,'#101826','#ff40d0');ks.position.set(kx,S.y+2.3,kz);world.scene.add(ks);
- XB.ints.push({info:()=>{if(P.veh){if(nearXZ(P.veh.pos,465,-300,5)&&Math.abs(P.veh.pos.y-S.y)<3&&T-CUST.hintT>8){CUST.hintT=T;toast(moddable(P.veh)?'🎨 Parked! Get out and use the 🖌️ Design Station to customize':'🎨 Only your own cars can be customized here',2600);}return null;}
-  if(!nearXZ(P.pos,kx,kz+.8,2.4)||Math.abs(P.pos.y-S.y)>3)return null;const v=custVeh();return{key:'E',text:moddable(v)?`🎨 Customize your ${v.spec.name}`:'🎨 Design Station · park your own car on the pink circle first',act:openCust};}});
- buildBooth(452,-284,'🎨 Custom Garage',0,S.y+.14);});
+XBUILD.push(()=>{const S={y:CG.y};const pad=ring(CG.x,CG.z,4.5,0xff40d0,S.y+.2);xNpc(CG.nx,CG.nz,S.y,CG.nyaw,0x7a2fa0);
+ const kx=CG.kx,kz=CG.kz;const st=mesh(box(.3,1.1,.3),stdMat(0x2a2f3a,.5,.3));st.position.set(kx,S.y+.55,kz);world.scene.add(st);const scr=mesh(box(1.4,.9,.12),glowMat(0xff40d0,.9),false);scr.position.set(kx,S.y+1.4,kz);scr.rotation.set(-.25*(CG.ry?-1:1),CG.ry,0);world.scene.add(scr);const ks=signMesh('🖌️ DESIGN STATION',3.2,.6,'#101826','#ff40d0');ks.position.set(kx,S.y+2.3,kz);ks.rotation.y=CG.ry;world.scene.add(ks);
+ XB.ints.push({info:()=>{if(P.veh){if(nearXZ(P.veh.pos,CG.x,CG.z,5)&&Math.abs(P.veh.pos.y-S.y)<3&&T-CUST.hintT>8){CUST.hintT=T;toast(moddable(P.veh)?'🎨 Parked! Get out and use the 🖌️ Design Station to customize':'🎨 Only your own cars can be customized here',2600);}return null;}
+  if(!nearXZ(P.pos,kx+CG.fx,kz+CG.fz,2.4)||Math.abs(P.pos.y-S.y)>3)return null;const v=custVeh();return{key:'E',text:moddable(v)?`🎨 Customize your ${v.spec.name}`:'🎨 Design Station · park your own car on the pink circle first',act:openCust};}});
+ });
 const _updateModeBZ=updateMode;updateMode=function(dt){_updateModeBZ(dt);bizTick(dt);reactTick(dt);};
 /* ================= WORLD: Speedway + race driver job, drive-in, balloons, zip lines, night events, weekend car show ================= */
 const isleNight=()=>match&&match.mode==='career'&&world.MP&&world.MP.isles&&(()=>{const t=(((match.dayT??30)%DAY_LEN)+DAY_LEN)%DAY_LEN;return t>455&&t<645;})();
@@ -5610,23 +5610,6 @@ const BIZPLACES=[{id:'hotel',ic:'🏨',n:'Grand Storm Hotel',x:150,z:-385},{id:'
 function payOrFree(id,price,what,f){if(ownsBiz(id)){f();toast(`⭐ Free — you own this business!`,1600);return;}if(SAVE.volts<price){toast(`${what} costs ⚡${price}`,1800);return;}SAVE.volts-=price;persist();f();}
 const HOTEL={room:{x:150,z:-392,y:XSITES.bizA.y+9}};
 XBUILD.push(()=>{const A=XSITES.bizA,B=XSITES.bizB,sc=world.scene;
- /* HOTEL: lobby + a room upstairs */
- const hy=A.y;pavilion(150,-385,hy,24,18,7,0xc9a46a,'🏨 GRAND STORM HOTEL');for(let f=1;f<=3;f++){const t=mesh(box(24,6,18),stdMat(0xd8c49a,.7),true,true);t.position.set(150,hy+7.4+f*6-3,-385);sc.add(t);for(let w=-4;w<=4;w++){const win=mesh(box(1.6,2.2,.1),glowMat(0xffe0a0,.6),false);win.position.set(150+w*2.5,hy+7.4+f*6-3,-385+9.06);sc.add(win);}}
- xDesk(150,-390,hy,0);xNpc(150,-391.6,hy,0,0x7a1a2a);
- const R=HOTEL.room;const fl=mesh(box(10,.3,8),stdMat(0x8a5a3a,.8),false,true);fl.position.set(R.x,R.y-.15,R.z);sc.add(fl);addCollider(R.x-5,R.x+5,R.z-4,R.z+4,R.y,{bot:R.y-.5});
- for(const [x0,x1,z0,z1] of[[-5,5,-4,-3.8],[-5,5,3.8,4],[-5,-4.8,-4,4],[4.8,5,-4,4]]){const w=mesh(box(x1-x0,3.2,z1-z0),stdMat(0xe8dcc8,.9),false,true);w.position.set(R.x+(x0+x1)/2,R.y+1.6,R.z+(z0+z1)/2);sc.add(w);addCollider(R.x+x0,R.x+x1,R.z+z0,R.z+z1,R.y+3.2,{bot:R.y});}
- const ceil=mesh(box(10,.2,8),stdMat(0xffffff,.9),false);ceil.position.set(R.x,R.y+3.3,R.z);sc.add(ceil);addCollider(R.x-5,R.x+5,R.z-4,R.z+4,R.y+3.5,{bot:R.y+3.2});
- const bed=mesh(box(2.2,.6,3),stdMat(0xf4f4f4,.8),true,true);bed.position.set(R.x-2.6,R.y+.3,R.z-1.8);sc.add(bed);const blk=mesh(box(2.2,.1,1.8),stdMat(0x2a4a8a,.8));blk.position.set(R.x-2.6,R.y+.65,R.z-1.2);sc.add(blk);
- const tv=mesh(box(2.4,1.4,.1),glowMat(0x3a6aaa,.8),false);tv.position.set(R.x+2.8,R.y+1.6,R.z-3.7);sc.add(tv);const lamp=mesh(box(1.2,.1,1.2),glowMat(0xffe0b0,2),false);lamp.position.set(R.x,R.y+3.18,R.z);sc.add(lamp);
- const dr=mesh(box(1.2,2.2,.1),stdMat(0x5a3a22,.7),false);dr.position.set(R.x+2,R.y+1.1,R.z+3.75);sc.add(dr);
- XB.ints.push({info:()=>{if(P.veh)return null;if(nearXZ(P.pos,150,-388.4,2.6)&&Math.abs(P.pos.y-hy)<3)return{key:'E',text:ownsBiz('hotel')?'🏨 Get your room (free — you own the hotel)':'🏨 Get a room · ⚡500 a night',act:()=>payOrFree('hotel',500,'A room',()=>{P.pos.set(R.x+1,R.y+.2,R.z+2);P.vel.set(0,0,0);toast('🛎️ Welcome to your room! Sleep in the bed, or use the door to go back down',3000);SND.ui();})};
-  if(Math.abs(P.pos.y-R.y)<2&&nearXZ(P.pos,R.x-2.6,R.z-1.8,2.4))return{key:'E',text:'😴 Sleep (heal up and wake up in the morning)',act:hotelSleep};
-  if(Math.abs(P.pos.y-R.y)<2&&nearXZ(P.pos,R.x+2,R.z+3.4,1.8))return{key:'E',text:'🚪 Leave your room',act:()=>{P.pos.set(150,hy+.2,-379);P.vel.set(0,0,0);}};return null;}});
- /* CINEMA */
- pavilion(228,-385,hy,24,26,8,0x2a1a4a,'🎬 STORMFALL CINEMA');const scr=mesh(new THREE.PlaneGeometry(18,8),typeof movieMat==='function'?movieMat():stdMat(0x111111),false);scr.position.set(228,hy+4.6,-397.7);sc.add(scr);
- for(let r=0;r<5;r++)for(let s=-4;s<=4;s++){if(s===0)continue;const seat=mesh(box(1,.9,1),stdMat(0xa01a2a,.8),true,true);seat.position.set(228+s*1.6,hy+.45+r*.35,-389+r*2.2);sc.add(seat);}
- if(world.hood&&world.hood.screens)world.hood.screens.push({x:228,y:hy+.1,z:-388,r:12,cinema:1});xNpc(238,-376,hy,Math.PI,0x2a1a4a);
- XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,228,-386,11)&&Math.abs(P.pos.y-hy)<4?{key:'E',text:MV.sel>=0?`🎬 Now showing: ${MOVIES[MV.sel].title} · pick another`:(ownsBiz('studio')?'🎬 Pick a movie (free — you own the studio)':'🎬 Buy a ticket · ⚡50'),act:()=>{if(MV.sel>=0)return openMovies();payOrFree('studio',50,'A movie ticket',openMovies);}}:null});
  /* ARCADE */
  const by=B.y;pavilion(480,-500,by,18,14,6,0x1a1a3a,'🕹️ NEON ARCADE');const cols=[0xff3b8a,0x3bd0ff,0xffd23f,0x5fe08a,0xa060ff,0xff8a30];
  ALL_GAMES.slice(0,6).forEach(([id,name],i)=>{const x=473+(i%3)*7,z=i<3?-505:-499;const cab=mesh(box(1.4,2.2,1),stdMat(0x15151f,.5),true,true);cab.position.set(x,by+1.1,z);sc.add(cab);addCollider(x-.7,x+.7,z-.5,z+.5,by+2.2);
@@ -5640,7 +5623,7 @@ XBUILD.push(()=>{const A=XSITES.bizA,B=XSITES.bizB,sc=world.scene;
  const st=mesh(box(3,1.2,1.4),stdMat(0xffe070,.7),true,true);st.position.set(584,by+.6,-470);sc.add(st);addCollider(582.5,585.5,-470.7,-469.3,by+1.2);const sh=mesh(box(3.4,.1,2),stdMat(0xff6a8a,.8));sh.position.set(584,by+2.6,-470);sc.add(sh);
  for(const x of[582.6,585.4]){const p=mesh(box(.1,1.4,.1),stdMat(0xffffff));p.position.set(x,by+1.9,-470.6);sc.add(p);}const sg=signMesh('🍋 LEMONADE',3,.6,'#fff7c0','#a06a00');sg.position.set(584,by+1.6,-469.25);sc.add(sg);xNpc(584,-471.4,by,0,0xffd23f);
  XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,584,-468.4,2)&&Math.abs(P.pos.y-by)<2?{key:'E',text:ownsBiz('lemon')?'🍋 Grab a lemonade (free)':'🍋 Buy a lemonade · ⚡20 (+25 health)',act:()=>payOrFree('lemon',20,'Lemonade',()=>{P.hp=Math.min(100,P.hp+25);SND.tone(880,.15,'sine',.1);toast('🍋 Refreshing! +25 health',1600);})}:null});
- buildBooth(120,-345+6,'🏨 Hotel & Cinema',0,hy+.1);buildBooth(500,-458,'🕹️ Arcade & Car Wash',0,by+.1);});
+ buildBooth(500,-458,'🕹️ Arcade & Car Wash',0,by+.1);});
 function hotelSleep(){P.hp=100;if(match.mode==='career'&&match.dayT!=null){const t=((match.dayT%DAY_LEN)+DAY_LEN)%DAY_LEN,wake=40;match.dayT+=((wake-t)+DAY_LEN)%DAY_LEN||DAY_LEN;}const f=$('#flash')||document.body;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#000;z-index:80;transition:opacity 1.2s;opacity:1;pointer-events:none';document.body.appendChild(ov);setTimeout(()=>ov.style.opacity=0,900);setTimeout(()=>ov.remove(),2200);toast('☀️ Good morning! You’re fully rested',2400);}
 function carWash(){const v=P.veh;if(!v)return;if(isMine(v))SAVE.carDmg[v.id]=0;v.dmg=0;if(typeof clearDents==='function')clearDents(v);persist();for(let i=0;i<40;i++)puff(v.pos.x+rnd(-2,2),v.pos.y+rnd(.5,2.5),v.pos.z+rnd(-2,2),{life:1.4,size:.8,grow:1.5,vy:rnd(.5,2),color:i%3?0xffffff:0x9fe0ff,a:.8});SND.tone(300,.8,'sine',.06,600);toast('✨ Sparkling clean — dents fixed!',2000);}
 /* add businesses to the map + legend entry */
@@ -5993,8 +5976,8 @@ const CLOTHES={hat:[['None',0],['Ball cap',2000],['Beanie',2000],['Cowboy hat',4
 const CCOL=[0xd82a3a,0x2a6fd8,0x1a1a1a,0xf4f4f4,0x2fa84a,0xffc640,0x8a40ff,0xff7ad0,0x7a4a2a];const FBC=[[0x111111,0xd82a3a],[0x1f4fd8,0xffffff],[0xd8a830,0x111111]];
 SAVE.outfit??={hat:0,jacket:0,shoes:0,hc:0,jc:1,sc:3};SAVE.clothes??={};
 function applyOutfit(c){if(!c||!c.p)return;const O=SAVE.outfit,key=JSON.stringify(O)+SAVE.skin;if(c._ok===key)return;c._ok=key;c.root.traverse(o=>{if(o.userData.outfit)o.parent&&(o.userData.del=1);});const dels=[];c.root.traverse(o=>{if(o.userData.del)dels.push(o);});dels.forEach(o=>o.parent.remove(o));
- const tag=o=>{o.userData.outfit=1;return o;};const hm=stdMat(CCOL[O.hc]||0xd82a3a,.6),jm=stdMat(CCOL[O.jc]||0x2a6fd8,.7),S=skinById(SAVE.skin).c;const noHat=['helmet','visor','helmhorn','moto','crown','hood','beast','ape','raider'].includes(S.head);
- if(O.hat&&!noHat){const h=c.p.head;if(O.hat===1){const cap=tag(mesh(new THREE.SphereGeometry(.125,12,8,0,TAU,0,Math.PI/2),hm));cap.position.y=.04;h.add(cap);const br=tag(mesh(box(.2,.02,.14),hm));br.position.set(0,.05,.13);h.add(br);}
+ const tag=o=>{o.userData.outfit=1;return o;};const hm=stdMat(CCOL[O.hc]||0xd82a3a,.6),jm=stdMat(CCOL[O.jc]||0x2a6fd8,.7),S=skinById(SAVE.skin).c;const bigHead=['helmet','visor','helmhorn','moto','crown','hood','beast','ape','raider'].includes(S.head),noHat=false;
+ if(O.hat&&!noHat){const h0=c.p.head,h=new THREE.Group();h.userData.outfit=1;if(bigHead){h.position.y=.07;h.scale.setScalar(1.25);}h0.add(h);if(O.hat===1){const cap=tag(mesh(new THREE.SphereGeometry(.125,12,8,0,TAU,0,Math.PI/2),hm));cap.position.y=.04;h.add(cap);const br=tag(mesh(box(.2,.02,.14),hm));br.position.set(0,.05,.13);h.add(br);}
   if(O.hat===2){const b=tag(mesh(new THREE.SphereGeometry(.128,12,8,0,TAU,0,Math.PI/1.9),hm));b.scale.y=1.15;b.position.y=.03;h.add(b);const p=tag(mesh(new THREE.SphereGeometry(.035,8,6),hm));p.position.y=.18;h.add(p);}
   if(O.hat===3){const br=tag(mesh(new THREE.CylinderGeometry(.24,.24,.02,16),stdMat(0x8a5a2a,.8)));br.position.y=.09;h.add(br);const cr=tag(mesh(new THREE.CylinderGeometry(.1,.12,.14,12),stdMat(0x8a5a2a,.8)));cr.position.y=.16;h.add(cr);}
   if(O.hat===4){const br=tag(mesh(new THREE.CylinderGeometry(.18,.18,.02,16),stdMat(0x111111,.5)));br.position.y=.09;h.add(br);const cr=tag(mesh(new THREE.CylinderGeometry(.11,.11,.24,14),stdMat(0x111111,.5)));cr.position.y=.21;h.add(cr);}
@@ -6009,15 +5992,11 @@ function applyOutfit(c){if(!c||!c.p)return;const O=SAVE.outfit,key=JSON.stringif
 const _updModeO=updateMode;updateMode=function(dt){_updModeO(dt);try{if(P.char)applyOutfit(P.char);}catch(e){}};
 function clothRender(store){const O=SAVE.outfit,own=SAVE.clothes;const cats=store==='fb'?[['shoes','👟 FIT BOS Wrestling Shoes',i=>CLOTHES.shoes[i][2]==='fb'||i===0]]:[['hat','🧢 Hats',()=>true],['jacket','🧥 Jackets',()=>true],['shoes','👟 Shoes',i=>CLOTHES.shoes[i][2]!=='fb']];
  const sw=(k,cur)=>`<div style="display:flex;gap:4px;margin:4px 0 8px">${CCOL.map((c,i)=>`<button data-cc="${k}" data-ci="${i}" style="width:22px;height:22px;border-radius:6px;border:${cur===i?'3px solid #ffd23f':'1px solid #fff4'};background:${hexC(c)}"></button>`).join('')}</div>`;
- $('#clothModalB').innerHTML=`<p class="mpnote">${store==='fb'?'Real wrestling shoes from FIT BOS — grippy, light and built to win.':'Pick something to wear. Bought items are yours forever — switch any time for free.'} You have ${fmtV(SAVE.volts)}.</p>`+cats.map(([k,t,f])=>`<h3 style="margin:10px 0 4px">${t}</h3><div class="opts">${CLOTHES[k].map((o,i)=>f(i)?`<button class="opt${O[k]===i?' on':''}" data-ck="${k}" data-cn="${i}">${o[0]}${o[1]&&!own[k+i]?` · ${fmtV(o[1])}`:''}</button>`:'').join('')}</div>${store!=='fb'&&k!=='shoes'||store!=='fb'&&k==='shoes'?sw(k,O[k[0]+'c']):''}`).join('');
- $$('#clothModalB [data-ck]').forEach(el=>el.onclick=()=>{const k=el.dataset.ck,i=+el.dataset.cn,o=CLOTHES[k][i];if(o[1]&&!own[k+i]){if(SAVE.volts<o[1])return toast(`You need ${fmtV(o[1])}`,1600);SAVE.volts-=o[1];own[k+i]=1;SND.buy();}O[k]=i;persist();clothRender(store);});
+ $('#clothModalB').innerHTML=`<div style="text-align:right;margin-bottom:4px"><button class="btn" id="clothOff" style="background:#5a2a34">🚫 ${store==='fb'?'Take off shoes':'Take off everything'}</button></div><p class="mpnote">${store==='fb'?'Real wrestling shoes from FIT BOS — grippy, light and built to win.':'Pick something to wear. Bought items are yours forever — switch any time for free.'} You have ${fmtV(SAVE.volts)}.</p>`+cats.map(([k,t,f])=>`<h3 style="margin:10px 0 4px">${t}</h3><div class="opts">${CLOTHES[k].map((o,i)=>f(i)?`<button class="opt${O[k]===i?' on':''}" data-ck="${k}" data-cn="${i}">${o[0]}${o[1]&&!own[k+i]?` · ${fmtV(o[1])}`:''}</button>`:'').join('')}</div>${store!=='fb'&&k!=='shoes'||store!=='fb'&&k==='shoes'?sw(k,O[k[0]+'c']):''}`).join('');
+ $('#clothOff').onclick=()=>{if(store==='fb')O.shoes=0;else{O.hat=0;O.jacket=0;O.shoes=0;}persist();SND.ui&&SND.ui();toast(store==='fb'?'👟 Shoes off':'🚫 Outfit off — you can put it back on any time for free',1800);clothRender(store);};$$('#clothModalB [data-ck]').forEach(el=>el.onclick=()=>{const k=el.dataset.ck,i=+el.dataset.cn,o=CLOTHES[k][i];if(o[1]&&!own[k+i]){if(SAVE.volts<o[1])return toast(`You need ${fmtV(o[1])}`,1600);SAVE.volts-=o[1];own[k+i]=1;SND.buy();}O[k]=i;persist();clothRender(store);});
  $$('#clothModalB [data-cc]').forEach(el=>el.onclick=()=>{O[el.dataset.cc[0]+'c']=+el.dataset.ci;persist();clothRender(store);});}
 function openCloth(store){xModal('clothModal',store==='fb'?'👟 FIT BOS':'🧥 STORM THREADS',560);$('#clothModal h2').textContent=store==='fb'?'👟 FIT BOS SHOES':'🧥 STORM THREADS';clothRender(store);xOpen('clothModal');}
-XBUILD.push(()=>{const A=XSITES.bizA,y=A.y;pavilion(110,-385,y,16,12,5,0x3a6a8a,'🧥 STORM THREADS');xNpc(110,-388,y,0,0x3a6a8a);pavilion(264,-385,y,14,12,5,0x111111,'👟 FIT BOS');xNpc(264,-388,y,0,0xd82a3a);
- for(let i=0;i<4;i++){const r=mesh(box(.3,.2,.6),stdMat([0x111111,0x1f4fd8,0xd8a830,0xd82a3a][i],.5),false);r.position.set(259+i*3,y+1.3,-389.5);world.scene.add(r);}
- XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,110,-386,5)&&Math.abs(P.pos.y-y)<3?{key:'E',text:'🧥 Shop for clothes',act:()=>openCloth('st')}:null});
- XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,264,-386,5)&&Math.abs(P.pos.y-y)<3?{key:'E',text:'👟 Shop FIT BOS wrestling shoes',act:()=>openCloth('fb')}:null});});
-const _mapPlacesC=mapPlaces;mapPlaces=function(){const L=_mapPlacesC();L.push({ic:'🧥',n:'Storm Threads',x:110,z:-385,t:0},{ic:'👟',n:'FIT BOS',x:264,z:-385,t:0});return L;};
+const _mapPlacesC=mapPlaces;mapPlaces=function(){const L=_mapPlacesC();L.push({ic:'🛍️',n:'Shop Row',x:430,z:-300,t:0});return L;};
 /* ---------- achievements + trophy room ---------- */
 SAVE.ach??={};SAVE.visited??={};SAVE.topMph??=0;
 const ACH=[['volts10k','💰','Pocket Money','Have ⚡10,000',1000,()=>SAVE.volts>=1e4],['volts1m','🤑','Millionaire','Have ⚡1,000,000',10000,()=>SAVE.volts>=1e6],['mph200','🏎️','Speed Demon','Drive 200 mph',2000,()=>SAVE.topMph>=200],
@@ -6253,7 +6232,7 @@ const _mapPlacesF2=mapPlaces;mapPlaces=function(){const L=_mapPlacesF2();L.push(
 ACH.push(['strike','🎳','Strike!','Bowl a strike',1500,()=>SAVE.b2.strike],['ace','⛳','Hole in One','Get a hole in one at mini golf',2500,()=>SAVE.b2.ace],['bull','🪂','Bullseye','Land a sky dive in the center',2500,()=>SAVE.b2.bull],
  ['boatr','🚤','Captain','Finish a boat race',1500,()=>SAVE.b2.boatDone],['kartr','🏁','Kart Racer','Finish a go-kart race',1500,()=>SAVE.b2.kartDone],['paint','🎨','Paint Pro','Get 15 tags in one paintball game',2500,()=>(SAVE.b2.paint||0)>=15],['tramp','🤸','Bounce House','Do a 10-bounce combo',1500,()=>SAVE.b2.tramp]);
 /* teleport booths for the new places */
-XBUILD.push(()=>{for(const [x,z,n,y] of[[-122,-693,'🏎️ Go-Karts',8],[380,-687,'🏟️ Sports Park',6],[255,-645,'🪂 Sky Dive',6],[628,128,'🚤 Boat Races & Volcano Ferry',null],[248,-372,'👟 FIT BOS & Storm Threads',12]])try{buildBooth(x,z,n,0,y==null?undefined:y+.1);}catch(e){console.warn(e);}});
+XBUILD.push(()=>{for(const [x,z,n,y] of[[-122,-693,'🏎️ Go-Karts',8],[380,-687,'🏟️ Sports Park',6],[255,-645,'🪂 Sky Dive',6],[628,128,'🚤 Boat Races & Volcano Ferry',null]])try{buildBooth(x,z,n,0,y==null?undefined:y+.1);}catch(e){console.warn(e);}});
 /* ================= VOLCANO ISLAND · SKY TRAIN · SPACE STATION · SEASONS ================= */
 /* ---------- VOLCANO ISLAND (a new far-away world, reached by ferry from the Marina) ---------- */
 WREG.volcano={cx:-3100,cz:-3100,R:520};
@@ -6395,6 +6374,225 @@ function fcTick(){if(!world||!world.scene)return;if(FC.world!==world||!FC.list){
 function fcAdd(){const have=new Set(FC.list.map(e=>e.o)),B=new THREE.Box3(),S=new THREE.Sphere();for(const o of world.scene.children){if(have.has(o)||o.isLight||o.isCamera||o.isPoints||o.isInstancedMesh||o===world.dyn||o.userData.isCharRoot||o.userData.noCull)continue;let mesh=false;o.traverse(c=>{if(c.isMesh)mesh=true;});if(!mesh)continue;B.setFromObject(o);if(B.isEmpty())continue;B.getBoundingSphere(S);if(!isFinite(S.radius)||S.radius>1000)continue;FC.list.push({o,c:S.center.clone(),r:S.radius,p:o.position.clone(),hid:false});}FC.list=FC.list.filter(e=>e.o.parent);}
 const _updModeFC=updateMode;updateMode=function(dt){_updModeFC(dt);if(state!=='game')return;try{if(FC.world===world&&FC.list&&FC.n==null)FC.n=world.scene.children.length;fcTick();}catch(e){}gcT-=dt;if(gcT<=0){gcT=45;try{gcSweep();}catch(e){}}};
 const _startMatchFC=startMatch;startMatch=function(){FC.list=null;FC.world=null;FC.n=null;return _startMatchFC.apply(this,arguments);};
+/* ================= CITY: Shop Row · Grand Storm Hotel · Stormfall Cinema (walk-in buildings) ================= */
+const CSH={world:null,doors:[],ints:[],seats:[],seat:null,zones:[],hotel:{room:0,floor:0},pop:null,elev:null};
+function csReset(){if(CSH.world!==world){CSH.world=world;CSH.doors=[];CSH.ints=[];CSH.seats=[];CSH.seat=null;CSH.zones=[];CSH.hotel={room:0,floor:0};CSH.pop=null;CSH.elev=null;}}
+function CX(cx,cz,y,rot){return{cx,cz,y,rot,ry:rot?Math.PI:0,w(lx,lz){return rot?[cx-lx,cz-lz]:[cx+lx,cz+lz];}};}
+const CSM={};function csMat(k,f){return CSM[k]||(CSM[k]=f());}
+const litMat=(c,e=.35,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r,emissive:c,emissiveIntensity:e});
+const glassMat2=()=>csMat('glass',()=>new THREE.MeshStandardMaterial({color:0x9fd4ee,roughness:.05,metalness:.2,transparent:true,opacity:.28,depthWrite:false}));
+function cB(C,w,h,d,lx,ly,lz,mat,o={}){const m=mesh(box(w,h,d),mat,!!o.cast,o.recv!==false);const [x,z]=C.w(lx,lz);m.position.set(x,C.y+ly,z);m.rotation.y=C.ry+(o.ry||0);world.scene.add(m);if(o.col)cCol(C,lx-w/2,lx+w/2,lz-d/2,lz+d/2,ly-h/2,ly+h/2);return m;}
+function cCol(C,lx0,lx1,lz0,lz1,yb,yt){const a=C.w(lx0,lz0),b=C.w(lx1,lz1);return addCollider(Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1]),C.y+yt,{bot:C.y+yb});}
+function cPl(C,w,h,lx,ly,lz,mat,face=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);const [x,z]=C.w(lx,lz);m.position.set(x,C.y+ly,z);m.rotation.y=C.ry+face;world.scene.add(m);return m;}
+function cSign(C,t,w,h,lx,ly,lz,bg,fg,face=0){const s=signMesh(t,w,h,bg,fg);const [x,z]=C.w(lx,lz);s.position.set(x,C.y+ly,z);s.rotation.y=C.ry+face;world.scene.add(s);return s;}
+function cWY(C,a){return C.ry+a;}
+function cInt(C,lx,lz,ly,r,info){const [x,z]=C.w(lx,lz);CSH.ints.push({x,z,y:C.y+ly,r,info});}
+function cZone(C,lx0,lx1,lz0,lz1,yb,yt){const a=C.w(lx0,lz0),b=C.w(lx1,lz1);CSH.zones.push({x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0]),z0:Math.min(a[1],b[1]),z1:Math.max(a[1],b[1]),y0:C.y+yb,y1:C.y+yt});}
+/* doors: axis 'z' = in a wall across z (front walls); axis 'x' = in a wall across x; sw = which way it swings */
+function cDoor(C,lx,lz,w,h,o={}){const ax=o.axis||'z',sw=o.sw||1;const piv=new THREE.Group();const pl=ax==='z'?C.w(lx-w/2,lz):C.w(lx,lz-w/2);const LY=o.y||0;piv.position.set(pl[0],C.y+LY,pl[1]);const base=C.ry+(ax==='x'?-Math.PI/2:0);piv.rotation.y=base;
+ const leaf=mesh(box(w,h,.1),o.mat||csMat('doorw',()=>litMat(0x5a3a22,.2,.6)),true);leaf.position.set(w/2,h/2,0);piv.add(leaf);
+ if(o.glass!==false){const gl=mesh(box(w*.62,h*.5,.12),glassMat2(),false);gl.position.set(w/2,h*.62,0);piv.add(gl);}const hd=mesh(box(.07,.35,.22),csMat('gold',()=>stdMat(0xe8c060,.3,.8)),false);hd.position.set(w-.22,1.05,0);piv.add(hd);
+ piv.userData.keep=1;world.scene.add(piv);const col=ax==='z'?cCol(C,lx-w/2,lx+w/2,lz-.12,lz+.12,LY,LY+h):cCol(C,lx-.12,lx+.12,lz-w/2,lz+w/2,LY,LY+h);const c=ax==='z'?C.w(lx,lz):C.w(lx,lz);
+ const D={piv,col,top:col.top,open:false,a:0,base,sw,x:c[0],z:c[1],y:C.y+LY,name:o.name||'door',lock:o.lock||null};CSH.doors.push(D);return D;}
+/* textures */
+function brickTex(base,mortar,seed=1){return canvasTex(256,256,(x,w,h)=>{x.fillStyle=mortar;x.fillRect(0,0,w,h);const bh=16,bw=40;let s=seed;const r=()=>{s=(s*9301+49297)%233280;return s/233280;};
+ for(let row=0;row<h/bh;row++)for(let c=-1;c<w/bw+1;c++){const ox=(row%2)*bw/2;const v=.85+r()*.3;const col=new THREE.Color(base).multiplyScalar(v);x.fillStyle='#'+col.getHexString();x.fillRect(c*bw+ox+1.5,row*bh+1.5,bw-3,bh-3);}});}
+function facadeTex(wid,hei,o){const px=24,W=Math.round(wid*px),H=Math.round(hei*px);return canvasTex(Math.min(1024,W),Math.min(1024,H),(x,w,h)=>{const k=w/wid,kh=h/hei;
+ if(o.brick){const bh=Math.max(4,.26*kh),bw=bh*2.6;x.fillStyle=o.mortar||'#bdb3a6';x.fillRect(0,0,w,h);let s=o.seed||3;const r=()=>{s=(s*9301+49297)%233280;return s/233280;};for(let row=0;row<h/bh;row++)for(let c=-1;c<w/bw+1;c++){const col=new THREE.Color(o.base).multiplyScalar(.82+r()*.3);x.fillStyle='#'+col.getHexString();x.fillRect(c*bw+(row%2)*bw/2+1,row*bh+1,bw-2,bh-2);}}
+ else{x.fillStyle=o.base;x.fillRect(0,0,w,h);for(let i=0;i<2500;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.05})`;x.fillRect(Math.random()*w,Math.random()*h,2,2);}}
+ x.fillStyle=o.trim||'#efe8da';x.fillRect(0,0,w,.55*kh);x.fillRect(0,.75*kh,w,.12*kh);for(let i=0;i<w;i+=.5*k){x.fillRect(i,.55*kh,.22*k,.18*kh);}
+ const rows=o.rows||1,cols=o.cols||3,ww=o.ww||1.3,wh=o.wh||2,top=o.top||1.6,gap=o.rowGap||((hei-top-.8)/rows);
+ for(let rI=0;rI<rows;rI++)for(let c=0;c<cols;c++){const cx=(c+.5)*wid/cols,y0=top+rI*gap;const X=(cx-ww/2)*k,Y=y0*kh,Wd=ww*k,Hd=wh*kh;
+  x.fillStyle=o.trim||'#efe8da';if(o.arch){x.beginPath();x.moveTo(X-.12*k,Y+Hd+.1*kh);x.lineTo(X-.12*k,Y+Wd/2);x.arc(X+Wd/2,Y+Wd/2,Wd/2+.12*k,Math.PI,0);x.lineTo(X+Wd+.12*k,Y+Hd+.1*kh);x.fill();}else x.fillRect(X-.12*k,Y-.12*kh,Wd+.24*k,Hd+.24*kh);
+  const lit=o.lit&&((rI*7+c*3)%5<2);const g=x.createLinearGradient(0,Y,0,Y+Hd);g.addColorStop(0,lit?'#ffe9b0':'#2a3c52');g.addColorStop(1,lit?'#e8b860':'#16202c');x.fillStyle=g;
+  if(o.arch){x.beginPath();x.moveTo(X,Y+Hd);x.lineTo(X,Y+Wd/2);x.arc(X+Wd/2,Y+Wd/2,Wd/2,Math.PI,0);x.lineTo(X+Wd,Y+Hd);x.fill();}else x.fillRect(X,Y,Wd,Hd);
+  x.fillStyle=o.trim||'#efe8da';x.fillRect(X+Wd/2-.04*k,Y+(o.arch?Wd/2:0),.08*k,Hd-(o.arch?Wd/2:0));x.fillRect(X,Y+Hd*.55,Wd,.07*kh);x.fillRect(X-.2*k,Y+Hd+.05*kh,Wd+.4*k,.14*kh);}
+ if(o.band){x.fillStyle=o.trim||'#efe8da';x.fillRect(0,h-.35*kh,w,.35*kh);}});}
+function cFacadeMat(key,wid,hei,o){return csMat('fac_'+key,()=>new THREE.MeshStandardMaterial({map:facadeTex(wid,hei,o),roughness:.85}));}
+/* ---------- a storefront with a working door and an inside ---------- */
+function shopFront(C,x0,x1,zf,depth,h,o){const w=x1-x0,cx=(x0+x1)/2,zb=zf-depth,sc=world.scene,wall=o.wallMat,in1=csMat('in_'+o.key,()=>litMat(o.inside||0xece4d6,.32,.9));
+ // shell: sides, back, roof, upper front face (textured)
+ cB(C,.3,h,depth,x0+.15,h/2,zf-depth/2,wall,{col:1,cast:1});cB(C,.3,h,depth,x1-.15,h/2,zf-depth/2,wall,{col:1,cast:1});cB(C,w,h,.3,cx,h/2,zb+.15,wall,{col:1,cast:1});
+ cB(C,w+.2,.4,depth+.2,cx,h+.2,zf-depth/2,csMat('roof',()=>stdMat(0x4a4a4e,.9)),{cast:1});cB(C,w+.5,.55,.7,cx,h-.1,zf+.2,csMat('corn_'+o.key,()=>litMat(o.trimC||0xefe8da,.15,.7)),{cast:1});
+ const up=cPl(C,w,h-4.4,cx,4.4+(h-4.4)/2,zf+.02,cFacadeMat(o.key,w,h-4.4,o.fac));
+ cB(C,w,h-4.4,.25,cx,4.4+(h-4.4)/2,zf-.13,wall);
+ // ground floor: pillars, kick plates, glass, transom with sign
+ const pil=csMat('pil_'+o.key,()=>litMat(o.pillar||0x7a2a20,.12,.8));cB(C,.6,4.4,.5,x0+.3,2.2,zf,pil,{cast:1});cB(C,.6,4.4,.5,x1-.3,2.2,zf,pil,{cast:1});cB(C,w,.8,.5,cx,4,zf,pil);
+ const dx=cx+(o.doorOff||0),dw=1.6;for(const [a,b] of[[x0+.6,dx-dw/2-.25],[dx+dw/2+.25,x1-.6]]){if(b-a<.3)continue;cB(C,b-a,.65,.35,(a+b)/2,.33,zf,csMat('kick',()=>litMat(0x2a1a12,.1,.6)));cB(C,b-a,2.75,.06,(a+b)/2,2,zf,glassMat2());cB(C,.12,2.9,.2,b+.06,2,zf,pil);cB(C,.12,2.9,.2,a-.06,2,zf,pil);cB(C,b-a,.12,.2,(a+b)/2,3.42,zf,pil);}
+ cB(C,.2,3.6,.4,dx-dw/2-.1,1.8,zf,pil);cB(C,.2,3.6,.4,dx+dw/2+.1,1.8,zf,pil);
+ cCol(C,x0,dx-dw/2,zf-.25,zf+.25,0,h);cCol(C,dx+dw/2,x1,zf-.25,zf+.25,0,h);
+ cSign(C,o.name,Math.min(w-1.6,9),.75,cx,3.85,zf+.28,o.signBg||'#101826',o.signFg||'#ffd23f');
+ if(o.awning){const aw=cB(C,w-1.4,.12,1.6,cx,3.35,zf+.85,csMat('awn_'+o.key,()=>litMat(o.awning,.2,.7)),{cast:1});aw.rotation.x=(C.rot?-1:1)*.28;}
+ cDoor(C,dx,zf,dw,3,{name:o.name});
+ // inside
+ cB(C,w-.6,.1,depth-.6,cx,.07,zf-depth/2,csMat('fl_'+o.key,()=>litMat(o.floor||0x9a6a42,.3,.7)),{recv:1});cB(C,w-.6,.12,depth-.6,cx,4.3,zf-depth/2,csMat('ceil',()=>litMat(0xf4f0e8,.22,.9)));
+ for(const s of[-1,1])cB(C,.05,4.2,depth-.6,cx+s*(w/2-.33),2.15,zf-depth/2,in1);cB(C,w-.6,4.2,.05,cx,2.15,zb+.33,in1);
+ for(let i=0;i<2;i++)cB(C,w*.5,.05,1,cx,4.23,zf-depth*(.3+i*.4),csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
+ cB(C,4,1.1,.9,cx,.55,zb+2.2,csMat('ctr_'+o.key,()=>litMat(o.counter||0x3a2a1e,.25,.5)),{col:1,cast:1});cB(C,4.1,.08,1,cx,1.13,zb+2.2,csMat('ctrtop',()=>litMat(0xe8e0d0,.3,.4)));
+ const [nx,nz]=C.w(cx,zb+1.1);xNpc(nx,nz,C.y,cWY(C,0),o.npc||0x3a6a8a);cZone(C,x0,x1,zb,zf,-.5,4.4);
+ cInt(C,cx,zb+3.2,0,2.2,()=>({key:'E',text:o.label,act:o.act}));return{cx,zb,zf};}
+/* ---------- SHOP ROW block ---------- */
+function buildShopRow(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),zf=24,dep=22;
+ const red=csMat('bk_red',()=>new THREE.MeshStandardMaterial({map:brickTex(0x9a3a2a,'#b9ab9a',4),roughness:.9}));const dark=csMat('bk_dark',()=>new THREE.MeshStandardMaterial({map:brickTex(0x7a2a22,'#a89888',7),roughness:.9}));
+ const cream=csMat('st_cream',()=>litMat(0xeadfc8,.05,.95));const brown=csMat('bk_brown',()=>new THREE.MeshStandardMaterial({map:brickTex(0x8a5a3a,'#c0b0a0',9),roughness:.9}));
+ shopFront(C,-28,-15,zf,dep,9,{key:'thr',name:'🧥 STORM THREADS',wallMat:cream,trimC:0xf6f0e4,pillar:0xb8ab94,fac:{base:'#eadfc8',trim:'#fbf6ec',cols:3,rows:1,ww:1.4,wh:2.2,top:1.2},awning:0x2a8a8a,inside:0xf2ece2,floor:0xb88a5a,counter:0x2a8a8a,npc:0x2a8a8a,label:'🧥 Shop for clothes',act:()=>openCloth('st')});
+ shopFront(C,-15,-2,zf,dep,10,{key:'fb',name:'👟 FIT BOS',wallMat:red,trimC:0xf0e6d6,pillar:0x6a1e18,fac:{brick:1,base:0x9a3a2a,trim:'#f0e6d6',cols:3,rows:1,ww:1.3,wh:2.5,top:1.3,arch:1,seed:5},awning:0x151515,signBg:'#111111',signFg:'#ff3b3b',inside:0xe8e8e8,floor:0x3a3a40,counter:0x111111,npc:0xd82a3a,label:'👟 Shop FIT BOS wrestling shoes',act:()=>openCloth('fb')});
+ shopFront(C,-2,13,zf,dep,11.5,{key:'biz',name:'💼 BUSINESS CENTER',wallMat:dark,trimC:0xe8dcc4,pillar:0x3a1612,fac:{brick:1,base:0x7a2a22,trim:'#e8dcc4',cols:4,rows:1,ww:1.4,wh:2.6,top:1.6,band:1,seed:8},inside:0xdfe6ee,floor:0x5a6a7a,counter:0x22344f,npc:0x22344f,signBg:'#0e1a2c',signFg:'#9fd0ff',label:'💼 Business Center — buy a business',act:openBiz});
+ // shop insides
+ const shirt=[0xd82a3a,0x2a6fd8,0xffd23f,0x2fa84a,0xf4f4f4,0x8a40ff,0x111111,0xff7ad0];for(const lz of[11,16]){cB(C,3.2,.06,.06,-21.5,1.7,lz,csMat('rack',()=>stdMat(0xc0c4c8,.3,.8)));for(const s2 of[-1.5,1.5])cB(C,.06,1.7,.06,-21.5+s2,.85,lz,csMat('rack',()=>stdMat(0xc0c4c8,.3,.8)));for(let i=0;i<7;i++)cB(C,.08,.75,.5,-23.8+i*.4+.6,1.25,lz,csMat('sh'+i,()=>litMat(shirt[i],.25,.8)));}
+ cB(C,.05,2.2,1.4,-27.4,1.6,8,csMat('mirror',()=>glowMat(0xcfe8f4,.7)));cB(C,2.4,.8,1.2,-21.5,.4,6.5,csMat('table',()=>litMat(0x6a4a32,.2,.6)),{col:1});for(let i=0;i<5;i++)cB(C,.4,.12,.35,-22.4+i*.45,.86,6.5,csMat('sh'+(i+2),()=>litMat(shirt[i+2],.25,.8)));
+ const fbc=[[0x111111,0xd82a3a],[0x1f4fd8,0xffffff],[0xd8a830,0x111111],[0xd82a3a,0x111111]];for(const side of[-1,1]){const wx=side<0?-14.6:-2.4;for(let r=0;r<3;r++){cB(C,.5,.06,14,wx,1+r*.9,13,csMat('shelf',()=>litMat(0xf4f4f4,.3,.6)));for(let k=0;k<7;k++){const c=fbc[(k+r)%4];cB(C,.28,.2,.5,wx,1.13+r*.9,7.5+k*1.9,csMat('fbs'+((k+r)%4),()=>litMat(c[0],.25,.6)));cB(C,.29,.05,.52,wx,1.04+r*.9,7.5+k*1.9,csMat('fbo'+((k+r)%4),()=>litMat(c[1],.25,.6)));}}}
+ cB(C,3,.45,.9,-8.5,.23,12,csMat('bench2',()=>litMat(0x111111,.15,.6)),{col:1});cSign(C,'FIT BOS · BUILT TO WIN',6,.8,-8.5,3.2,2.45,'#111111','#ff3b3b');
+ for(const side of[-1,1]){const wx=side<0?-1.6:12.6;cB(C,.06,1.6,3,wx,2.4,10,csMat('bscreen',()=>glowMat(0x3f8fff,1)),{});cB(C,.06,1.6,3,wx,2.4,16,csMat('bscreen2',()=>glowMat(0x5fe08a,.9)),{});}
+ cB(C,3.6,.8,1.6,5.5,.4,12,csMat('bdesk',()=>litMat(0x22344f,.2,.5)),{col:1});for(const s2 of[-1,1])cB(C,.7,.9,.7,5.5+s2*1.2,.45,14,csMat('chair',()=>litMat(0x111111,.15,.6)),{col:1});
+ // custom garage (drive-in)
+ const gx0=13,gx1=28,gw=gx1-gx0,gc=(gx0+gx1)/2,gh=8,gzb=zf-dep;cB(C,.3,gh,dep,gx1-.15,gh/2,zf-dep/2,brown,{col:1,cast:1});cB(C,gw,gh,.3,gc,gh/2,gzb+.15,brown,{col:1,cast:1});cB(C,gw+.2,.4,dep+.2,gc,gh+.2,zf-dep/2,csMat('roof',()=>stdMat(0x4a4a4e,.9)),{cast:1});
+ cPl(C,gw,gh-5.4,gc,5.4+(gh-5.4)/2,zf+.02,cFacadeMat('gar',gw,gh-5.4,{brick:1,base:0x8a5a3a,trim:'#efe6d6',cols:4,rows:1,ww:1.6,wh:1,top:.7,seed:11}));cB(C,gw,gh-5.4,.25,gc,5.4+(gh-5.4)/2,zf-.13,brown);
+ const gp=csMat('pil_gar',()=>litMat(0x5a3a26,.12,.8));cB(C,2.5,5.4,.5,gx0+1.25,2.7,zf,gp,{cast:1});cB(C,2.5,5.4,.5,gx1-1.25,2.7,zf,gp,{cast:1});cCol(C,gx0,gx0+2.5,zf-.25,zf+.25,0,gh);cCol(C,gx1-2.5,gx1,zf-.25,zf+.25,0,gh);
+ const roll=cB(C,gw-5,.9,.5,gc,5.05,zf,csMat('rollup',()=>litMat(0x9aa3ad,.15,.4)));cB(C,gw+.5,.55,.7,gc,gh-.1,zf+.2,csMat('corn_gar',()=>litMat(0xefe6d6,.15,.7)));
+ cSign(C,'🎨 CUSTOM GARAGE',8,.9,gc,6.2,zf+.3,'#101826','#ff40d0');cB(C,gw-.6,.1,dep-.6,gc,.07,zf-dep/2,csMat('fl_gar',()=>litMat(0x8a8a88,.22,.9)),{recv:1});cB(C,gw-.6,.12,dep-.6,gc,gh-.3,zf-dep/2,csMat('ceil',()=>litMat(0xf4f0e8,.22,.9)));
+ for(let i=0;i<3;i++)cB(C,.6,.05,dep*.7,gc-4+i*4,gh-.38,zf-dep/2,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));const tb=cB(C,6,2.4,.1,gc+3,2.2,gzb+.36,csMat('tools',()=>litMat(0x3a4a5a,.25,.6)));for(let i=0;i<4;i++)cB(C,.8,.8,.8,gx1-1.2,.4+i*.8,gzb+1.2,csMat('tire',()=>stdMat(0x111111,.9)),{cast:1});
+ cZone(C,gx0,gx1,gzb,zf,-.5,gh);const P2=(lx,lz)=>C.w(lx,lz);[CG.x,CG.z]=P2(gc,zf-dep/2+1);CG.y=C.y;[CG.nx,CG.nz]=P2(gc+4.5,gzb+2.5);CG.nyaw=cWY(C,0);[CG.kx,CG.kz]=P2(gc-4.5,gzb+2);CG.ry=C.ry;const f=P2(gc-4.5,gzb+2.8);CG.fx=f[0]-CG.kx;CG.fz=f[1]-CG.kz;
+ // back parking lot + sidewalk details
+ cB(C,56,.06,24,0,.04,-15,csMat('lot',()=>litMat(0x34363a,.08,.95)),{recv:1});for(let i=-6;i<=6;i++)cB(C,.15,.07,5,i*4,.06,-8,csMat('line',()=>litMat(0xf4f4f4,.3,.6)));
+ for(const lx of[-24,-10,6,20])cityLamp(C,lx,29.2);for(const lx of[-21.5,-8.5,4]){cityBench(C,lx,29.6);}for(const lx of[-27,-14,-1])cityPlanter(C,lx,26);
+ const [bx2,bz2]=C.w(-29.6,29);buildBooth(bx2,bz2,'🛍️ Shop Row',0,C.y+.02);}
+/* street furniture */
+function cityLamp(C,lx,lz){const pm=csMat('lampPole',()=>stdMat(0x1a1c20,.5,.6));cB(C,.18,5,.18,lx,2.5,lz,pm,{cast:1});cB(C,.9,.12,.12,lx,4.95,lz-.35,pm);const b=cB(C,.45,.35,.45,lx,4.75,lz-.75,csMat('bulb',()=>glowMat(0xfff0c8,2.2)));cCol(C,lx-.15,lx+.15,lz-.15,lz+.15,0,5);}
+function cityBench(C,lx,lz){const wm=csMat('benchW',()=>litMat(0x8a5a32,.15,.7)),im=csMat('benchI',()=>stdMat(0x1a1c20,.5,.6));cB(C,2,.1,.5,lx,.5,lz,wm,{cast:1});cB(C,2,.5,.08,lx,.8,lz+.25,wm);for(const s of[-.85,.85])cB(C,.08,.5,.5,lx+s,.25,lz,im);}
+function cityPlanter(C,lx,lz){cB(C,1.1,.6,1.1,lx,.3,lz,csMat('plant',()=>litMat(0x6a4a3a,.1,.8)),{col:1});const b=mesh(new THREE.SphereGeometry(.65,8,6),csMat('bush',()=>litMat(0x3f7a32,.15,.9)),true);const [x,z]=C.w(lx,lz);b.position.set(x,C.y+.95,z);world.scene.add(b);}
+/* ---------- GRAND STORM HOTEL block ---------- */
+const HTL={levels:[0,6,10,14,18,22,26],names:['Lobby','Floor 2','Floor 3','Floor 4','Floor 5','Floor 6','Roof']};
+function buildHotel(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-25,X1=25,Z0=-23,Z1=23,H=27;CSH.hotel.C=C;
+ const st=csMat('htl_wall',()=>litMat(0xe9dcc0,.06,.9));const fFront=cFacadeMat('htlF',50,H-6,{base:'#e9dcc0',trim:'#c9a24a',cols:14,rows:5,ww:1.5,wh:2.4,top:.9,rowGap:4,lit:1,band:1});const fSide=cFacadeMat('htlS',46,H-6,{base:'#e9dcc0',trim:'#c9a24a',cols:13,rows:5,ww:1.5,wh:2.4,top:.9,rowGap:4,lit:1,band:1});
+ cB(C,.4,H,46,X0+.2,H/2,0,st,{col:1,cast:1});cB(C,.4,H,46,X1-.2,H/2,0,st,{col:1,cast:1});cB(C,50,H,.4,0,H/2,Z0+.2,st,{col:1,cast:1});
+ cPl(C,46,H-6,X0-.02,6+(H-6)/2,0,fSide,-Math.PI/2);cPl(C,46,H-6,X1+.02,6+(H-6)/2,0,fSide,Math.PI/2);cPl(C,50,H-6,0,6+(H-6)/2,Z0-.02,fFront,Math.PI);
+ cPl(C,50,H-6,0,6+(H-6)/2,Z1+.02,fFront);cB(C,50,H-6,.3,0,6+(H-6)/2,Z1-.15,st);cCol(C,X0,X1,Z1-.3,Z1+.3,6,H);
+ const gold=csMat('gold',()=>stdMat(0xe8c060,.3,.8));cB(C,50.6,.6,46.6,0,H+.3,0,gold,{cast:1});cB(C,50.6,.4,.6,0,6.1,Z1+.3,gold);
+ // lobby front: stone base, glass, double door
+ const stone=csMat('htl_stone',()=>litMat(0x8a7a62,.12,.8));for(const lx of[-25,-13,13,25])cB(C,1.4,6,.7,lx===-25?-24.3:lx===25?24.3:lx,3,Z1,stone,{cast:1});
+ for(const [a,b] of[[-23.6,-13.7],[-12.3,-2],[2,12.3],[13.7,23.6]]){cB(C,b-a,5,.08,(a+b)/2,3,Z1,glassMat2());cB(C,b-a,.5,.35,(a+b)/2,.25,Z1,stone);cB(C,b-a,.3,.3,(a+b)/2,5.6,Z1,gold);}
+ cCol(C,X0,-2,Z1-.3,Z1+.3,0,6);cCol(C,2,X1,Z1-.3,Z1+.3,0,6);cB(C,.3,6,.4,-2.1,3,Z1,gold);cB(C,.3,6,.4,2.1,3,Z1,gold);cB(C,4.2,2.6,.3,0,4.8,Z1,glassMat2());
+ cDoor(C,-1,Z1,2,3.4,{name:'hotel',mat:csMat('htlDoor',()=>litMat(0x2a1a10,.15,.4))});cDoor(C,1,Z1,2,3.4,{name:'hotel',mat:csMat('htlDoor',()=>litMat(0x2a1a10,.15,.4))});
+ const can=cB(C,10,.4,5,0,5.3,Z1+2.6,gold,{cast:1});for(const s of[-4.6,4.6])cB(C,.25,5.2,.25,s,2.6,Z1+4.8,gold,{cast:1});cB(C,50,.1,6,0,.05,Z1+3,csMat('carpetR',()=>litMat(0x8a1a2a,.2,.9)));
+ cSign(C,'🏨 GRAND STORM HOTEL',14,1.6,0,7.4,Z1+.35,'#1a1208','#e8c060');const rs=cSign(C,'GRAND STORM HOTEL',22,3,0,H+2.4,Z1-2,'#1a1208','#ffd86a');
+ // levels: floor slabs (walkable) and ceilings
+ for(let i=1;i<HTL.levels.length;i++){const Y=HTL.levels[i];cB(C,49.2,.35,45.2,0,Y-.17,0,csMat('slab',()=>litMat(0xf2ece0,.45,.9)));cCol(C,X0,X1,Z0,Z1,Y-.35,Y);}
+ // LOBBY
+ cB(C,49,.08,45,0,.05,0,csMat('marble',()=>new THREE.MeshStandardMaterial({map:canvasTex(256,256,(x,w,h)=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#efe8dc':'#cbbfa8';x.fillRect(i*32,j*32,32,32);}}),roughness:.3,emissive:0x302a20,emissiveIntensity:.6})),{recv:1});
+ cB(C,14,.06,10,0,.1,5,csMat('rug',()=>litMat(0x7a1a2a,.2,.9)));const chand=cB(C,3,1,3,0,5.2,4,csMat('chand',()=>glowMat(0xfff0c0,2)));
+ for(const s of[-1,1])for(let i=0;i<3;i++)cB(C,6,.05,.8,s*12,5.78,-14+i*12,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
+ cB(C,10,1.15,1.6,-15,.58,-6,csMat('desk',()=>litMat(0x3a2414,.2,.5)),{col:1,cast:1});cB(C,10.2,.1,1.8,-15,1.2,-6,gold);const [rx,rz]=C.w(-15,-7.6);xNpc(rx,rz,C.y,cWY(C,0),0x7a1a2a);cSign(C,'🛎️ RECEPTION',5,.7,-15,3.2,-8.6,'#1a1208','#e8c060');
+ for(const lx of[12,18])cB(C,3.2,.7,1.2,lx,.35,6,csMat('sofa',()=>litMat(0x2a4a6a,.2,.8)),{col:1,cast:1});cB(C,2,.45,1.2,15,.23,3,csMat('desk',()=>litMat(0x3a2414,.2,.5)),{col:1});
+ for(const lx of[-22,22]){cB(C,1,.9,1,lx,.45,18,csMat('plant',()=>litMat(0x6a4a3a,.1,.8)),{col:1});cB(C,1.2,1.6,1.2,lx,1.7,18,csMat('bush',()=>litMat(0x3f7a32,.15,.9)));}
+ cInt(C,-15,-4.4,0,2.4,()=>CSH.hotel.room?{key:'E',text:`🛎️ Your room is ${CSH.hotel.room} — take the elevator to ${HTL.names[CSH.hotel.floor]}`,act:()=>toast(`🔑 Room ${CSH.hotel.room} · ${HTL.names[CSH.hotel.floor]} · it's the 3rd door on the left`,2600)}:{key:'E',text:ownsBiz('hotel')?'🛎️ Check in (free — you own the hotel)':'🛎️ Check in · ⚡500 a night',act:()=>payOrFree('hotel',500,'A room',()=>{const f=2+Math.floor(Math.random()*5);CSH.hotel.floor=f-1;CSH.hotel.room=f*100+3;SND.ui();bigMsg(`🔑 ROOM ${CSH.hotel.room}`,`Take the elevator to ${HTL.names[f-1]} · 3rd door on the left`,3);})});
+ // elevators (lobby + every floor + roof) at the back of the corridor
+ cB(C,10,H,2,0,H/2,Z0+1.4,csMat('core',()=>litMat(0xd8ccb4,.3,.8)),{col:1});
+ for(let i=0;i<HTL.levels.length;i++){const Y=HTL.levels[i];cB(C,2.6,3,.12,0,Y+1.5,Z0+2.45,csMat('elevD',()=>stdMat(0xd8b060,.25,.9)));cB(C,.1,3,.14,0,Y+1.5,Z0+2.5,csMat('elevL',()=>stdMat(0x7a6030,.4,.6)));cSign(C,'🛗 '+HTL.names[i].toUpperCase(),2.6,.45,0,Y+3.35,Z0+2.52,'#1a1208','#e8c060');
+  cInt(C,0,Z0+3.6,Y,2,()=>({key:'E',text:'🛗 Call the elevator',act:openElevator}));}
+ // FLOORS 2-6: corridor + rooms, room x03 is real
+ const cw=csMat('corr',()=>litMat(0xeee2c8,.32,.9)),carpet=csMat('carpet',()=>litMat(0x6a1a2a,.22,.9));
+ for(let f=1;f<=5;f++){const Y=HTL.levels[f],fl=f+1;cB(C,4,.05,42,0,Y+.03,0,carpet);cB(C,4,.1,42,0,Y+3.65,0,csMat('ceil',()=>litMat(0xf4f0e8,.22,.9)));for(let k=0;k<4;k++)cB(C,1,.05,3,0,Y+3.58,-15+k*10,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
+  cB(C,.2,3.7,42,2.1,Y+1.85,0,cw,{col:1});const gapA=0,gapB=10.5,dz=5.25;cB(C,.2,3.7,21-gapB+.0,-2.1,Y+1.85,(gapB+21)/2,cw);cB(C,.2,3.7,21,-2.1,Y+1.85,-10.5,cw);cB(C,.2,3.7,dz-.8,-2.1,Y+1.85,(gapA+dz-.8)/2,cw);cB(C,.2,3.7,gapB-dz-.8,-2.1,Y+1.85,(dz+.8+gapB)/2,cw);cB(C,.2,.7,1.6,-2.1,Y+3.35,dz,cw);
+  cCol(C,-2.2,-2,-21,dz-.8,Y,Y+3.7);cCol(C,-2.2,-2,dz+.8,21,Y,Y+3.7);cB(C,4,3.7,.2,0,Y+1.85,21,cw,{col:1});cB(C,3,2,.06,0,Y+2,20.85,csMat('skywin',()=>glowMat(0x9fd8ff,.9)));
+  for(let k=0;k<4;k++){const zc=-15.75+k*10.5,num=fl*100+(k+1),num2=fl*100+(k+5);if(k!==2){cB(C,.08,2.4,1.3,-2.02,Y+1.2,zc,csMat('rdoor',()=>litMat(0x5a3a22,.2,.6)));}cB(C,.08,2.4,1.3,2.02,Y+1.2,zc,csMat('rdoor',()=>litMat(0x5a3a22,.2,.6)));
+   cSign(C,String(num),.6,.3,-1.98,Y+2.7,zc,'#1a1208','#e8c060',Math.PI/2);cSign(C,String(num2),.6,.3,1.98,Y+2.7,zc,'#1a1208','#e8c060',-Math.PI/2);
+   if(k!==2)cInt(C,-1.4,zc,Y,1.2,()=>({key:'E',text:`🚪 Room ${num} · Do Not Disturb 😴`,act:()=>toast('🔒 That room belongs to another guest',1400)}));cInt(C,1.4,zc,Y,1.2,()=>({key:'E',text:`🚪 Room ${num2} · Do Not Disturb 😴`,act:()=>toast('🔒 That room belongs to another guest',1400)}));}
+  // your room (x03)
+  cDoor(C,-2.1,dz,1.6,2.9,{y:Y,axis:'x',sw:-1,name:'room',lock:()=>CSH.hotel.floor===f?null:CSH.hotel.room?`🔑 Your room is ${CSH.hotel.room}, not ${fl}03`:'🔑 Check in at the front desk first'});
+  cB(C,.2,3.7,21,-12.5,Y+1.85,0,cw,{ry:Math.PI/2});cB(C,.2,3.7,21,-12.5,Y+1.85,10.5,cw,{ry:Math.PI/2});cCol(C,-25,-2,-.1,.1,Y,Y+3.7);cCol(C,-25,-2,10.4,10.6,Y,Y+3.7);
+  cB(C,20.6,.06,10.2,-12.5,Y+.04,5.25,csMat('rcarpet',()=>litMat(0x2a3a5a,.22,.9)));cB(C,20.6,.1,10.2,-12.5,Y+3.65,5.25,csMat('ceil',()=>litMat(0xf4f0e8,.22,.9)));cB(C,2,.05,2,-12.5,Y+3.58,5.25,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
+  cB(C,3.2,.6,4,-21,Y+.3,5.25,csMat('bed',()=>litMat(0xf4f4f4,.3,.8)),{col:1,cast:1});cB(C,3.2,.12,2.6,-20.6,Y+.66,5.25,csMat('blanket',()=>litMat(0x2a4a8a,.25,.8)));cB(C,.3,1.4,4.2,-22.6,Y+.9,5.25,csMat('desk',()=>litMat(0x3a2414,.2,.5)));
+  cB(C,.08,1.5,2.6,-2.4,Y+1.8,9.6,csMat('tv',()=>glowMat(0x3a6aaa,.8)),{ry:0});cB(C,.06,2.2,5,-22.75,Y+2,5.25,csMat('skywin',()=>glowMat(0x9fd8ff,.9)));cB(C,2.4,.8,1,-14,Y+.4,9.4,csMat('sofa',()=>litMat(0x2a4a6a,.2,.8)),{col:1});
+  cInt(C,-19.6,5.25,Y,2.6,()=>({key:'E',text:'😴 Sleep (heal up and wake up in the morning)',act:hotelSleep}));cZone(C,-25,2.2,-23,23,Y-.2,Y+3.7);}
+ cZone(C,X0,X1,Z0,Z1,-.5,6);
+ // ROOF terrace with a pool
+ const RY=HTL.levels[6];cB(C,49,.06,45,0,RY+.04,0,csMat('deck',()=>litMat(0xb08a5a,.18,.8)));cB(C,16,.3,9,0,RY+.1,8,csMat('poolW',()=>glowMat(0x3ab8e8,.9)));cB(C,17,.4,10,0,RY+.05,8,csMat('poolE',()=>litMat(0xf4f4f4,.2,.6)));
+ for(const s of[-1,1])for(let k=0;k<3;k++)cB(C,.8,.4,2,s*12+k*1.4*s,RY+.3,8,csMat('lounge',()=>litMat(0xf4f4f4,.25,.7)),{cast:1});
+ for(const [a,b,c,d] of[[X0,X1,Z1-.2,Z1],[X0,X1,Z0,Z0+.2],[X0,X0+.2,Z0,Z1],[X1-.2,X1,Z0,Z1]]){cB(C,b-a,1.1,d-c,(a+b)/2,RY+.55,(c+d)/2,glassMat2());cCol(C,a,b,c,d,RY,RY+1.2);}
+ cB(C,10,3.4,4,0,RY+1.7,Z0+1.8,csMat('core',()=>litMat(0xd8ccb4,.3,.8)));
+ const [hb,hz]=C.w(-14,28.6);buildBooth(hb,hz,'🏨 Grand Storm Hotel',0,C.y+.02);for(const lx of[-22,-8,8,22])cityLamp(C,lx,29.2);}
+function openElevator(){const C=CSH.hotel.C;if(!C)return;xModal('htlElevModal','🛗 ELEVATOR',360);const cur=HTL.levels.reduce((b,Y,i)=>Math.abs(P.pos.y-(C.y+Y))<Math.abs(P.pos.y-(C.y+HTL.levels[b]))?i:b,0);
+ $('#htlElevModalB').innerHTML=`<p class="mpnote">Pick a floor.${CSH.hotel.room?` Your room is <b>${CSH.hotel.room}</b>.`:''}</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">${HTL.names.map((n,i)=>`<button class="btn${i===cur?' y':''}" data-fl="${i}" style="padding:10px">${i===6?'🌇 ':''}${n}${i===CSH.hotel.floor&&CSH.hotel.room?' 🔑':''}</button>`).slice().reverse().join('')}</div>`;
+ $$('#htlElevModalB [data-fl]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fl;xClose('htlElevModal');SND.tone(880,.25,'sine',.12,660);setTimeout(()=>SND.tone(1320,.3,'sine',.12),260);const [x,z]=C.w(0,-19.2);wgo(x,C.y+HTL.levels[i]+.3,z,['🛗 '+HTL.names[i].toUpperCase(),i===CSH.hotel.floor&&CSH.hotel.room?`Your room ${CSH.hotel.room} is the 3rd door on the left`:''],cWY(C,0));});xOpen('htlElevModal');}
+/* ---------- STORMFALL CINEMA block ---------- */
+function buildCinema(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-27,X1=27,Z0=-27,Z1=26,H=16,LZ=9;
+ const wall=csMat('cin_wall',()=>litMat(0x2a2034,.08,.9));cB(C,.4,H,Z1-Z0,X0+.2,H/2,(Z0+Z1)/2,wall,{col:1,cast:1});cB(C,.4,H,Z1-Z0,X1-.2,H/2,(Z0+Z1)/2,wall,{col:1,cast:1});cB(C,54,H,.4,0,H/2,Z0+.2,wall,{col:1,cast:1});cB(C,54.4,.5,Z1-Z0+.4,0,H+.25,(Z0+Z1)/2,csMat('roof',()=>stdMat(0x4a4a4e,.9)),{cast:1});
+ cB(C,54,H-6,.4,0,6+(H-6)/2,Z1,wall,{cast:1});cCol(C,X0,X1,Z1-.3,Z1+.3,6,H);const neon=(c)=>csMat('neon'+c,()=>glowMat(c,2.4));
+ for(let i=0;i<9;i++)cB(C,54,.15,.15,0,6.6+i*1,Z1+.25,neon(i%2?0xff4fd8:0x3fd0ff));cSign(C,'STORMFALL CINEMA',30,3.4,0,12.8,Z1+.3,'#0b0614','#ffd86a');
+ const mq=cB(C,26,1.2,5,0,6.2,Z1+2.5,csMat('marq',()=>litMat(0x1a1024,.2,.6)),{cast:1});for(const s of[-1,1])cB(C,26,.15,.15,0,5.55,Z1+5*.5*s+2.5,neon(0xffd23f));cSign(C,'🎬 NOW SHOWING · 3 MOVIES · TICKETS ⚡50',22,1,0,6.2,Z1+5.05,'#0b0614','#ffd23f');
+ const stone=csMat('cin_stone',()=>litMat(0x3a3048,.12,.8));for(const lx of[-26.3,-14,14,26.3])cB(C,1.4,6,.7,lx,3,Z1,stone,{cast:1});
+ for(const [a,b] of[[-25.6,-14.7],[14.7,25.6]]){cB(C,b-a,6,.3,(a+b)/2,3,Z1,stone);}
+ MOVIES.forEach((m,i)=>{const lx=[-22,-18.2,18.2][i]||22;const t=canvasTex(256,384,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,['#1a3a6a','#6a1a2a','#2a1a4a'][i%3]);g.addColorStop(1,'#05060a');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#ffd86a';x.font='900 30px Arial';x.textAlign='center';const words=m.title.split(' ');let line='',y=230;const L=[];for(const wd of words){if(x.measureText(line+wd).width>220){L.push(line);line='';}line+=wd+' ';}L.push(line);L.forEach((l,k)=>x.fillText(l.trim(),w/2,y+k*34));x.fillStyle='#fff';x.font='18px Arial';x.fillText(m.sub||'',w/2,350);x.font='70px Arial';x.fillText(['🏝️','💰','🚀'][i%3],w/2,140);});
+  cPl(C,3,4.5,lx,3,Z1+.32,new THREE.MeshBasicMaterial({map:t,toneMapped:false}));cB(C,3.3,4.8,.15,lx,3,Z1+.22,neon(0xffd23f));});
+ for(const [a,b] of[[-13.3,-1.7],[1.7,13.3]]){cB(C,b-a,5,.08,(a+b)/2,3,Z1,glassMat2());cB(C,b-a,.4,.3,(a+b)/2,.2,Z1,stone);}cCol(C,X0,-1.7,Z1-.3,Z1+.3,0,6);cCol(C,1.7,X1,Z1-.3,Z1+.3,0,6);
+ cDoor(C,-.85,Z1,1.7,3.2,{name:'cinema',mat:csMat('cinDoor',()=>litMat(0x3a1022,.2,.5))});cDoor(C,.85,Z1,1.7,3.2,{name:'cinema',mat:csMat('cinDoor',()=>litMat(0x3a1022,.2,.5))});cB(C,3.6,2.6,.3,0,4.7,Z1,glassMat2());
+ // lobby
+ cB(C,53,.08,Z1-LZ,0,.05,(Z1+LZ)/2,csMat('cinCarpet',()=>new THREE.MeshStandardMaterial({map:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#3a0e2a';x.fillRect(0,0,w,h);const cs=['#ff4fd8','#3fd0ff','#ffd23f'];for(let i=0;i<60;i++){x.strokeStyle=cs[i%3];x.lineWidth=3;x.beginPath();x.arc(Math.random()*w,Math.random()*h,6+Math.random()*10,0,TAU);x.stroke();}}),roughness:.95,emissive:0x2a0a1e,emissiveIntensity:.7})),{recv:1});
+ cB(C,53,.12,Z1-LZ,0,6,(Z1+LZ)/2,csMat('cinCeil',()=>litMat(0x1a1024,.3,.9)));for(let i=0;i<4;i++)cB(C,.4,.05,Z1-LZ-2,-18+i*12,5.93,(Z1+LZ)/2,neon(i%2?0xff4fd8:0x3fd0ff));
+ cB(C,10,1.15,1.4,-15,.58,14,csMat('ticket',()=>litMat(0x1a1024,.2,.5)),{col:1,cast:1});cB(C,10.2,.08,1.6,-15,1.18,14,neon(0x3fd0ff));const [tx,tz]=C.w(-15,12.6);xNpc(tx,tz,C.y,cWY(C,0),0xff4fd8);cSign(C,'🎟️ TICKETS',5,.8,-15,3.4,11.6,'#0b0614','#3fd0ff');
+ cB(C,10,1.15,1.4,15,.58,14,csMat('ticket',()=>litMat(0x1a1024,.2,.5)),{col:1,cast:1});cB(C,10.2,.08,1.6,15,1.18,14,neon(0xffd23f));const [cx2,cz2]=C.w(15,12.6);xNpc(cx2,cz2,C.y,cWY(C,0),0xffd23f);cSign(C,'🍿 SNACKS',5,.8,15,3.4,11.6,'#0b0614','#ffd23f');
+ cB(C,1.4,1.8,1,12,2.1,14,csMat('popm',()=>glowMat(0xffe070,1.2)));cB(C,1.2,1.2,.8,17.5,1.8,14,csMat('soda',()=>litMat(0xd82a3a,.3,.5)));
+ cInt(C,-15,15.6,0,2.4,()=>({key:'E',text:MV.sel>=0?`🎟️ Now showing: ${MOVIES[MV.sel].title} · pick another`:(ownsBiz('studio')?'🎟️ Pick a movie (free — you own the studio)':'🎟️ Buy a ticket and pick a movie · ⚡50'),act:()=>{if(MV.sel>=0)return openMovies();payOrFree('studio',50,'A movie ticket',()=>{openMovies();toast('🎬 Then walk into Theater 1 and sit down!',2600);});}}));
+ cInt(C,15,15.6,0,2.4,()=>({key:'E',text:CSH.pop?'🥤 Grab a soda · ⚡10':'🍿 Buy popcorn · ⚡20',act:()=>{const c=CSH.pop?10:20;if(SAVE.volts<c)return toast('Not enough Volts',1400);SAVE.volts-=c;persist();SND.buy();P.hp=Math.min(100,P.hp+20);if(!CSH.pop)givePopcorn();toast(CSH.pop&&c===10?'🥤 Fizzy! +20 health':'🍿 Fresh popcorn! +20 health',1600);}}));
+ // wall between lobby and theater, open archway
+ cB(C,25,6,.4,-14.5,3,LZ,wall,{col:1});cB(C,25,6,.4,14.5,3,LZ,wall,{col:1});cB(C,4,H-6,.4,0,6+(H-6)/2,LZ,wall);cB(C,54,H-6,.4,0,6+(H-6)/2,LZ,wall);cSign(C,'🎬 THEATER 1',4,.6,0,5.4,LZ+.25,'#0b0614','#ffd23f');
+ // theater hall
+ cB(C,53,.08,LZ-Z0,0,.05,(LZ+Z0)/2,csMat('hallFl',()=>litMat(0x1a1020,.25,.9)),{recv:1});for(const s of[-1,1])for(let k=0;k<5;k++)cB(C,.08,1.5,.4,s*26.6,4,-20+k*6,neon(0xff9a3a));
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(34,14.5),typeof movieMat==='function'?movieMat():stdMat(0x111111));const [sx,sz]=C.w(0,Z0+.8);scr.position.set(sx,C.y+8.6,sz);scr.rotation.y=C.ry;world.scene.add(scr);cB(C,35.4,15.6,.2,0,8.6,Z0+.6,csMat('scrFrame',()=>stdMat(0x050505,.9)));
+ const rows=10,seatB=[],seatK=[];for(let r=0;r<rows;r++){const lz=-12+r*1.9,ry=(r+1)*.42;cB(C,47,ry,1.9,0,ry/2,lz,csMat('riser',()=>litMat(0x241628,.2,.9)),{});cCol(C,-23.5,23.5,lz-.95,lz+.95,-1,ry-.12);
+  for(const side of[-1,1])for(let s=0;s<11;s++){const lx=side*(3.2+s*1.95);seatB.push([lx,ry,lz]);CSH.seats.push({p:C.w(lx,lz),y:C.y+ry});}}
+ const sm=new THREE.InstancedMesh(box(1.5,.5,1),csMat('seat',()=>litMat(0xb01a2a,.25,.7)),seatB.length),bm=new THREE.InstancedMesh(box(1.5,1.1,.2),csMat('seat',()=>litMat(0xb01a2a,.25,.7)),seatB.length);
+ seatB.forEach(([lx,ry,lz],i)=>{const a=C.w(lx,lz+.1),b=C.w(lx,lz+.55);sm.setMatrixAt(i,mat4(a[0],C.y+ry+.3,a[1]));bm.setMatrixAt(i,mat4(b[0],C.y+ry+.8,b[1],0,C.ry,0));});world.scene.add(sm,bm);
+ if(world.hood&&world.hood.screens){const [hx,hz]=C.w(0,-8);world.hood.screens.push({x:hx,y:C.y+.1,z:hz,r:26,cinema:1});}
+ cZone(C,X0,X1,Z0,Z1,-.5,H);const [cb,cz]=C.w(-8.5,28.8);buildBooth(cb,cz,'🎬 Stormfall Cinema',0,C.y+.02);for(const lx of[-22,22])cityLamp(C,lx,29.2);
+ CSH.cinemaC=C;}
+function givePopcorn(){const a=P.char&&P.char.p&&P.char.p.armR;if(!a)return;const g=new THREE.Group();const b=mesh(cyl(.13,.09,.26,10),stdMat(0xd82a3a,.6),false);g.add(b);const t=mesh(new THREE.SphereGeometry(.13,8,6),stdMat(0xfff2c0,.8),false);t.position.y=.13;t.scale.y=.6;g.add(t);g.position.set(0,-.62,.12);a.sh.add(g);CSH.pop=g;}
+/* ---------- city blocks to replace (rest of the city stays exactly the same) ---------- */
+const CITYSHOP={'-40,120':buildShopRow,'40,120':buildHotel,'120,40':buildCinema};
+function cityShopClear(m0,c0,r0,roofBits){const sc=world.scene;const added=sc.children.slice(m0);for(const o of added)sc.remove(o);for(let i=c0;i<world.cols.length;i++){const c=world.cols[i];c.top=-1e9;c.x0=c.x1=c.z0=c.z1=1e9;}roofBits.splice(r0);}
+/* doors, counters, seats, elevator */
+const _xInfoCS=xInfo;xInfo=function(){const r=_xInfoCS();if(r)return r;if(P.veh||state!=='game'||CSH.world!==world)return null;const p=P.pos;
+ if(CSH.seat)return{key:'E',text:'🎬 Stand up',act:()=>{CSH.seat=null;}};
+ let best=null,bd=9;for(const D of CSH.doors){const d=Math.hypot(p.x-D.x,p.z-D.z);if(d<2.2&&Math.abs(p.y-D.y)<2.4&&d<bd){bd=d;best=D;}}
+ if(best)return{key:'E',text:best.open?'🚪 Close the door':'🚪 Open the door',act:()=>{if(!best.open&&best.lock){const why=best.lock();if(why)return toast(why,2200);}best.open=!best.open;SND.tone(best.open?260:200,.12,'square',.06,best.open?180:140);}};
+ for(const I of CSH.ints)if(Math.hypot(p.x-I.x,p.z-I.z)<I.r&&Math.abs(p.y-I.y)<2.4)return I.info();
+ if(CSH.seats.length&&CSH.cinemaC){let s=null,sd=1.3;for(const q of CSH.seats){const d=Math.hypot(p.x-q.p[0],p.z-q.p[1]);if(d<sd&&Math.abs(p.y-q.y)<1.6){sd=d;s=q;}}if(s)return{key:'E',text:'💺 Sit down and watch',act:()=>{CSH.seat=s;camYaw=cWY(CSH.cinemaC,Math.PI);toast(MV.sel>=0?'🍿 Enjoy the movie! Press E to stand up':'🎟️ Buy a ticket in the lobby to start a movie',2400);}};}return null;};
+function csTick(dt){if(CSH.world!==world)return;for(const D of CSH.doors){const tgt=D.open?1.45:0;D.a+=(tgt-D.a)*Math.min(1,dt*7);D.piv.rotation.y=D.base+D.sw*D.a;D.col.top=D.open?-1e9:D.top;}
+ if(CSH.seat){if(P.veh||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||(typeof joy!=='undefined'&&joy&&joy.active)){CSH.seat=null;}else{const s=CSH.seat;P.pos.set(s.p[0],s.y+.35,s.p[1]);P.vel.set(0,0,0);P.onGround=true;if(P.char)P.char.root.position.copy(P.pos);}}}
+/* ---------- weather stays outside ---------- */
+function isIndoors(){const p=P.pos;for(const Z of CSH.zones)if(p.x>Z.x0&&p.x<Z.x1&&p.z>Z.z0&&p.z<Z.z1&&p.y>Z.y0&&p.y<Z.y1)return true;
+ for(const c of colsNear(p.x,p.z))if(c.bot!=null&&c.bot>p.y+1.6&&c.bot<p.y+12&&p.x>c.x0&&p.x<c.x1&&p.z>c.z0&&p.z<c.z1&&(c.x1-c.x0)*(c.z1-c.z0)>16)return true;return false;}
+let inDoorsNow=false;
+const _updModeCS=updateMode;updateMode=function(dt){_updModeCS(dt);if(state!=='game')return;try{csTick(dt);}catch(e){}try{inDoorsNow=isIndoors();if(inDoorsNow){if(EV.snow)EV.snow.visible=false;if(EV.rain)EV.rain.visible=false;if(typeof SEAS!=='undefined'&&SEAS.leaves)SEAS.leaves.visible=false;}}catch(e){}};
+/* ---------- reset your builds (pause menu) ---------- */
+const _placePieceRB=placePiece;placePiece=function(pl,remote,id){const p=_placePieceRB(pl,remote,id);if(p&&!remote)p.mine=1;return p;};
+function resetMyBuilds(){const mine=BUILD.pieces.filter(p=>p.mine);if(!mine.length)return toast('You have no builds to reset',1600);for(const p of mine)destroyPiece(p,true);toast(`🧹 Removed ${mine.length} of your build pieces`,1800);}
+(function(){const r=$('#pRestart');if(!r)return;const b=document.createElement('button');b.className='btn';b.id='pBuilds';b.textContent='🧹 Reset my builds';r.after(b);b.onclick=()=>{resetMyBuilds();};})();
+/* ---------- map labels ---------- */
+for(const b of BIZPLACES){if(b.id==='hotel'){b.x=40;b.z=97;}if(b.id==='studio'){b.x=120;b.z=14;}}
+const _mapPlacesCS=mapPlaces;mapPlaces=function(){const L=_mapPlacesCS().filter(p=>p.n!=='Shop Row');L.push({ic:'🛍️',n:'Shop Row',x:-40,z:98,t:0});return L;};
+/* ---------- street details around the out-of-town places: lights, fences, benches, signs ---------- */
+const SD_SITES={bizB:'🕹️ ARCADE · CAR WASH · LEMONADE',spark:'🏟️ STORM SPORTS PARK',kart:'🏎️ FUN PARK GO-KARTS',ball:'🎈 SKY BALLOON RIDES',drive:'🍿 STARLIGHT DRIVE-IN',show:'🚗 CAR SHOW',soc:'⚽ CAR SOCCER ARENA'};
+function sdFree(x,z,r,site){for(const c of colsNear(x,z))if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r&&c.top>-1e8)return false;for(const k in XSITES){const S=XSITES[k];if(S!==site&&x>S.x0-2&&x<S.x1+2&&z>S.z0-2&&z<S.z1+2)return false;}return Math.abs(groundH(x,z)-site.y)<1.3;}
+function buildStreetDetails(){const posts=[],rails=[],lamps=[],benches=[];const D=new THREE.Object3D();
+ for(const k in SD_SITES){const S=XSITES[k];if(!S)continue;const y=S.y;const sides=[[S.x0,S.z0,S.x1,S.z0],[S.x1,S.z0,S.x1,S.z1],[S.x1,S.z1,S.x0,S.z1],[S.x0,S.z1,S.x0,S.z0]];
+  let best=null,bd=1e9;
+  for(const [ax,az,bx,bz] of sides){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,mid=L/2;let prev=null;
+   for(let t=0;t<=L+.01;t+=2.5){const x=ax+ux*t,z=az+uz*t,gap=Math.abs(t-mid)<8;const ok=!gap&&sdFree(x,z,1.2,S);if(ok){posts.push([x,y,z]);if(prev)rails.push([(x+prev[0])/2,y,(z+prev[1])/2,Math.atan2(ux,uz)]);prev=[x,z];}else prev=null;}
+   const gx=ax+ux*mid,gz=az+uz*mid,d=Math.hypot(gx,gz);if(d<bd){bd=d;best={gx,gz,ux,uz,nx:-uz,nz:ux};}
+   for(let t=12;t<L-6;t+=24){const x=ax+ux*t-uz*1.6,z=az+uz*t+ux*1.6;if(Math.abs(t-mid)>6&&sdFree(x,z,.8,S))lamps.push([x,y,z]);}}
+  if(best){const cx=(S.x0+S.x1)/2,cz=(S.z0+S.z1)/2;let nx=cx-best.gx,nz=cz-best.gz;const nl=Math.hypot(nx,nz);nx/=nl;nz/=nl;
+   for(const s of[-1,1]){const x=best.gx+best.ux*s*11+nx*2.5,z=best.gz+best.uz*s*11+nz*2.5;if(sdFree(x,z,1,S))benches.push([x,y,z,Math.atan2(best.ux,best.uz)]);}
+   const px=best.gx+best.ux*9.5-nx*1.5,pz=best.gz+best.uz*9.5-nz*1.5;if(k!=='spark'&&sdFree(px,pz,.6,S)){const p=mesh(cyl(.14,.14,3.2,8),csMat('lampPole',()=>stdMat(0x1a1c20,.5,.6)),true);p.position.set(px,y+1.6,pz);world.scene.add(p);const sg=signMesh(SD_SITES[k],6.4,.9,'#0b1020','#ffd23f');sg.position.set(px,y+3.1,pz);sg.rotation.y=Math.atan2(-nx,-nz);world.scene.add(sg);addCollider(px-.2,px+.2,pz-.2,pz+.2,y+3.2);}}}
+ const pm=csMat('fence',()=>stdMat(0xf2efe8,.6)),add=(geo,mat,list,f)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((a,i)=>{f(a);D.updateMatrix();im.setMatrixAt(i,D.matrix);});im.castShadow=true;world.scene.add(im);};
+ add(box(.16,1.2,.16),pm,posts,([x,y,z])=>{D.position.set(x,y+.6,z);D.rotation.set(0,0,0);D.scale.set(1,1,1);});
+ add(box(.08,.12,2.5),pm,rails,([x,y,z,a])=>{D.position.set(x,y+.95,z);D.rotation.set(0,a,0);D.scale.set(1,1,1);});add(box(.08,.12,2.5),pm,rails,([x,y,z,a])=>{D.position.set(x,y+.45,z);D.rotation.set(0,a,0);D.scale.set(1,1,1);});
+ for(const r of rails){const h=Math.abs(Math.sin(r[3]))>.5;addCollider(r[0]-(h?1.25:.1),r[0]+(h?1.25:.1),r[2]-(h?.1:1.25),r[2]+(h?.1:1.25),r[1]+1.15);}
+ add(cyl(.12,.14,5.2,8),csMat('lampPole',()=>stdMat(0x1a1c20,.5,.6)),lamps,([x,y,z])=>{D.position.set(x,y+2.6,z);D.rotation.set(0,0,0);D.scale.set(1,1,1);});add(new THREE.SphereGeometry(.32,10,8),csMat('bulb',()=>glowMat(0xfff0c8,2.2)),lamps,([x,y,z])=>{D.position.set(x,y+5.3,z);});for(const [x,y,z] of lamps)addCollider(x-.15,x+.15,z-.15,z+.15,y+5);
+ add(box(2,.1,.5),csMat('benchW',()=>litMat(0x8a5a32,.15,.7)),benches,([x,y,z,a])=>{D.position.set(x,y+.5,z);D.rotation.set(0,a+Math.PI/2,0);});add(box(2,.5,.08),csMat('benchW',()=>litMat(0x8a5a32,.15,.7)),benches,([x,y,z,a])=>{D.position.set(x+Math.cos(a)*.22,y+.8,z-Math.sin(a)*.22);D.rotation.set(0,a+Math.PI/2,0);});
+ return{posts:posts.length,lamps:lamps.length,benches:benches.length};}
+XBUILD.push(()=>{try{CSH.sd=buildStreetDetails();}catch(e){console.warn('street',e);}});
 
 
 }

@@ -1783,7 +1783,7 @@ addEventListener('contextmenu',e=>{if(state==='game')e.preventDefault();});
 addEventListener('mousemove',e=>{if(state==='lobby'&&lobby.drag){lobby.rot+=(e.clientX-lobby.dx)*.01;lobby.dx=e.clientX;return;}
  if(state!=='game'||paused)return;if(!document.pointerLockElement&&!(noLock&&(rmb||mouseDown)))return;
  const s=.0022*SAVE.sens*(P.ads?.45:1);camYaw-=e.movementX*s;camPitch=clamp(camPitch-e.movementY*s,-1.25,1.1);mouseIdle=0;});
-addEventListener('wheel',e=>{if(state==='game'&&!paused&&!P.veh&&!chatOpen){if(P.build){const ks=BUILD_KINDS;BUILD.kind=ks[(ks.indexOf(BUILD.kind)+(e.deltaY>0?1:3))%4];}else cycleSlot(e.deltaY>0?1:-1);}});
+addEventListener('wheel',e=>{if(state==='game'&&!paused&&!P.veh&&!chatOpen&&!mapOpen){if(P.build){const ks=BUILD_KINDS;BUILD.kind=ks[(ks.indexOf(BUILD.kind)+(e.deltaY>0?1:3))%4];}else cycleSlot(e.deltaY>0?1:-1);}});
 
 /* ================= WIRE UP ================= */
 function wire(){

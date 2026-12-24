@@ -5665,6 +5665,8 @@ function perfCull(dt){CULL.t-=dt;if(CULL.t>0||!world||!world.scene)return;CULL.t
  if(world.dyn)for(const o of world.dyn.children)test(o,o.userData.isCharRoot?150:380);
  for(const o of world.scene.children)if(o.userData.isCharRoot)test(o,150);}
 const _updateModePC=updateMode;updateMode=function(dt){_updateModePC(dt);try{perfCull(dt);}catch(e){}};
+/* teleport booths never sink into slopes: sit on the highest ground under the booth */
+const _buildBoothF=buildBooth;buildBooth=function(x,z,name,face=0,yo){let mx=-1e9;for(const [a,c] of[[0,0],[1.6,1.6],[-1.6,1.6],[1.6,-1.6],[-1.6,-1.6]])mx=Math.max(mx,groundH(x+a,z+c));const y=Math.max(yo??Math.max(groundH(x,z),0),mx+.05);return _buildBoothF(x,z,name,face,y);};
 /* ================= MOON CRATER → METRO CITY → HALL OF DOORS → SKI · BEACH · CANDY KINGDOM · DINO JUNGLE · HOME ================= */
 const WREG={metro:{cx:4300,cz:0,half:470,y:10},ski:{cx:-4300,cz:0,R:720},beach:{cx:0,cz:4300,R:520},candy:{cx:0,cz:-4300,R:540},dino:{cx:3100,cz:3100,R:540}};
 const HALL={x:4300,y:420,z:0};

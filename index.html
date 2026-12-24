@@ -6593,6 +6593,55 @@ function buildStreetDetails(){const posts=[],rails=[],lamps=[],benches=[];const 
  add(box(2,.1,.5),csMat('benchW',()=>litMat(0x8a5a32,.15,.7)),benches,([x,y,z,a])=>{D.position.set(x,y+.5,z);D.rotation.set(0,a+Math.PI/2,0);});add(box(2,.5,.08),csMat('benchW',()=>litMat(0x8a5a32,.15,.7)),benches,([x,y,z,a])=>{D.position.set(x+Math.cos(a)*.22,y+.8,z-Math.sin(a)*.22);D.rotation.set(0,a+Math.PI/2,0);});
  return{posts:posts.length,lamps:lamps.length,benches:benches.length};}
 XBUILD.push(()=>{try{CSH.sd=buildStreetDetails();}catch(e){console.warn('street',e);}});
+/* ================= CUSTOM GARAGE 2: try everything for free, see it on the car, then pay once · reset to stock ================= */
+const GAR={draft:null,vid:null,peek:false};
+function garOwn(id){SAVE.modOwn??={};return SAVE.modOwn[id]||(SAVE.modOwn[id]={});}
+function garHash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return 'logo'+(h>>>0).toString(36);}
+const GAR_KEYS=['sp','rim','neon','horn','wrap'];
+const garNorm=M=>JSON.stringify(['sp','rim','neon','horn','wrap','wc','tc','txt','logo'].map(k=>M[k]??(k==='wc'?2:k==='tc'?1:(k==='txt'||k==='logo')?'':0)));
+function garPrice(k,i){return k==='wrap'?WRAPS[i][1]:MODS[k][i][1];}
+function garMarkOwned(id,M){const O=garOwn(id);for(const k of GAR_KEYS)if((M[k]|0)>0)O[k+(M[k]|0)]=1;if(M.txt)O['txt:'+M.txt]=1;if(M.logo&&/[1-9ab]/.test(M.logo))O[garHash(M.logo)]=1;}
+function garCost(id,D){const O=garOwn(id);let c=0;const L=[];for(const k of GAR_KEYS){const i=D[k]|0;if(i>0&&!O[k+i]){const p=garPrice(k,i);c+=p;L.push([k==='wrap'?WRAPS[i][0]:MODS[k][i][0],p]);}}
+ if(D.txt&&!O['txt:'+D.txt]){c+=10000;L.push([`Words “${D.txt}”`,10000]);}if(D.logo&&/[1-9ab]/.test(D.logo)&&!O[garHash(D.logo)]){c+=10000;L.push(['Your logo',10000]);}return{c,L};}
+function garStart(v){const M=modsOf(v.id);garMarkOwned(v.id,M);if(!GAR.draft||GAR.vid!==v.id){GAR.draft=JSON.parse(JSON.stringify(M));GAR.vid=v.id;GAR.draft.wc??=2;GAR.draft.tc??=1;GAR.draft.wrap??=0;custRender.draft=(GAR.draft.logo||'0'.repeat(1024)).split('');custRender.draftId=v.id;}}
+function garShow(v){try{applyMods(v,GAR.draft);}catch(e){}}
+function garRevert(){const v=CUST.v;GAR.draft=null;GAR.vid=null;GAR.peek=false;if(v)try{applyMods(v);}catch(e){}}
+custRender=function(){const v=CUST.v=custVeh();const B=$('#custModalB');if(!B)return;if(!moddable(v)){B.innerHTML=v?'<p>That isn’t one of <b>your own</b> cars. Call one of your cars with C, park it on the pink circle, then come back here.</p>':'<p>Park one of <b>your own</b> cars or trucks on the <b style="color:#ff40d0">pink circle</b>, get out, then press E here.</p>';return;}
+ garStart(v);const D=GAR.draft,O=garOwn(v.id),S=modsOf(v.id),cost=garCost(v.id,D),changed=garNorm(D)!==garNorm(S);
+ const tag=(k,i)=>i===0?'':(O[k+i]?' · ✔ owned':` · ${fmtV(garPrice(k,i))}`);
+ const row=(k,title)=>`<h3 style="margin:10px 0 4px">${title}</h3><div class="opts">${MODS[k].map((o,i)=>`<button class="opt${(D[k]|0)===i?' on':''}" data-gk="${k}" data-gi="${i}">${o[0]}${tag(k,i)}</button>`).join('')}</div>`;
+ const sw=(attr,sel)=>DPAL.map((c,i)=>i?`<button data-${attr}="${i}" style="width:24px;height:24px;border-radius:6px;border:${sel===i?'3px solid #ffd23f':'1px solid #fff4'};background:${hexC(c)};cursor:pointer"></button>`:'').join('');
+ B.innerHTML=`<div style="position:sticky;top:-2px;z-index:2;background:#121a2c;border:1px solid #ffffff22;border-radius:12px;padding:8px 10px;margin-bottom:6px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><div><b>${esc(v.spec.name)}</b><br><small>Try anything for free — it shows on your car right away. You only pay when you hit Purchase.</small></div>
+  <div style="text-align:right"><small>You have ${fmtV(SAVE.volts)}</small><br><b style="font-size:18px;color:${cost.c>SAVE.volts?'#ff6a6a':'#ffd23f'}">Total: ${fmtV(cost.c)}</b></div></div>
+  ${cost.L.length?`<div style="font-size:12px;opacity:.85;margin-top:4px">${cost.L.map(([n,p])=>`${esc(n)} ${fmtV(p)}`).join(' · ')}</div>`:''}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px"><button class="btn" id="garPeek">👀 Sneak peek</button><button class="btn y" id="garBuy" ${changed?'':'disabled style="opacity:.5"'}>${cost.c?`💳 Purchase · ${fmtV(cost.c)}`:'✔ Save changes (free)'}</button><button class="btn" id="garUndo" ${changed?'':'disabled style="opacity:.5"'}>↩️ Undo changes</button><button class="btn" id="garStock" style="background:#5a2a34">🧽 Reset to stock</button></div></div>
+  ${row('sp','🪽 Spoiler')}${row('rim','🛞 Rims')}${row('neon','💡 Underglow')}${row('horn','📯 Horn <small>(tap to hear it)</small>')}
+  <h3 style="margin:12px 0 4px">🎨 Wrap design</h3><div class="opts">${WRAPS.map((o,i)=>`<button class="opt${(D.wrap|0)===i?' on':''}" data-gk="wrap" data-gi="${i}">${o[0]}${tag('wrap',i)}</button>`).join('')}</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"><small style="width:100%">Wrap color (free)</small>${sw('gwc',D.wc)}</div>
+  <h3 style="margin:12px 0 4px">🔤 Your words <small>(${O['txt:'+(D.txt||'')]&&D.txt?'✔ owned':fmtV(10000)})</small></h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="garTxt" maxlength="14" value="${esc(D.txt||'')}" placeholder="Type up to 14 letters" style="flex:1;min-width:150px;padding:8px;border-radius:8px;border:1px solid #fff3;background:#0b1020;color:#fff"><button class="btn" id="garTxtGo">Try on car</button>${D.txt?'<button class="btn" id="garTxtDel">Remove words</button>':''}</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px"><small style="width:100%">Letter color (free)</small>${sw('gtc',D.tc)}</div>
+  <h3 style="margin:12px 0 4px">✏️ Draw your own logo <small>(${D.logo&&O[garHash(D.logo)]?'✔ owned':fmtV(10000)})</small></h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start"><canvas id="logoPad" width="256" height="256" style="width:192px;height:192px;background:repeating-conic-gradient(#2a3040 0 25%,#1c2130 0 50%) 0 0/24px 24px;border-radius:8px;touch-action:none;cursor:crosshair;image-rendering:pixelated"></canvas>
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:220px"><div style="display:flex;gap:4px;flex-wrap:wrap">${sw('glc',LOGO_COL)}<button data-glc="0" style="height:24px;border-radius:6px;border:${LOGO_COL===0?'3px solid #ffd23f':'1px solid #fff4'};background:#333;color:#fff;font-size:11px;cursor:pointer">Eraser</button></div><button class="btn" id="logoClear">Clear</button><button class="btn" id="garLogoGo">Try logo on car</button>${D.logo?'<button class="btn" id="garLogoDel">Remove logo</button>':''}<small>Your logo, words and wrap show on both sides of the car — your friends see them too once you buy them.</small></div></div>`;
+ const upd=()=>{garShow(v);custRender();};
+ $$('#custModalB [data-gk]').forEach(el=>el.onclick=()=>{const k=el.dataset.gk,i=+el.dataset.gi;D[k]=i;if(k==='horn'){if(i&&HORNS[i])HORNS[i]();else SND.horn&&_hornM&&_hornM();}upd();});
+ $$('#custModalB [data-gwc]').forEach(el=>el.onclick=()=>{D.wc=+el.dataset.gwc;upd();});$$('#custModalB [data-gtc]').forEach(el=>el.onclick=()=>{D.tc=+el.dataset.gtc;upd();});$$('#custModalB [data-glc]').forEach(el=>el.onclick=()=>{LOGO_COL=+el.dataset.glc;custRender();});
+ $('#garTxt').onkeydown=e=>e.stopPropagation();
+ $('#garTxtGo').onclick=()=>{const t=cleanText($('#garTxt').value.trim()).slice(0,14);if(!t){toast('Type some words first',1500);return;}if(/\*/.test(t)){toast('Keep it clean — try different words',1800);return;}D.txt=t;upd();};
+ if($('#garTxtDel'))$('#garTxtDel').onclick=()=>{delete D.txt;upd();};
+ const pad=$('#logoPad'),pg=pad.getContext('2d');if(!custRender.draft||custRender.draftId!==v.id){custRender.draft=(D.logo||'0'.repeat(1024)).split('');custRender.draftId=v.id;}const LD=custRender.draft;
+ const paint=()=>{pg.clearRect(0,0,256,256);for(let i=0;i<1024;i++){const k=parseInt(LD[i],12);if(k){pg.fillStyle=hexC(DPAL[k]);pg.fillRect((i%32)*8,Math.floor(i/32)*8,8,8);}}};paint();
+ const at=e=>{const r=pad.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/r.width*32),y=Math.floor((e.clientY-r.top)/r.height*32);if(x<0||y<0||x>31||y>31)return;LD[y*32+x]=LOGO_COL.toString(12);paint();};
+ pad.onpointerdown=e=>{LOGO_DRAW=true;pad.setPointerCapture(e.pointerId);at(e);};pad.onpointermove=e=>{if(LOGO_DRAW)at(e);};pad.onpointerup=pad.onpointercancel=()=>LOGO_DRAW=false;
+ $('#logoClear').onclick=()=>{LD.fill('0');paint();};
+ $('#garLogoGo').onclick=()=>{const s=LD.join('');if(!/[1-9ab]/.test(s)){toast('Draw something first',1500);return;}D.logo=s;upd();};
+ if($('#garLogoDel'))$('#garLogoDel').onclick=()=>{delete D.logo;LD.fill('0');upd();};
+ $('#garUndo').onclick=()=>{GAR.draft=null;GAR.vid=null;custRender.draft=null;try{applyMods(v);}catch(e){}custRender();toast('↩️ Back to how your car was',1400);};
+ $('#garStock').onclick=()=>{GAR.draft={sp:0,rim:0,neon:0,horn:0,wrap:0,wc:2,tc:1};custRender.draft=null;upd();toast('🧽 Stock look — hit Save to keep it',1800);};
+ $('#garPeek').onclick=()=>{GAR.peek=true;$('#custModal').classList.add('hidden');paused=false;if(state==='game'&&!IS_TOUCH)lockPointer();bigMsg('👀 SNEAK PEEK','Walk around your car · press E at the 🖌️ Design Station to buy or change it',3);};
+ $('#garBuy').onclick=()=>{const c=garCost(v.id,D).c;if(SAVE.volts<c){toast(`You need ${fmtV(c)} — you have ${fmtV(SAVE.volts)}`,2200);return;}SAVE.volts-=c;const clean={...D};if(!clean.txt)delete clean.txt;if(!clean.logo||!/[1-9ab]/.test(clean.logo))delete clean.logo;SAVE.mods[v.id]=clean;garMarkOwned(v.id,clean);persist();GAR.draft=null;GAR.vid=null;custRender.draft=null;try{applyMods(v);}catch(e){}try{shareMods(true);}catch(e){}SND.buy();bigMsg(c?'💳 PURCHASED!':'✔ SAVED',c?`${fmtV(c)} · your car is all yours`:'Your car is saved',2);custRender();};};
+openCust=function(){xModal('custModal','🎨 CUSTOM GARAGE',640);GAR.peek=false;custRender();xOpen('custModal');const x=$('#custModalX');if(x){x.textContent='Close';x.onclick=()=>{const v=CUST.v;const had=GAR.draft&&v&&garNorm(GAR.draft)!==garNorm(modsOf(v.id));garRevert();xClose('custModal');if(had)toast('Changes not bought — your car went back to how it was',2200);};$('#custModal').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')x.onclick();};}};
+/* leaving the garage area during a sneak peek, or driving off, puts the car back */
+const _enterVehicleG2=enterVehicle;enterVehicle=function(v){if(GAR.draft&&v&&v.id===GAR.vid){GAR.draft=null;GAR.vid=null;GAR.peek=false;}return _enterVehicleG2(v);};
+const _updModeG2=updateMode;updateMode=function(dt){_updModeG2(dt);if(GAR.peek&&GAR.draft&&state==='game'&&Math.hypot(P.pos.x-CG.x,P.pos.z-CG.z)>30){garRevert();toast('👀 Sneak peek ended — nothing was bought',2000);}};
 
 
 }

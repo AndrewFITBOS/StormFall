@@ -6547,7 +6547,7 @@ function buildCinema(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-27,X1=27
  cB(C,10,1.15,1.4,-15,.58,14,csMat('ticket',()=>litMat(0x1a1024,.2,.5)),{col:1,cast:1});cB(C,10.2,.08,1.6,-15,1.18,14,neon(0x3fd0ff));const [tx,tz]=C.w(-15,12.6);xNpc(tx,tz,C.y,cWY(C,0),0xff4fd8);cSign(C,'🎟️ TICKETS',5,.8,-15,3.4,11.6,'#0b0614','#3fd0ff');
  cB(C,10,1.15,1.4,15,.58,14,csMat('ticket',()=>litMat(0x1a1024,.2,.5)),{col:1,cast:1});cB(C,10.2,.08,1.6,15,1.18,14,neon(0xffd23f));const [cx2,cz2]=C.w(15,12.6);xNpc(cx2,cz2,C.y,cWY(C,0),0xffd23f);cSign(C,'🍿 SNACKS',5,.8,15,3.4,11.6,'#0b0614','#ffd23f');
  cB(C,1.4,1.8,1,12,2.1,14,csMat('popm',()=>glowMat(0xffe070,1.2)));cB(C,1.2,1.2,.8,17.5,1.8,14,csMat('soda',()=>litMat(0xd82a3a,.3,.5)));
- cInt(C,-15,15.6,0,2.4,()=>({key:'E',text:MV.sel>=0?`🎟️ Now showing: ${MOVIES[MV.sel].title} · pick another`:(ownsBiz('studio')?'🎟️ Pick a movie (free — you own the studio)':'🎟️ Buy a ticket and pick a movie · ⚡50'),act:()=>{if(MV.sel>=0)return openMovies();payOrFree('studio',50,'A movie ticket',()=>{openMovies();toast('🎬 Then walk into Theater 1 and sit down!',2600);});}}));
+ cInt(C,-15,15.6,0,2.4,()=>({key:'E',text:CSH.ticket!=null?`🎟️ Your ticket: ${MOVIES[CSH.ticket].title} · go sit in Theater 1`:(ownsBiz('studio')?'🎟️ Get a ticket (free — you own the studio)':'🎟️ Buy a ticket and pick a movie · ⚡50'),act:()=>{if(CSH.ticket!=null)return toast(`🎟️ You already have a ticket for ${MOVIES[CSH.ticket].title} — go sit in Theater 1`,2400);payOrFree('studio',50,'A movie ticket',()=>{CSH.buying=true;openMovies();});}}));
  cInt(C,15,15.6,0,2.4,()=>({key:'E',text:CSH.pop?'🥤 Grab a soda · ⚡10':'🍿 Buy popcorn · ⚡20',act:()=>{const c=CSH.pop?10:20;if(SAVE.volts<c)return toast('Not enough Volts',1400);SAVE.volts-=c;persist();SND.buy();P.hp=Math.min(100,P.hp+20);if(!CSH.pop)givePopcorn();toast(CSH.pop&&c===10?'🥤 Fizzy! +20 health':'🍿 Fresh popcorn! +20 health',1600);}}));
  // wall between lobby and theater, open archway
  cB(C,25,6,.4,-14.5,3,LZ,wall,{col:1});cB(C,25,6,.4,14.5,3,LZ,wall,{col:1});cB(C,4,H-6,.4,0,6+(H-6)/2,LZ,wall);cB(C,54,H-6,.4,0,6+(H-6)/2,LZ,wall);cSign(C,'🎬 THEATER 1',4,.6,0,5.4,LZ+.25,'#0b0614','#ffd23f');
@@ -6571,7 +6571,7 @@ const _xInfoCS=xInfo;xInfo=function(){const r=_xInfoCS();if(r)return r;if(P.veh|
  let best=null,bd=9;for(const D of CSH.doors){const d=Math.hypot(p.x-D.x,p.z-D.z);if(d<2.2&&Math.abs(p.y-D.y)<2.4&&d<bd){bd=d;best=D;}}
  if(best)return{key:'E',text:best.open?'🚪 Close the door':'🚪 Open the door',act:()=>{if(!best.open&&best.lock){const why=best.lock();if(why)return toast(why,2200);}best.open=!best.open;SND.tone(best.open?260:200,.12,'square',.06,best.open?180:140);}};
  for(const I of CSH.ints)if(Math.hypot(p.x-I.x,p.z-I.z)<I.r&&Math.abs(p.y-I.y)<2.4)return I.info();
- if(CSH.seats.length&&CSH.cinemaC){let s=null,sd=1.3;for(const q of CSH.seats){const d=Math.hypot(p.x-q.p[0],p.z-q.p[1]);if(d<sd&&Math.abs(p.y-q.y)<1.6){sd=d;s=q;}}if(s)return{key:'E',text:'💺 Sit down and watch',act:()=>{CSH.seat=s;camYaw=cWY(CSH.cinemaC,Math.PI);toast(MV.sel>=0?'🍿 Enjoy the movie! Press E to stand up':'🎟️ Buy a ticket in the lobby to start a movie',2400);}};}return null;};
+ if(CSH.seats.length&&CSH.cinemaC){let s=null,sd=1.3;for(const q of CSH.seats){const d=Math.hypot(p.x-q.p[0],p.z-q.p[1]);if(d<sd&&Math.abs(p.y-q.y)<1.6){sd=d;s=q;}}if(s)return{key:'E',text:'💺 Sit down and watch',act:()=>{CSH.seat=s;camYaw=cWY(CSH.cinemaC,Math.PI);cinSit();}};}return null;};
 function csTick(dt){if(CSH.world!==world)return;for(const D of CSH.doors){const tgt=D.open?1.45:0;D.a+=(tgt-D.a)*Math.min(1,dt*7);D.piv.rotation.y=D.base+D.sw*D.a;D.col.top=D.open?-1e9:D.top;}
  if(CSH.seat){if(P.veh||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||(typeof joy!=='undefined'&&joy&&joy.active)){CSH.seat=null;}else{const s=CSH.seat;P.pos.set(s.p[0],s.y+.35,s.p[1]);P.vel.set(0,0,0);P.onGround=true;if(P.char)P.char.root.position.copy(P.pos);}}}
 /* ---------- weather stays outside ---------- */
@@ -6627,6 +6627,22 @@ const _updModePK=updateMode;updateMode=function(dt){_updModePK(dt);if(state==='g
 
 function openHotelDesk(){xModal('htlDeskModal','🛎️ FRONT DESK',380);const h=CSH.hotel;$('#htlDeskModalB').innerHTML=`<p>You're staying in <b>Room ${h.room}</b> on <b>${HTL.names[h.floor]}</b>.<br><small>Take the elevator, then it's the 3rd door on the left.</small></p><div class="row" style="justify-content:flex-start"><button class="btn y" id="htlOut">🧳 Check out</button></div>`;
  $('#htlOut').onclick=()=>{const n=h.room;h.room=0;h.floor=0;for(const D of CSH.doors)if(D.name==='room')D.open=false;xClose('htlDeskModal');SND.ui&&SND.ui();bigMsg('🧳 CHECKED OUT',`Thanks for staying in Room ${n}! Come back any time`,2.4);};xOpen('htlDeskModal');}
+
+/* ---------- real-theater flow: buy a ticket, sit down, ads play, then your movie starts ---------- */
+CSH.ticket=null;CSH.ad=null;
+function cinSit(){if(CSH.ad||(MV.sel>=0&&CSH.playing))return toast('🍿 Enjoy the movie! Press E to stand up',2000);if(CSH.ticket==null)return toast('🎟️ Buy a ticket at the lobby counter first, then come sit down',2600);
+ CSH.ad={t:0,movie:CSH.ticket};CSH.ticket=null;MV.sel=-1;toast('🍿 Find your seat… the show starts after the ads',2200);}
+const CIN_ADS=[['🍿','Grab popcorn & soda','at the snack bar in the lobby!','#3a0e2a','#ffd23f'],['👟','FIT BOS','Wrestling shoes built to win · Shop Row','#111111','#ff3b3b'],['🏨','Grand Storm Hotel','Rooms ⚡500 · rooftop pool · Floor 2 to 6','#1a1208','#e8c060'],['📵','Please silence your phones','and enjoy the show','#05060a','#9fd0ff'],['🎬','Feature Presentation','','#000000','#ffffff']];
+const _drawMovieAd=drawMovie;drawMovie=function(a){if(!CSH.ad||!MOVIE)return _drawMovieAd(a);const c=MOVIE.ctx,w=384,h=216,t=CSH.ad.t,i=Math.min(CIN_ADS.length-1,Math.floor(t/3.2)),u=(t%3.2)/3.2,[ic,ti,sub,bg,fg]=CIN_ADS[i];
+ c.fillStyle=bg;c.fillRect(0,0,w,h);c.globalAlpha=.18;for(let k=0;k<6;k++){c.fillStyle=fg;c.beginPath();c.arc((k*83+t*40)%(w+60)-30,40+((k*57)%140),14+k*3,0,TAU);c.fill();}c.globalAlpha=1;
+ const fade=Math.min(1,u*5,(1-u)*5);c.globalAlpha=fade;c.textAlign='center';c.font='54px Arial';c.fillText(ic,w/2,82-(1-Math.min(1,u*4))*20);c.fillStyle=fg;c.font='900 26px Arial';c.fillText(ti,w/2,130);c.fillStyle='#ffffff';c.font='15px Arial';c.fillText(sub,w/2,158);c.globalAlpha=1;
+ if(i<CIN_ADS.length-1){c.fillStyle='rgba(255,255,255,.5)';c.font='11px Arial';c.textAlign='right';c.fillText(`Your movie starts in ${Math.ceil(CIN_ADS.length*3.2-t)}s`,w-8,h-8);}MOVIE.tex.needsUpdate=true;};
+function cinTick(dt){if(CSH.buying){const open=$('#movieModal')&&!$('#movieModal').classList.contains('hidden');if(MV.sel>=0){CSH.ticket=MV.sel;MV.sel=-1;CSH.buying=false;CSH.playing=false;bigMsg('🎟️ TICKET',`${MOVIES[CSH.ticket].title} · walk into Theater 1 and sit down`,2.6);}else if(!open)CSH.buying=false;}
+ if(CSH.ad){CSH.ad.t+=dt;if(MOVIE){MOVIE.acc2=(MOVIE.acc2||0)+dt;if(MOVIE.acc2>1/20){MOVIE.acc2=0;drawMovie(0);}}if(CSH.ad.t>=CIN_ADS.length*3.2){const m=CSH.ad.movie;CSH.ad=null;MV.sel=m;MV.t=0;MV.beat=-1;MV.lastLine=-1;CSH.playing=true;bigMsg('NOW PLAYING',MOVIES[m].title,1.8);}}
+ if(CSH.playing&&MV.sel<0)CSH.playing=false;
+ const scr=world.hood&&world.hood.screens&&world.hood.screens.find(q=>q.cinema&&CSH.cinemaC);if(scr){if(!scr.home){scr.home={x:scr.x,y:scr.y,z:scr.z};}if(CSH.seat){scr.x=P.pos.x;scr.y=P.pos.y;scr.z=P.pos.z;}else{scr.x=scr.home.x;scr.y=scr.home.y;scr.z=scr.home.z;}}}
+const _updModeCin=updateMode;updateMode=function(dt){_updModeCin(dt);if(state==='game')try{cinTick(dt);}catch(e){}};
+const _startMatchCin=startMatch;startMatch=function(){CSH.ticket=null;CSH.ad=null;CSH.playing=false;CSH.buying=false;return _startMatchCin.apply(this,arguments);};
 /* ================= CUSTOM GARAGE 2: try everything for free, see it on the car, then pay once · reset to stock ================= */
 const GAR={draft:null,vid:null,peek:false};
 function garOwn(id){SAVE.modOwn??={};return SAVE.modOwn[id]||(SAVE.modOwn[id]={});}

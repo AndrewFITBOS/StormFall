@@ -3079,7 +3079,7 @@ const GANG={name:'Midnight Kings',code:'Ghost',boss:'Marco "The Hammer"',hide:{x
 const GANG_MISSIONS=[
  {id:'hit',title:'The Hit',base:7000,brief:t=>`Rico "Snake" Vance from the Red Cobras is hiding out near ${t}. He's got guards. Take him out, then come back here to get paid.`},
  {id:'bank',title:'The Big Score',base:8000,brief:()=>`The Harbor Bank vault is full tonight. Hold E at the vault to grab the cash, lose the cops if you can, and bring the bag back here.`},
- {id:'car',title:'Hot Wheels',base:6000,brief:t=>`A gold Monolith is parked near ${t} with two guards on it. Steal it and drive it into our garage spot out front.`},
+ {id:'car',title:'Golden Grab',base:6000,brief:t=>`A gold Monolith is parked near ${t} with two guards on it. Steal it and drive it into our garage spot out front.`},
  {id:'turf',title:'Turf War',base:7000,brief:()=>`The Red Cobras are taking over the Plaza. Go clear out every last one of them, then report back.`}];
 const GANG_SPOTS=[{n:'the Plaza',x:-40,z:40},{n:'the Medical Center',x:-40,z:-12},{n:'Diamond Row',x:-120,z:110},{n:'the Police Station',x:120,z:105},{n:'the north blocks',x:40,z:200},{n:'the south blocks',x:-120,z:-200},{n:'the east side',x:200,z:40}];
 function buildHideout(){const H=GANG.hide,sc=world.scene;buildEnterable({x:H.x,z:H.z,w:16,d:12,floors:1,y0:3.2,noList:1,noFrame:1,name:'Warehouse'});
@@ -5572,7 +5572,7 @@ addEventListener('wheel',e=>{if(state!=='game'||typeof mapOpen==='undefined'||!m
 addEventListener('keydown',e=>{if(state!=='game'||typeof mapOpen==='undefined'||!mapOpen)return;if(e.key==='+'||e.key==='='){MAPZ.lvl=Math.min(2,MAPZ.lvl+1);mapBarSync();}if(e.key==='-'||e.key==='_'){MAPZ.lvl=Math.max(0,MAPZ.lvl-1);mapBarSync();}});
 const _updateModeMZ=updateMode;updateMode=function(dt){_updateModeMZ(dt);const bar=$('#mapBar');if(bar){const show=typeof mapOpen!=='undefined'&&mapOpen&&state==='game'&&world.MP&&world.MP.isles;bar.style.display=show?'flex':'none';if(show&&!bar.dataset.s){bar.dataset.s=1;mapBarSync();}}};
 /* ================= SPRITE EXTRACTION PADS + PORTABLE EXTRACTOR · WALK-IN BUSINESSES ================= */
-/* ---- extraction pads: stand on the glowing pad for 3 seconds (like Fortnite) ---- */
+/* ---- extraction pads: stand on the glowing pad for 3 seconds ---- */
 const XPAD={list:[],match:null,t:0,cur:null};
 const XPAD_ISLE=[[-300,-480],[480,450],[-380,-180],[180,-470],[-200,-720],[120,560],[330,330],[-330,120]];
 function xpadAdd(x,z,y){y=y??Math.max(groundH(x,z),roofAt(x,z,999),0);const g=new THREE.Group();g.position.set(x,y+.06,z);

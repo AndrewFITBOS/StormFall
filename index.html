@@ -5461,7 +5461,7 @@ function uncallCar(){const v=match&&match.myCar;if(!v||!world.vehicles.includes(
 const _openCallMenuU=openCallMenu;openCallMenu=function(){_openCallMenuU();const v=match&&match.myCar;if(v&&world.vehicles.includes(v)){const b=document.createElement('div');b.className='row';b.style.marginTop='10px';
  b.innerHTML=`<button class="btn" id="uncallBtn" style="background:#5a1a22">🚫 Send my ${esc(v.spec.name)} away</button>`;$('#callBody').appendChild(b);$('#uncallBtn').onclick=e=>{e.stopPropagation();$('#callModal').classList.add('hidden');paused=false;if(!IS_TOUCH)lockPointer();uncallCar();};}};
 /* ================= SAVE DEFAULTS for new features (also after "Reset the whole game") ================= */
-function newSaveDefaults(){SAVE.biz??=[];SAVE.bizT??=0;SAVE.daily??={last:'',streak:0};SAVE.mods??={};SAVE.rtTimes??=[];SAVE.fame??={likes:0,fol:[],liked:{},following:[]};SAVE.sprites??={};if(SAVE.spriteEq===undefined)SAVE.spriteEq=null;
+function newSaveDefaults(){SAVE.sprLvl??={};SAVE.sprDup??={};SAVE.outfit??={hat:0,jacket:0,shoes:0,hc:0,jc:1,sc:3};SAVE.clothes??={};SAVE.ach??={};SAVE.visited??={};SAVE.topMph??=0;SAVE.b2??={};SAVE.biz??=[];SAVE.bizT??=0;SAVE.daily??={last:'',streak:0};SAVE.mods??={};SAVE.rtTimes??=[];SAVE.fame??={likes:0,fol:[],liked:{},following:[]};SAVE.sprites??={};if(SAVE.spriteEq===undefined)SAVE.spriteEq=null;
  SAVE.rec??={speed:0,red:0,stop:0,pulled:0,tickets:0,ran:0,crashes:0,jailed:0,pts:0};if(SAVE.jail===undefined)SAVE.jail=null;}
 newSaveDefaults();const _ensureSaveR=ensureSave;ensureSave=function(){const r=_ensureSaveR.apply(this,arguments);newSaveDefaults();return r;};
 /* ================= DRIVING RECORD + JAIL ================= */
@@ -6036,9 +6036,59 @@ const _renderLobbyUIA=renderLobbyUI;renderLobbyUI=function(){const r=_renderLobb
 const TROPHY={g:null};
 function buildTrophies(){if(TROPHY.g){(TROPHY.g.parent||world.scene).remove(TROPHY.g);TROPHY.g=null;}if(!SAVE.myHouse||!XB.world)return;const x=MYH.cx+28,z=MYH_Z0+MYH.n*MYH.cell+10,y=Math.max(groundH(x,z),0),g=new THREE.Group();g.position.set(x,y,z);
  const back=mesh(box(10,4.2,.4),stdMat(0x3a2a4a,.6),true,true);back.position.set(0,2.1,-.6);g.add(back);for(let r=0;r<3;r++){const sh=mesh(box(10,.12,1),stdMat(0x8a6a3a,.6),false,true);sh.position.set(0,.6+r*1.3,0);g.add(sh);}
- const got=ACH.filter(a=>SAVE.ach[a[0]]);got.forEach((a,i)=>{const r=Math.floor(i/7),c=i%7;const cup=new THREE.Group();const gold=stdMat(0xffc640,.25,1);const bowl=mesh(new THREE.CylinderGeometry(.22,.1,.3,12),gold,false);bowl.position.y=.35;cup.add(bowl);const st=mesh(new THREE.CylinderGeometry(.04,.04,.2,6),gold,false);st.position.y=.1;cup.add(st);const bs=mesh(box(.3,.08,.3),stdMat(0x2a2a2a,.5),false);cup.add(bs);
-  cup.position.set(-4.2+c*1.4,.66+r*1.3,0);g.add(cup);});const s=signMesh(`🏆 TROPHY ROOM · ${got.length}/${ACH.length}`,8,1,'#0b1020','#ffd23f');s.position.set(0,4.8,-.4);g.add(s);world.scene.add(g);addCollider(x-5,x+5,z-.8,z-.4,y+4.2);TROPHY.g=g;}
+ const got=ACH.filter(a=>SAVE.ach[a[0]]);got.forEach((a,i)=>{const r=Math.floor(i/10),c=i%10;const cup=new THREE.Group();const gold=stdMat(0xffc640,.25,1);const bowl=mesh(new THREE.CylinderGeometry(.22,.1,.3,12),gold,false);bowl.position.y=.35;cup.add(bowl);const st=mesh(new THREE.CylinderGeometry(.04,.04,.2,6),gold,false);st.position.y=.1;cup.add(st);const bs=mesh(box(.3,.08,.3),stdMat(0x2a2a2a,.5),false);cup.add(bs);
+  cup.position.set(-4.3+c*.95,.66+r*1.3,0);g.add(cup);});const s=signMesh(`🏆 TROPHY ROOM · ${got.length}/${ACH.length}`,8,1,'#0b1020','#ffd23f');s.position.set(0,4.8,-.4);g.add(s);world.scene.add(g);addCollider(x-5,x+5,z-.8,z-.4,y+4.2);TROPHY.g=g;}
 XBUILD.push(()=>{TROPHY.g=null;buildTrophies();XB.ints.push({info:()=>TROPHY.g&&!P.veh&&nearXZ(P.pos,TROPHY.g.position.x,TROPHY.g.position.z+1,5)?{key:'E',text:'🏆 Look at your achievements',act:openAch}:null});});
+/* ================= MAP PINS — drop a marker on the big map like Fortnite; friends in your party see it ================= */
+const PIN={mine:null,remote:new Map(),cur:null,wasOpen:false,beacons:new Map(),hud:null,world:null};
+const PIN_COLS=['#3fd0ff','#ff6ad5','#7dff6a','#ff9f3f','#b48cff','#ff4f5e'];
+function pinWorldKey(){return typeof WLD!=='undefined'&&WLD.world===world&&WREG[WLD.here]?WLD.here:'main';}
+function pinCol(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))|0;return PIN_COLS[Math.abs(h)%PIN_COLS.length];}
+/* big map <-> world (big map canvas is 900×900) */
+function pinMapK(){if(pinWorldKey()!=='main'){const R=WREG[WLD.here],I=wmapImg(WLD.here);return{reg:1,x0:R.cx-I.S,z0:R.cz-I.S,s:900/(2*I.S)};}const sc=world.MP&&world.MP.isles?MAPZ.scales[MAPZ.lvl]:3200;return{reg:0,s:900/sc};}
+function pinToMap(x,z){const M=pinMapK();return M.reg?[(x-M.x0)*M.s,(z-M.z0)*M.s]:[x*M.s+450,z*M.s+450];}
+function pinFromMap(a,b){const M=pinMapK();return M.reg?[a/M.s+M.x0,b/M.s+M.z0]:[(a-450)/M.s,(b-450)/M.s];}
+function pinsHere(){const w=pinWorldKey(),L=[];if(PIN.mine&&PIN.mine.w===w)L.push({...PIN.mine,id:'me',col:'#ffd23f',n:'You'});for(const [id,p] of PIN.remote)if(p.w===w&&NET.remotes.has(id))L.push({...p,id,col:pinCol(id)});return L;}
+function pinSend(){if(typeof NET!=='undefined'&&NET.inMatch)netRelay({t:'x2',k:'pin',from:myNetId(),n:SAVE.name,p:PIN.mine});}
+function pinSet(x,z){if(PIN.mine&&PIN.mine.w===pinWorldKey()){const [a,b]=pinToMap(PIN.mine.x,PIN.mine.z),[c,d]=pinToMap(x,z);if(Math.hypot(a-c,b-d)<22)return pinClear();}
+ PIN.mine={x,z,w:pinWorldKey()};SND.tone(660,.12,'sine',.12,990);pinSend();}
+function pinClear(){if(!PIN.mine)return;PIN.mine=null;SND.tone(500,.1,'sine',.1,300);pinSend();}
+X2.pin=m=>{if(!m.from||m.from===myNetId())return;const p=m.p;if(p&&isFinite(p.x)&&isFinite(p.z))PIN.remote.set(m.from,{x:+p.x,z:+p.z,w:String(p.w||'main'),n:cleanName(m.n)||'Friend'});else PIN.remote.delete(m.from);};
+function drawPinIcon(ctx,a,b,col,sc=1,label){ctx.save();ctx.translate(a,b);ctx.scale(sc,sc);ctx.fillStyle=col;ctx.strokeStyle='#0b1020';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-4,-8,-11,-12,-11,-20);ctx.arc(0,-20,11,Math.PI,0);ctx.bezierCurveTo(11,-12,4,-8,0,0);ctx.closePath();ctx.stroke();ctx.fill();
+ ctx.fillStyle='#0b1020';ctx.beginPath();ctx.arc(0,-20,4.5,0,TAU);ctx.fill();if(label){ctx.font='bold 12px Arial';ctx.textAlign='center';const w=ctx.measureText(label).width+10;ctx.fillStyle='rgba(10,14,26,.85)';ctx.fillRect(-w/2,-50,w,16);ctx.fillStyle=col;ctx.fillText(label,0,-38);}ctx.restore();}
+const _drawMapPin=drawMap;drawMap=function(ctx,size,scaleM,rotate){const r=_drawMapPin(ctx,size,scaleM,rotate);try{const big=ctx.canvas&&ctx.canvas.id==='bigmap';
+ if(big){for(const p of pinsHere()){const [a,b]=pinToMap(p.x,p.z);drawPinIcon(ctx,a,b,p.col,1.3,p.id==='me'?null:p.n);}
+  if(PIN.cur&&document.pointerLockElement){const [a,b]=PIN.cur;ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a,b,12,0,TAU);ctx.moveTo(a-20,b);ctx.lineTo(a-6,b);ctx.moveTo(a+6,b);ctx.lineTo(a+20,b);ctx.moveTo(a,b-20);ctx.lineTo(a,b-6);ctx.moveTo(a,b+6);ctx.lineTo(a,b+20);ctx.stroke();ctx.restore();}}
+ else if(ctx.canvas&&ctx.canvas.id==='mini'){const reg=pinWorldKey()!=='main',pp=reg?P.pos:PE.pos,rad=size/2-12;for(const p of pinsHere()){let dx,dz;if(reg){const k=size/420;dx=(p.x-pp.x)*k;dz=(p.z-pp.z)*k;}else{const k=size/scaleM,ang=-Math.PI/2-Math.atan2(Math.cos(camYaw),Math.sin(camYaw)),ux=(p.x-pp.x)*k,uz=(p.z-pp.z)*k;dx=ux*Math.cos(ang)-uz*Math.sin(ang);dz=ux*Math.sin(ang)+uz*Math.cos(ang);}
+  const l=Math.hypot(dx,dz);if(l>rad){dx*=rad/l;dz*=rad/l;}drawPinIcon(ctx,size/2+dx,size/2+dz,p.col,.75);}}}catch(e){}return r;};
+/* mouse on the open map: move a cursor, left-click drops a pin, right-click removes it */
+function pinMapOpen(){return state==='game'&&typeof mapOpen!=='undefined'&&mapOpen;}
+addEventListener('mousemove',e=>{if(!pinMapOpen()||!document.pointerLockElement)return;const bm=$('#bigmap'),s=900/(bm.getBoundingClientRect().width||900);if(!PIN.cur)PIN.cur=[450,450];PIN.cur[0]=clamp(PIN.cur[0]+e.movementX*s,0,900);PIN.cur[1]=clamp(PIN.cur[1]+e.movementY*s,0,900);e.stopImmediatePropagation();},true);
+addEventListener('mousedown',e=>{if(!pinMapOpen()||!document.pointerLockElement)return;e.stopImmediatePropagation();e.preventDefault();mouseDown=false;if(e.button===2)return pinClear();if(e.button===0&&PIN.cur){const [x,z]=pinFromMap(PIN.cur[0],PIN.cur[1]);pinSet(x,z);}},true);
+(function(){const bm=$('#bigmap');if(!bm)return;bm.addEventListener('contextmenu',e=>e.preventDefault());
+ bm.addEventListener('pointerdown',e=>{if(document.pointerLockElement||!pinMapOpen())return;e.stopImmediatePropagation();e.preventDefault();const r=bm.getBoundingClientRect(),a=(e.clientX-r.left)/r.width*900,b=(e.clientY-r.top)/r.height*900;if(e.button===2)return pinClear();const [x,z]=pinFromMap(a,b);pinSet(x,z);},true);
+ const bar=document.createElement('div');bar.id='pinBar';bar.style.cssText='position:fixed;left:50%;bottom:calc(50% - min(46vmin,450px) + 10px);transform:translateX(-50%);display:none;gap:6px;align-items:center;z-index:31;pointer-events:auto;background:rgba(10,14,26,.85);padding:5px 8px;border-radius:10px;font:600 12px Arial;color:#fff;white-space:nowrap';
+ bar.innerHTML='<span id="pinTip">📍 Click the map to drop a pin · right-click removes it</span><button class="btn" id="pinDel" style="padding:3px 9px;font-size:12px">🗑 Remove pin</button><button class="btn" id="pinX" style="padding:3px 9px;font-size:12px">✖ Close map</button>';document.body.appendChild(bar);
+ bar.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.id==='pinDel')pinClear();if(e.target.id==='pinX'&&pinMapOpen()){mapOpen=false;$('#bigmap').classList.add('hidden');}});})();
+/* in the world: a tall light beam at each pin + a distance tag on screen */
+function pinBeacon(id,col){let b=PIN.beacons.get(id);if(b&&b.col===col)return b;if(b){world.scene.remove(b.m);}const m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,260,10,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=5;world.scene.add(m);b={m,col};PIN.beacons.set(id,b);return b;}
+function pinTick(){if(PIN.world!==world){for(const b of PIN.beacons.values())(b.m.parent||world.scene).remove(b.m);PIN.beacons.clear();PIN.world=world;}
+ const open=pinMapOpen();const bar=$('#pinBar');if(bar){bar.style.display=open?'flex':'none';const t=$('#pinTip');if(t)t.textContent=document.pointerLockElement?'📍 Move the mouse and click to drop a pin · right-click removes it · M closes':'📍 Tap the map to drop a pin · tap it again to remove it';}
+ if(open&&!PIN.wasOpen){const me=pinsHere().find(p=>p.id==='me');PIN.cur=me?pinToMap(me.x,me.z):pinToMap(PE.pos.x,PE.pos.z);}PIN.wasOpen=open;
+ if(!PIN.hud){PIN.hud=document.createElement('div');PIN.hud.id='pinHud';PIN.hud.style.cssText='position:fixed;left:0;top:0;pointer-events:none;z-index:8';document.body.appendChild(PIN.hud);quietHTML(PIN.hud);}
+ const L=state==='game'?pinsHere():[],seen=new Set(),pp=PE.pos;let html='';
+ for(const p of L){seen.add(p.id);const g=Math.max(groundH(p.x,p.z),0),b=pinBeacon(p.id,p.col);b.m.position.set(p.x,g+130,p.z);b.m.visible=true;const d=Math.hypot(p.x-pp.x,p.z-pp.z);
+  const v=new THREE.Vector3(p.x,g+4,p.z).project(camera);if(v.z<1&&Math.abs(v.x)<1.2&&Math.abs(v.y)<1.2){const sx=(v.x+1)/2*innerWidth,sy=(1-v.y)/2*innerHeight;html+=`<div style="position:fixed;left:${sx|0}px;top:${sy|0}px;transform:translate(-50%,-100%);text-align:center;font:800 13px Arial;color:${p.col};text-shadow:0 1px 3px #000">📍<br>${p.id==='me'?'':esc(p.n)+' · '}${d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'}</div>`;}}
+ for(const [id,b] of PIN.beacons)if(!seen.has(id))b.m.visible=false;PIN.hud.innerHTML=html;}
+const _updModePin=updateMode;updateMode=function(dt){_updModePin(dt);try{pinTick();}catch(e){}};
+/* send your pin to friends who join later, and clear old pins when a new match starts */
+let pinResendT=0;const _updModePin2=updateMode;updateMode=function(dt){_updModePin2(dt);pinResendT-=dt;if(pinResendT<=0){pinResendT=10;if(PIN.mine)try{pinSend();}catch(e){}}};
+const _startMatchPin=startMatch;startMatch=function(){PIN.mine=null;PIN.remote.clear();return _startMatchPin.apply(this,arguments);};
+/* ================= C menu: your cars sorted by type ================= */
+function carGroup(id){const c=CARS[id]||{},s=(c.sub||'')+' '+(c.name||'')+' '+id;if(c.fly||c.type==='heli'||c.type==='plane')return 0;if(c.type==='truck'||/pickup|truck|jumper|monster|dune/i.test(s))return 1;if(c.type==='bike')return 3;if(c.type==='boat')return 5;if(/limo|luxury|sovereign/i.test(s))return 4;if(['hyper','gt'].includes(c.kind)||/hyper|super|gt\b|track|sport|racing|v10|v12|concept|scissor|police|interceptor/i.test(s))return 2;return 6;}
+const CAR_GROUPS=['✈️ Flying','🛻 Pickup Trucks','🏎️ Sports Cars','🏍️ Bikes','🚘 Luxury','🚤 Boats','🚗 Everyday & Other'];
+const _openCallMenuS=openCallMenu;openCallMenu=function(){_openCallMenuS();const g=CAR_GROUPS.map(()=>[]);for(const id of SAVE.cars)if(CARS[id])g[carGroup(id)].push(id);
+ $('#callBody').innerHTML=g.map((L,i)=>L.length?`<h3 style="margin:10px 0 5px;text-align:left">${CAR_GROUPS[i]} <small style="opacity:.6">${L.length}</small></h3><div class="opts">${L.sort((a,b)=>CARS[a].name.localeCompare(CARS[b].name)).map(id=>`<button class="opt" data-call="${id}">${CARS[id].name}</button>`).join('')}</div>`:'').join('');};
 
 
 }

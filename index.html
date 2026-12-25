@@ -6810,7 +6810,8 @@ function buildFunRow(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),zf=24,dep=22
  const [rx,rz]=C.w(wc,zf-dep/2);const rg=mesh(new THREE.TorusGeometry(3.5,.15,6,30).rotateX(Math.PI/2),glowMat(0x3fd0ff,2),false);rg.position.set(rx,C.y+.15,rz);world.scene.add(rg);
  CSH.vints.push({x:rx,z:rz,y:C.y,r:5,info:()=>({key:'E',text:ownsBiz('wash')?'🚿 Wash my car (free — you own it)':'🚿 Wash my car · ⚡100 (fixes dents too)',act:()=>payOrFree('wash',100,'A car wash',carWash)})});cZone(C,wx0,wx1,wzb,zf,-.5,wh);
  // LEMONADE
- shopFront(C,14,28,zf,dep,8,{key:'lem',name:'🍋 LEMONADE',wallMat:yel,trimC:0xffffff,pillar:0xd8a830,fac:{base:'#f4e08a',trim:'#ffffff',cols:3,rows:1,ww:1.2,wh:1.8,top:1},awning:0xff6a8a,signBg:'#fff7c0',signFg:'#a06a00',inside:0xfff4d0,floor:0xd8b880,counter:0xffe070,npc:0xffd23f,label:ownsBiz('lemon')?'🍋 Grab a lemonade (free)':'🍋 Buy a lemonade · ⚡20 (+25 health)',act:()=>payOrFree('lemon',20,'Lemonade',()=>{P.hp=Math.min(100,P.hp+25);SND.tone(880,.15,'sine',.1);toast('🍋 Refreshing! +25 health',1600);})});
+ shopFront(C,14,28,zf,dep,8,{key:'lem',name:'🍋 LEMONADE',wallMat:yel,trimC:0xffffff,pillar:0xd8a830,fac:{base:'#f4e08a',trim:'#ffffff',cols:3,rows:1,ww:1.2,wh:1.8,top:1},awning:0xff6a8a,signBg:'#fff7c0',signFg:'#a06a00',inside:0xfff4d0,floor:0xd8b880,counter:0xffe070,npc:0xffd23f,label:ownsBiz('lemon')?'🍋 Grab a lemonade (free)':'🍋 Buy a lemonade · ⚡5 (+25 health)',act:()=>payOrFree('lemon',5,'Lemonade',()=>{P.hp=Math.min(100,P.hp+25);SND.tone(880,.15,'sine',.1);toast('🍋 Refreshing! +25 health',1600);try{lemBuy();}catch(e){}})});
+ {const [lx,lz]=C.w(21,zf-dep*.42);LEMV.at={x:lx,z:lz,y:C.y,world};}
  cB(C,56,.06,25,0,.04,-15.5,csMat('lot',()=>litMat(0x34363a,.08,.95)),{recv:1});for(const lx of[-24,-10,6,20])cityLamp(C,lx,29.2);for(const lx of[-21,1.5])cityBench(C,lx,29.6);
  const [bb,bz2]=C.w(-29.6,29);buildBooth(bb,bz2,'🕹️ Arcade & Car Wash',0,C.y+.02);}
 /* ---------- Police station you can walk into, with the jail inside ---------- */
@@ -7523,6 +7524,80 @@ DEALER_CARS.push('canyonzr','summit','titanhd','regent_ph','maybell','visione','
  if(s===CARS.titanhd){const xr=-h+1.25,y=s.lift||0;for(const z of[-1,1]){const w=makeWheel(wr,.34,rim??s.rim,6);w.steer.position.set(xr,wr,z*(W/2+.18));mdl.add(w.steer);out.wheels.push({...w,front:0});
    const f=mesh(box(1.5,.5,.42),paint(color??s.color,s.metal??.55,.22));f.position.set(xr,y+wr+.42,z*(W/2+.12));mdl.add(f);const t=mesh(box(1.55,.08,.46),stdMat(0x1a1a1a,.8),false);t.position.set(xr,y+wr+.7,z*(W/2+.12));mdl.add(t);}}
  }catch(e){}return out;};}
+{CAR_GROUPS.splice(6,0,'🚙 SUVs');const _cg=carGroup;carGroup=function(id){const c=CARS[id]||{};if(c.kind==='suv'||c.cat==='SUV'||id==='suv')return 6;const r=_cg(id);return r>=6?r+1:r;};}
+/* ================= SECRET LEMON VAULT — buy 5 lemonades in a row at the Fun Row stand and a trapdoor opens. You drop into the Lemon Pit: 3 sniper shots at a far bullseye.
+   Perfect bullseye → the floor drops and you fall into the vault (8 lemon orbs × ⚡125,000,000 = ⚡1 billion, refills every day).
+   Miss all 3 → launched back up to the stand, buy 5 more to retry. Career only. No code. Not listed anywhere. ================= */
+var LEMV={at:null,world:null,hatch:null,open:0,count:0,last:0,inside:false,pit:null,orbs:[],holes:[],room:{x:1150,y:1500,z:-1150,w:22,d:16,h:6},orbN:8,orbV:125000000,TD:130,BR:.22};
+const lemDay=()=>new Date().toDateString();
+function lemState(){let s=SAVE.lemv;if(!s||s.d!==lemDay())s=SAVE.lemv={d:lemDay(),got:[]};return s;}
+function lemBuy(){if(!careerOn()||!LEMV.at||LEMV.open>0||LEMV.pit)return;const now=Date.now();LEMV.count=now-LEMV.last<45000?LEMV.count+1:1;LEMV.last=now;
+ if(LEMV.count===3)setTimeout(()=>toast('🍋 …the floor creaks a little',1600),900);
+ else if(LEMV.count===4)setTimeout(()=>toast('🍋 You hear a click under the floor…',1800),900);
+ else if(LEMV.count>=5){LEMV.count=0;LEMV.open=20;setTimeout(()=>{bigMsg('🍋 A TRAPDOOR OPENS','Step onto the hatch in the floor',2);SND.tone(220,.4,'sawtooth',.07,90);},700);}}
+const lemPY=()=>LEMV.room.y+LEMV.room.h+14;
+function buildLemVault(){const sc=world.scene,A=LEMV.at,wood=stdMat(0x8a5a2b,.85),dark=stdMat(0x2a1a0a,.9);
+ /* the hatch in the stand's floor */const h=new THREE.Group();h.position.set(A.x-.8,A.y+.13,A.z);const lid=mesh(box(1.6,.06,1.6),wood);lid.position.x=.8;h.add(lid);for(const o of[-.4,.4]){const s=mesh(box(1.5,.07,.08),dark,false);s.position.set(.8,.01,o);h.add(s);}sc.add(h);LEMV.hatch=h;
+ const hole=mesh(box(1.5,.02,1.5),new THREE.MeshBasicMaterial({color:0x050505}),false);hole.position.set(A.x,A.y+.1,A.z);sc.add(hole);
+ /* the vault room, far away like the mountain one */const R=LEMV.room,ry=R.y,yel=stdMat(0xf2d24a,.7),crate=stdMat(0xb07a3a,.85),lemon=stdMat(0xffe23a,.4);
+ const flo=mesh(box(R.w,1,R.d),stdMat(0xd8b880,.8));flo.position.set(R.x,ry-.5,R.z);sc.add(flo);addCollider(R.x-R.w/2,R.x+R.w/2,R.z-R.d/2,R.z+R.d/2,ry,{bot:ry-1});
+ /* ceiling with a drop hole in the middle (under the pit floor) */const hh=2.3;for(const [x0,x1,z0,z1] of[[-R.w/2,R.w/2,-R.d/2,-hh],[-R.w/2,R.w/2,hh,R.d/2],[-R.w/2,-hh,-hh,hh],[hh,R.w/2,-hh,hh]]){const c=mesh(box(x1-x0,1,z1-z0),yel);c.position.set(R.x+(x0+x1)/2,ry+R.h+.5,R.z+(z0+z1)/2);sc.add(c);addCollider(R.x+x0,R.x+x1,R.z+z0,R.z+z1,ry+R.h+1,{bot:ry+R.h});}
+ for(const [x0,x1,z0,z1] of[[-R.w/2-1,R.w/2+1,-R.d/2-1,-R.d/2],[-R.w/2-1,R.w/2+1,R.d/2,R.d/2+1],[-R.w/2-1,-R.w/2,-R.d/2,R.d/2],[R.w/2,R.w/2+1,-R.d/2,R.d/2]]){const w=mesh(box(x1-x0,R.h,z1-z0),yel);w.position.set(R.x+(x0+x1)/2,ry+R.h/2,R.z+(z0+z1)/2);sc.add(w);addCollider(R.x+x0,R.x+x1,R.z+z0,R.z+z1,ry+R.h,{bot:ry-1});}
+ for(let i=0;i<10;i++){const side=i%2?1:-1,c=mesh(box(1.4,1,1.1),crate);const cx=R.x+side*(R.w/2-1.2),cz=R.z-R.d/2+2+Math.floor(i/2)*2.8;c.position.set(cx,ry+.5,cz);sc.add(c);for(let k=0;k<4;k++){const l=mesh(new THREE.SphereGeometry(.22,10,8),lemon,false);l.scale.set(1,.85,.85);l.position.set(cx+rnd(-.45,.45),ry+1.12,cz+rnd(-.35,.35));sc.add(l);}}
+ for(const sx of[-.3,.3]){const l=new THREE.PointLight(0xfff0a0,1.6,28);l.position.set(R.x+sx*R.w,ry+R.h-1,R.z);sc.add(l);}
+ const sg=signMesh('🍋 THE LEMON VAULT',8,1.2,'#fff7c0','#a06a00',.5);sg.position.set(R.x,ry+R.h-1.5,R.z+R.d/2-.6);sg.rotation.y=Math.PI;sc.add(sg);
+ /* ladder back up */for(const sx of[-.45,.45]){const r=mesh(box(.1,R.h,.1),wood);r.position.set(R.x+sx,ry+R.h/2,R.z-R.d/2+.3);sc.add(r);}for(let k=0;k<8;k++){const r=mesh(box(.9,.07,.07),wood);r.position.set(R.x,ry+.5+k*.7,R.z-R.d/2+.3);sc.add(r);}LEMV.exit=new V3(R.x,ry,R.z-R.d/2+1.6);
+ const ped=mesh(cyl(1.3,1.6,1,16),stdMat(0xffffff,.5));ped.position.set(R.x+5.5,ry+.5,R.z+4);sc.add(ped);const big=mesh(new THREE.SphereGeometry(.8,18,14),glowMat(0xffe23a,2.2),false);big.scale.set(1,.85,.85);big.position.set(R.x+5.5,ry+2,R.z+4);sc.add(big);LEMV.gem=big;
+ LEMV.orbs=[];for(let i=0;i<LEMV.orbN;i++){const a=i/LEMV.orbN*TAU;const o=mesh(new THREE.SphereGeometry(.55,14,10),glowMat(0xffd23f,2.6),false);o.scale.set(1,.85,.85);o.position.set(R.x+Math.cos(a)*6,ry+1.3,R.z+Math.sin(a)*4.6);sc.add(o);LEMV.orbs.push(o);}
+ /* THE LEMON PIT — a firing platform above the vault, a deep pit, and a bullseye far down the tunnel */
+ const X=R.x,Z=R.z,Y=lemPY(),TD=LEMV.TD,rock=stdMat(0x5a4a32,.95),steel=stdMat(0x8a9098,.4,.8);
+ const pf=mesh(box(4,1,4),stdMat(0xc8a040,.7));pf.position.set(X,Y-.5,Z);sc.add(pf);LEMV.pitFloor=pf;LEMV.pitCol=addCollider(X-2,X+2,Z-2,Z+2,Y,{bot:Y-1});
+ for(const [x0,x1,z0,z1] of[[-2,2,1.9,2],[-2,-1.9,-2,2],[1.9,2,-2,2]]){const r=mesh(box(x1-x0+.02,.1,z1-z0+.02),steel);r.position.set(X+(x0+x1)/2,Y+1.05,Z+(z0+z1)/2);sc.add(r);addCollider(X+x0,X+x1,Z+z0,Z+z1,Y+1.1,{bot:Y-1});}
+ for(const [x,z] of[[-1.95,1.95],[1.95,1.95],[-1.95,-1.95],[1.95,-1.95]]){const p=mesh(box(.1,1.1,.1),steel);p.position.set(X+x,Y+.55,Z+z);sc.add(p);}
+ const bw=mesh(box(9,13,1),rock);bw.position.set(X,Y-1,Z-2.5);sc.add(bw);addCollider(X-4.5,X+4.5,Z-3,Z-2,Y+6,{bot:Y-1});
+ const L=TD+6,zc=Z+TD/2+1;for(const s of[-1,1]){const w=mesh(box(1,13,L),rock);w.position.set(X+s*4.5,Y-1,zc);sc.add(w);}
+ const ce=mesh(box(10,1,L),rock);ce.position.set(X,Y+5.5,zc);sc.add(ce);const pfl=mesh(box(9,1,L-4),dark);pfl.position.set(X,Y-8,zc+2);sc.add(pfl);
+ const ew=mesh(box(9,13,1),rock);ew.position.set(X,Y-1,Z+TD+3);sc.add(ew);
+ for(let i=0;i<10;i++){const s=mesh(box(.3,.08,3),glowMat(0xffe9a0,1.8),false);s.position.set(X,Y+4.95,Z+6+i*TD/10);sc.add(s);}
+ for(const f of[.05,.5,.97]){const l=new THREE.PointLight(0xfff0c0,1.4,60);l.position.set(X,Y+4,Z+TD*f);sc.add(l);}
+ const tsg=signMesh('🎯 THE LEMON PIT · 3 SHOTS · BULLSEYE ONLY',7,.9,'#2a1a0a','#ffd23f',.4);tsg.position.set(X,Y+3.4,Z-1.95);sc.add(tsg);
+ /* bullseye board */const T=new THREE.Group();T.position.set(X,Y+1.6,Z+TD);T.rotation.y=Math.PI;sc.add(T);LEMV.tgt=T;LEMV.tc=new V3(X,Y+1.6,Z+TD);
+ const back=mesh(box(4.8,4.8,.3),wood);back.position.z=-.2;T.add(back);const legs=mesh(box(.3,4,.3),wood);legs.position.set(0,-2.6,-.25);T.add(legs);
+ [[2.1,0xffffff],[1.7,0xe8303a],[1.3,0xffffff],[.9,0xe8303a],[.55,0xffffff],[LEMV.BR,0xffd23f]].forEach(([r,c],i)=>{const d=mesh(new THREE.CircleGeometry(r,40),new THREE.MeshBasicMaterial({color:c}),false);d.position.z=.01+i*.01;T.add(d);});}
+function enterLemPit(){const Y=lemPY(),R=LEMV.room;LEMV.open=0;LEMV.pit={shots:0,phase:'aim',t:0};LEMV.pitCol.top=Y;LEMV.pitFloor.visible=true;for(const h of LEMV.holes)world.scene.remove(h);LEMV.holes=[];
+ P.pos.set(R.x,Y+.1,R.z-1);P.vel.set(0,0,0);P.yaw=camYaw=0;
+ let si=P.inv.findIndex(i=>i&&i.w==='sniper');if(si<0){si=P.inv.indexOf(null);if(si<0)si=1;P.inv[si]={w:'sniper',r:0,mag:WDEF.sniper.mag};}P.weapon=si;P.reloading=0;
+ SND.tone(160,.5,'sawtooth',.06,60);bigMsg('🎯 THE LEMON PIT','Hit the bullseye with your sniper · 3 shots',2.8);}
+function lemPitHit(o,dir,r){const p=LEMV.pit;if(!p||p.phase!=='aim'||dir.z<=0)return;const tz=LEMV.tc.z,t=(tz-o.z)/dir.z;if(t<=0||t>r.t+.01)return;const hx=o.x+dir.x*t,hy=o.y+dir.y*t;const d=Math.hypot(hx-LEMV.tc.x,hy-LEMV.tc.y);p.last={d,x:hx,y:hy};}
+function lemPitShot(){const p=LEMV.pit;p.shots++;const h=p.last;p.last=null;
+ if(h&&h.d<2.3){const m=mesh(new THREE.CircleGeometry(.07,10),new THREE.MeshBasicMaterial({color:0x111111}),false);m.position.set(h.x,h.y,LEMV.tc.z-.08);m.rotation.y=Math.PI;world.scene.add(m);LEMV.holes.push(m);}
+ if(h&&h.d<=LEMV.BR){p.phase='drop';p.t=.9;SND.buy();bigMsg('🎯 BULLSEYE!','Perfect shot — the floor gives way…',2);return;}
+ const left=3-p.shots,ring=!h||h.d>2.1?'Missed the board':h.d>1.7?'Outer ring':h.d>1.3?'Ring 4':h.d>.9?'Ring 3':h.d>.55?'Ring 2':'SO close — just outside the bullseye';
+ SND.tone(180,.2,'square',.05);if(left>0){toast(`🎯 ${ring} · ${left} shot${left>1?'s':''} left`,2000);return;}
+ p.phase='out';p.t=1.2;bigMsg('💨 OUT OF SHOTS',ring+' · back up you go!',1.8);}
+function lemPitEnd(){LEMV.pit=null;LEMV.pitCol.top=lemPY();LEMV.pitFloor.visible=true;}
+function enterLemVault(){LEMV.inside=true;const left=LEMV.orbN-lemState().got.length;SND.tone(500,.3,'sine',.08,200);bigMsg('🍋 THE LEMON VAULT',left?`${left} lemon orbs · ⚡${(left*LEMV.orbV).toLocaleString()} inside`:'Empty — it refills tomorrow',2.6);}
+function lemLaunch(){const A=LEMV.at;lemPitEnd();LEMV.count=0;LEMV.open=0;P.pos.set(A.x,A.y+.3,A.z+2.2);P.vel.set(0,9,0);P.yaw=camYaw=Math.PI;toast('🍋 Buy 5 more lemonades to try again',2400);}
+function leaveLemVault(){LEMV.inside=false;const A=LEMV.at;P.pos.set(A.x,A.y+.2,A.z+2.2);P.vel.set(0,0,0);toast('🍋 The trapdoor shuts behind you',1600);}
+function lemInfo(){if(!LEMV.world||P.veh||P.dead)return null;
+ if(LEMV.pit&&LEMV.pit.phase==='aim'){const l=3-LEMV.pit.shots;return{text:`🎯 Bullseye only · ${l} shot${l!==1?'s':''} left`};}
+ if(LEMV.inside&&Math.hypot(P.pos.x-LEMV.exit.x,P.pos.z-LEMV.exit.z)<2.6)return{key:'E',text:'🪜 Climb back up',act:leaveLemVault};return null;}
+function updLemVault(dt){if(!world||!match)return;if(LEMV.world!==world){LEMV.world=null;LEMV.inside=false;LEMV.open=0;LEMV.count=0;LEMV.pit=null;LEMV.holes=[];if(LEMV.at&&LEMV.at.world===world)try{buildLemVault();LEMV.world=world;}catch(e){console.warn(e);}}if(!LEMV.world)return;
+ LEMV.open=Math.max(0,LEMV.open-dt);const op=LEMV.open>0;LEMV.hatch.rotation.z=lerp(LEMV.hatch.rotation.z,op?1.75:0,Math.min(1,dt*3));const A=LEMV.at,R=LEMV.room,Y=lemPY();
+ if(op&&!LEMV.pit&&!LEMV.inside&&!P.veh&&careerOn()&&Math.hypot(P.pos.x-A.x,P.pos.z-A.z)<.95&&Math.abs(P.pos.y-A.y)<2)enterLemPit();
+ const p=LEMV.pit;if(p){const inPit=Math.abs(P.pos.x-R.x)<6&&P.pos.z>R.z-4&&P.pos.z<R.z+LEMV.TD+4&&P.pos.y>R.y+R.h&&P.pos.y<Y+20;
+  if(p.phase==='aim'){if(!inPit||P.dead)lemPitEnd();else if(P.pos.y<Y-3){P.pos.set(R.x,Y+.1,R.z-1);P.vel.set(0,0,0);toast('Stay on the platform!',1400);}}
+  else if(p.phase==='drop'){p.t-=dt;if(p.t<=0&&LEMV.pitCol.top>-900){LEMV.pitCol.top=-999;LEMV.pitFloor.visible=false;SND.tone(120,.6,'sawtooth',.07,40);}if(P.pos.y<R.y+R.h-.5&&Math.abs(P.pos.x-R.x)<R.w/2){lemPitEnd();enterLemVault();}}
+  else if(p.phase==='out'){p.t-=dt;if(p.t<=0)lemLaunch();}}
+ if(Math.abs(P.pos.x-R.x)<R.w/2&&Math.abs(P.pos.z-R.z)<R.d/2&&P.pos.y<R.y-.02&&P.pos.y>R.y-12){P.pos.y=R.y;if(P.vel.y<0)P.vel.y=0;if(!LEMV.inside){lemPitEnd();enterLemVault();}}
+ if(LEMV.inside&&(Math.abs(P.pos.x-R.x)>R.w/2+2||Math.abs(P.pos.z-R.z)>R.d/2+2||P.pos.y<R.y-6||P.pos.y>R.y+R.h+2))LEMV.inside=false;
+ const st=lemState();LEMV.gem.rotation.y+=dt;LEMV.orbs.forEach((o,i)=>{const got=st.got.includes(i);o.visible=!got;if(got)return;o.position.y=R.y+1.3+Math.sin(match.t*2+i)*.25;
+  if(LEMV.inside&&careerOn()&&!P.dead&&o.position.distanceTo(new V3(P.pos.x,P.pos.y+1,P.pos.z))<1.5){st.got.push(i);earn(LEMV.orbV);persist();SND.buy();for(let k=0;k<14;k++)puff(o.position.x,o.position.y,o.position.z,{life:.8,size:.4,vx:rnd(-2,2),vy:rnd(0,3),vz:rnd(-2,2),color:0xffe23a,add:1});
+   const left=LEMV.orbN-st.got.length;bigMsg(`+⚡${LEMV.orbV.toLocaleString()}`,left?`${left} lemon orb${left>1?'s':''} left`:'Vault empty! It refills tomorrow',1.6);}});}
+const _shootRayLem=shootRay;shootRay=function(o,dir,maxT){const r=_shootRayLem(o,dir,maxT);if(LEMV.pit)try{lemPitHit(o,dir,r);}catch(e){}return r;};
+const _tryFireLem=tryFire;tryFire=function(){const p=LEMV.pit,it=p&&p.phase==='aim'?curItem():null,m0=it?it.mag:0;if(p)p.last=null;_tryFireLem();if(it&&it.mag<m0&&LEMV.pit===p&&p.phase==='aim')try{lemPitShot();}catch(e){console.warn(e);}};
+const _updateModeLem=updateMode;updateMode=function(dt){_updateModeLem(dt);try{updLemVault(dt);}catch(e){console.warn(e);}};
+const _interactInfoLem=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=lemInfo();if(a)return a;}return _interactInfoLem();};
 
 
 }

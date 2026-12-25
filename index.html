@@ -7382,6 +7382,18 @@ if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{HT.voice=null;htV
 const _updateLobbyH=updateLobby;updateLobby=function(dt){_updateLobbyH(dt);if(!$('#howTab')){const nav=$('#tabs');if(nav){const b=document.createElement('button');b.id='howTab';b.textContent='❓ How to Play';b.onclick=e=>{e.stopPropagation();htOpen();};nav.appendChild(b);}}};
 
 {const st=document.createElement('style');st.textContent=`#howTab{color:#ffd23f!important;opacity:1!important}#tabs button{white-space:nowrap}@media (min-width:900px) and (max-width:1500px){#tabs button{padding:10px 8px;font-size:16px}}`;document.head.appendChild(st);}
+/* ---------- phones: fold the row of little buttons into one ☰ MORE menu so the left side is free for moving ---------- */
+function tMoreInit(){if(!IS_TOUCH||$('#tMore')||!$('#tTop2'))return;const st=document.createElement('style');st.textContent=`body.touch #tTop2>.tb{display:none}body.touch #tTop2>#tMore,body.touch #tTop2>#tMapQ,body.touch #tTop2>#tPauseQ{display:flex}body.touch #tTop{display:none!important}body.touch #tPingB{display:none!important}
+#tTop2>#tMore{width:auto!important;padding:0 12px;background:rgba(255,210,63,.85);color:#111;font-weight:900}#tMoreBox{position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:40;background:#0b1020ee;border:1px solid #ffffff33;border-radius:14px;padding:10px;display:none;grid-template-columns:repeat(5,64px);gap:8px}
+#tMoreBox.on{display:grid}#tMoreBox div{height:56px;border-radius:12px;background:#ffffff18;color:#fff;font:800 11px Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}#tMoreBox div b{font-size:20px}`;document.head.appendChild(st);
+ addTopBtn('tMore','☰ MORE',()=>tMoreToggle());addTopBtn('tMapQ','MAP',()=>{kd('KeyM');ku('KeyM');});addTopBtn('tPauseQ','❚❚',()=>{kd('KeyP');ku('KeyP');});const top=$('#tTop2');top.prepend($('#tPauseQ'));top.prepend($('#tMapQ'));top.prepend($('#tMore'));
+ const box=document.createElement('div');box.id='tMoreBox';document.body.appendChild(box);box.addEventListener('pointerdown',e=>e.stopPropagation());}
+const TMORE_NAMES={tDrift:['🏎️','Drift'],tReact:['😀','React'],tParty:['🎮','Party'],tFame:['👥','Friends'],tSpr:['✨','Sprites'],tRec:['🚔','Record'],tPex:['🧲','Extract'],tBring:['🎒','Bring sprite'],tAch:['🏆','Trophies']};
+function tMoreToggle(){const box=$('#tMoreBox');if(box.classList.contains('on')){box.classList.remove('on');return;}const items=[...$('#tTop2').children].filter(b=>!['tMore','tMapQ','tPauseQ'].includes(b.id));
+ const extra=[['tEmoteQ','🕺','Emote',()=>{kd('KeyB');ku('KeyB');}],['tPingQ','📍','Ping',()=>{const p=$('#tPingB');if(p){p.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:91}));p.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:91}));}}]];
+ box.innerHTML='';for(const b of items){const [ic,n]=TMORE_NAMES[b.id]||['•',b.textContent];const d=document.createElement('div');d.innerHTML=`<b>${ic}</b>${n}`;d.onpointerup=()=>{box.classList.remove('on');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:92}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:92}));};box.appendChild(d);}
+ for(const [,ic,n,fn] of extra){const d=document.createElement('div');d.innerHTML=`<b>${ic}</b>${n}`;d.onpointerup=()=>{box.classList.remove('on');fn();};box.appendChild(d);}box.classList.add('on');}
+{const _uM=updateMode;updateMode=function(dt){_uM(dt);try{tMoreInit();}catch(e){}};const _sM=startMatch;startMatch=function(){const b=$('#tMoreBox');if(b)b.classList.remove('on');return _sM.apply(this,arguments);};}
 
 
 }

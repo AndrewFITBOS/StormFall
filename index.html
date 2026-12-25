@@ -4263,7 +4263,7 @@ function updStorm(dt){if(!stormModes())return;const S=EV.storm;if(!S){EV.stormT-
  S.t+=dt;const fade=Math.min(1,S.t/6,(S.len-S.t)/6);const d=fxDiv();if(!S.flash)d.style.background=`rgba(18,24,34,${(.38*Math.max(0,fade)).toFixed(2)})`;
  const under=typeof uwOn!=='undefined'&&uwOn;if(EV.rain){EV.rain.visible=!under&&camera.position.y<1400;EV.rain.position.set(camera.position.x,camera.position.y-18,camera.position.z);const a=EV.rain.geometry.attributes.position.array;for(let i=0;i<a.length;i+=6){a[i+1]-=dt*28;a[i+4]-=dt*28;if(a[i+1]<0){a[i+1]+=40;a[i+4]+=40;}}EV.rain.geometry.attributes.position.needsUpdate=true;}
  S.ltT-=dt;if(S.ltT<=0&&!under){S.ltT=rnd(3,7);const p=playerPos();let lx=p.x+rnd(-45,45),lz=p.z+rnd(-45,45);const roll=Math.random();
-  if(P.veh&&roll<.3){lx=P.veh.pos.x+rnd(-2,2);lz=P.veh.pos.z+rnd(-2,2);}else if(roll<.6){const near=world.vehicles.filter(v=>stormHurtable(v)&&d2(v.pos,p)<70);if(near.length){const t=pick(near);lx=t.pos.x+rnd(-1.5,1.5);lz=t.pos.z+rnd(-1.5,1.5);}}
+  const outside=v=>stormHurtable(v)&&!(typeof vehSheltered==='function'&&vehSheltered(v));if(P.veh&&roll<.3&&outside(P.veh)){lx=P.veh.pos.x+rnd(-2,2);lz=P.veh.pos.z+rnd(-2,2);}else if(roll<.6){const near=world.vehicles.filter(v=>outside(v)&&d2(v.pos,p)<70);if(near.length){const t=pick(near);lx=t.pos.x+rnd(-1.5,1.5);lz=t.pos.z+rnd(-1.5,1.5);}}
   stormZap(lx,lz);d.style.transition='none';d.style.background='rgba(235,240,255,.55)';S.flash=1;setTimeout(()=>{d.style.transition='background .6s';S.flash=0;},120);
   const gy=Math.max(groundH(lx,lz),roofAt(lx,lz,400),0);for(let i=0;i<14;i++)puff(lx+rnd(-.4,.4),gy+i*3,lz+rnd(-.4,.4),{life:.25,size:1.1,color:0xdfe8ff,add:1});setTimeout(()=>SND.tone(55,1.8,'sawtooth',.13,28),300);
   if(Math.hypot(P.pos.x-lx,P.pos.z-lz)<5&&!covered()&&!P.dead){damagePlayer(15,null);toast('⚡ Lightning struck near you! Find cover',1800);}}
@@ -6643,6 +6643,12 @@ function cinTick(dt){if(CSH.buying){const open=$('#movieModal')&&!$('#movieModal
  const scr=world.hood&&world.hood.screens&&world.hood.screens.find(q=>q.cinema&&CSH.cinemaC);if(scr){if(!scr.home){scr.home={x:scr.x,y:scr.y,z:scr.z};}if(CSH.seat){scr.x=P.pos.x;scr.y=P.pos.y;scr.z=P.pos.z;}else{scr.x=scr.home.x;scr.y=scr.home.y;scr.z=scr.home.z;}}}
 const _updModeCin=updateMode;updateMode=function(dt){_updModeCin(dt);if(state==='game')try{cinTick(dt);}catch(e){}};
 const _startMatchCin=startMatch;startMatch=function(){CSH.ticket=null;CSH.ad=null;CSH.playing=false;CSH.buying=false;return _startMatchCin.apply(this,arguments);};
+/* ---------- lightning only hits things outside; a zap costs a car 2% ---------- */
+function vehSheltered(v){const p=v.pos;for(const Z of CSH.zones)if(p.x>Z.x0&&p.x<Z.x1&&p.z>Z.z0&&p.z<Z.z1&&p.y>Z.y0-1&&p.y<Z.y1)return true;
+ for(const c of colsNear(p.x,p.z))if(c.bot!=null&&c.top>-1e8&&c.bot>p.y+1.2&&c.bot<p.y+20&&p.x>c.x0&&p.x<c.x1&&p.z>c.z0&&p.z<c.z1)return true;return false;}
+stormZap=function(lx,lz){for(const v of world.vehicles){const dd=Math.hypot(v.pos.x-lx,v.pos.z-lz);if(dd>7||!stormHurtable(v)||vehSheltered(v))continue;const got=stormHit(v,2,lx-v.pos.x,lz-v.pos.z);
+ if(v===P.veh&&got>0){toast(`⚡ Lightning hit your ${v.spec.name}! Condition −${Math.max(1,Math.round(got))}%`,2400);P.shake=.4;}}};
+const _coveredCS=covered;covered=function(){return _coveredCS()||(typeof isIndoors==='function'&&isIndoors());};
 /* ================= CUSTOM GARAGE 2: try everything for free, see it on the car, then pay once · reset to stock ================= */
 const GAR={draft:null,vid:null,peek:false};
 function garOwn(id){SAVE.modOwn??={};return SAVE.modOwn[id]||(SAVE.modOwn[id]={});}

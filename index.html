@@ -6697,8 +6697,8 @@ function decal2Canvas(M,W,H,roof){const c=document.createElement('canvas');c.wid
  if(M.txt){let fs=Math.floor(H*.28*d.ts);g.font=`900 italic ${fs}px Impact,Arial Black,sans-serif`;while(g.measureText(M.txt).width>W*.96&&fs>8){fs-=2;g.font=`900 italic ${fs}px Impact,Arial Black,sans-serif`;}
   g.textAlign='center';g.textBaseline='middle';g.lineWidth=Math.max(2,fs*.12);g.strokeStyle='#000';g.strokeText(M.txt,d.tx*W,d.ty*H);g.fillStyle=hexC(M.tcx!=null?M.tcx:(DPAL[M.tc||1]||0xffffff));g.fillText(M.txt,d.tx*W,d.ty*H);}return c;}
 applyDecals=function(g,B,M){if(!M)return;const L0=(B.max.x-B.min.x),Hc=(B.max.y-B.min.y);if(!(L0>0&&Hc>0))return;
- if(M.wrap|0){const L=L0*.88,H=Hc*.42,CH=128,CW=Math.max(256,Math.min(1024,Math.round(CH*L/H)));const wM={wrap:M.wrap,wc:M.wc};const key='w'+JSON.stringify([M.wrap,M.wc,CW]);let tex=DEC2.tex[key];if(!tex){tex=new THREE.CanvasTexture(decalCanvas(wM,CW,CH));tex.encoding=THREE.sRGBEncoding;DEC2.tex[key]=tex;}
-  const mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.45,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2});const cx=(B.min.x+B.max.x)/2,cy=B.min.y+Hc*.4;for(const sd of[1,-1]){const pl=new THREE.Mesh(new THREE.PlaneGeometry(L,H),mat);pl.position.set(cx,cy,sd>0?B.max.z+.012:B.min.z-.012);if(sd<0)pl.rotation.y=Math.PI;pl.renderOrder=3;g.add(pl);}}
+ if(M.wrap|0){const L=L0*.88,H=Hc*.42,CH=256,CW=Math.max(512,Math.min(2048,Math.round(CH*L/H)));const wM={wrap:M.wrap,wc:M.wc};const key='w'+JSON.stringify([M.wrap,M.wc,CW]);let tex=DEC2.tex[key];if(!tex){tex=new THREE.CanvasTexture(decalCanvas(wM,CW,CH));tex.encoding=THREE.sRGBEncoding;DEC2.tex[key]=tex;}
+  const mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.45,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2});let tex2=DEC2.tex[key+'m'];if(!tex2){tex2=tex.clone();tex2.wrapS=THREE.RepeatWrapping;tex2.repeat.x=-1;tex2.offset.x=1;tex2.needsUpdate=true;DEC2.tex[key+'m']=tex2;}const mat2=mat.clone();mat2.map=tex2;const cx=(B.min.x+B.max.x)/2,cy=B.min.y+Hc*.4;for(const sd of[1,-1]){const pl=new THREE.Mesh(new THREE.PlaneGeometry(L,H),sd<0?mat2:mat);pl.position.set(cx,cy,sd>0?B.max.z+.012:B.min.z-.012);if(sd<0)pl.rotation.y=Math.PI;pl.renderOrder=3;g.add(pl);}}
  const hasArt=M.txt||(M.logo&&/[1-9ab]/.test(M.logo));if(!hasArt)return;const d=decDefaults(M);const L=L0*.94,H=Hc*.75,CH=192,CW=Math.max(256,Math.min(1024,Math.round(CH*L/H)));
  const key='a'+JSON.stringify([M.txt,M.tc,M.tcx,M.logo,d.lx,d.ly,d.ls,d.tx,d.ty,d.ts,CW]);let tex=DEC2.tex[key];if(!tex){tex=new THREE.CanvasTexture(decal2Canvas(M,CW,CH));tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;DEC2.tex[key]=tex;}
  const mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.45,metalness:.1,polygonOffset:true,polygonOffsetFactor:-3});const cx=(B.min.x+B.max.x)/2,cy=B.min.y+Hc*.45;
@@ -7641,6 +7641,88 @@ const elfAng=(a,b,t)=>{let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-M
 const _updateModeElf=updateMode;updateMode=function(dt){_updateModeElf(dt);try{updElf(dt);}catch(e){console.warn(e);}};
 /* Jingle stands next to Santa in the lobby too */
 {const _rlc=refreshLobbyChar;refreshLobbyChar=function(){_rlc();try{const s=lobby.scene;if(ELF.lobby){s.remove(ELF.lobby);ELF.lobby=null;}if(elfOn()&&lobby.char){const e=buildElf();const r=lobby.char.root;e.position.set(r.position.x+.85,r.position.y,r.position.z+.25);e.rotation.y=-.35;s.add(e);ELF.lobby=e;}}catch(e){console.warn(e);}};}
+/* ================= SHARPER WRAP ART — hot-rod flames, glowing lightning, real tiger stripes, plus new Tribal, Roaring Tiger and Skull Tribal wraps (all original drawings) ================= */
+WRAPS.push(['Tribal',25000],['Roaring tiger',30000],['Skull tribal',25000]);
+const NEWWRAP=new Set([2,5,6,10,11,12]);
+function wrShade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=f<0?0:255,p=Math.abs(f);r=Math.round(r+(t-r)*p);g=Math.round(g+(t-g)*p);b=Math.round(b+(t-b)*p);return`rgb(${r},${g},${b})`;}
+function wrLum(hex){const n=parseInt(hex.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)/255;}
+/* a tapered ribbon along a centre line: pts=[[x,y,halfWidth],...] */
+function wrRibbon(g,pts){const top=[],bot=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const l=Math.hypot(dx,dy)||1;const nx=-dy/l,ny=dx/l,w=pts[i][2];top.push([pts[i][0]+nx*w,pts[i][1]+ny*w]);bot.push([pts[i][0]-nx*w,pts[i][1]-ny*w]);}
+ const all=top.concat(bot.reverse());g.beginPath();g.moveTo(all[0][0],all[0][1]);for(let i=1;i<all.length-1;i++){const mx=(all[i][0]+all[i+1][0])/2,my=(all[i][1]+all[i+1][1])/2;g.quadraticCurveTo(all[i][0],all[i][1],mx,my);}g.lineTo(all[all.length-1][0],all[all.length-1][1]);g.closePath();}
+/* front of the car is the RIGHT edge of the canvas */
+function wrFlames(g,W,H,col){const line=wrLum(col)>.55?'#111':'#fff';const grad=g.createLinearGradient(W,0,W*.2,0);grad.addColorStop(0,wrShade(col,.45));grad.addColorStop(.45,col);grad.addColorStop(1,wrShade(col,-.2));
+ const licks=[[.50,.92,.16,.0,.17],[.30,.72,.20,1.7,.13],[.70,.80,.18,3.1,.14],[.16,.50,.14,4.0,.09],[.86,.56,.13,5.2,.10],[.40,.48,.12,2.4,.08],[.62,.40,.12,.9,.08]];
+ const shapes=licks.map(([y0,len,A,ph,th])=>{const pts=[];const N=40;for(let i=0;i<=N;i++){const t=i/N;const x=W*.995-t*W*len;const y=H*(y0+A*Math.sin(t*Math.PI*2.1+ph)*Math.pow(t,.7));const w=H*th*Math.pow(1-t,1.15)*(1+.35*Math.sin(t*Math.PI*.9));pts.push([x,y,Math.max(.7,w)]);}return pts;});
+ g.save();g.lineJoin='round';g.lineWidth=H*.045;g.strokeStyle=line;for(const pts of shapes){wrRibbon(g,pts);g.stroke();}
+ g.beginPath();g.moveTo(W,H*.06);g.bezierCurveTo(W*.95,H*.1,W*.93,H*.4,W*.94,H*.5);g.bezierCurveTo(W*.93,H*.62,W*.95,H*.9,W,H*.95);g.closePath();g.stroke();g.fillStyle=wrShade(col,.45);g.fill();
+ g.fillStyle=grad;for(const pts of shapes){wrRibbon(g,pts);g.fill();}g.restore();}
+function wrBolt(g,x0,y0,x1,y1,dis,depth,r,out){if(depth===0||dis<2){out.push([x0,y0,x1,y1]);return;}const mx=(x0+x1)/2+(r()-.5)*dis*.35,my=(y0+y1)/2+(r()-.5)*dis;wrBolt(g,x0,y0,mx,my,dis/2,depth-1,r,out);wrBolt(g,mx,my,x1,y1,dis/2,depth-1,r,out);}
+function wrLightning(g,W,H,col){const r=mulberry(23);const segs=[];const main=[[0,.55,W,.4],[W*.05,.3,W*.9,.75],[W*.15,.8,W*.98,.25]];
+ for(const [x0,y0,x1,y1] of main){const m=[];wrBolt(g,x0,H*y0,x1,H*y1,H*.9,7,r,m);segs.push({s:m,w:1});for(let k=0;k<5;k++){const p=m[Math.floor(r()*m.length)];const ang=(r()-.5)*1.6,len=W*(.06+r()*.12);const b=[];wrBolt(g,p[0],p[1],p[0]+Math.cos(ang)*len*(r()<.5?-1:1),p[1]+Math.sin(ang)*len*.5,H*.35,5,r,b);segs.push({s:b,w:.55});}}
+ const draw=(lw,style,blur)=>{g.save();g.lineCap='round';g.lineJoin='round';g.strokeStyle=style;g.shadowColor=col;g.shadowBlur=blur;for(const S of segs){g.lineWidth=lw*S.w;g.beginPath();for(const [a,b,c,d] of S.s){g.moveTo(a,b);g.lineTo(c,d);}g.stroke();}g.restore();};
+ draw(H*.07,wrShade(col,-.1),H*.25);draw(H*.035,col,H*.12);draw(H*.012,wrShade(col,.8),0);}
+function wrTiger(g,W,H,col){const r=mulberry(31);g.fillStyle=col;
+ for(let x=W*.02;x<W*.97;x+=H*(.28+r()*.16)){for(const fromTop of[1,0]){if(r()<.18)continue;const len=H*(.35+r()*.32),y0=fromTop?-H*.02:H*1.02,dir=fromTop?1:-1,lean=(r()-.3)*H*.35,th=H*(.05+r()*.05);const pts=[];const N=14;for(let i=0;i<=N;i++){const t=i/N;pts.push([x+lean*t+Math.sin(t*3+x)*H*.04,y0+dir*len*t,th*Math.pow(1-t,.9)+.5]);}wrRibbon(g,pts);g.fill();
+  if(r()<.45){const p=pts[Math.floor(N*.4)];const fp=[];for(let i=0;i<=8;i++){const t=i/8;fp.push([p[0]+(H*.18)*t,p[1]+dir*len*.35*t,th*.6*(1-t)+.4]);}wrRibbon(g,fp);g.fill();}}}}
+function wrTribal(g,W,H,col){g.fillStyle=col;const R=(pts)=>{wrRibbon(g,pts);g.fill();};
+ const path=(x0,y0,x1,y1,bend,th,prof,N=36)=>{const pts=[];for(let i=0;i<=N;i++){const t=i/N;pts.push([x0+(x1-x0)*t,y0+(y1-y0)*t+bend*Math.sin(t*Math.PI),Math.max(.6,th*prof(t))]);}return pts;};
+ const taper=t=>Math.pow(Math.sin(Math.min(1,t*1.6+.08)*Math.PI*.5),.6)*Math.pow(1-t,.9);
+ /* main blade */const main=path(W*.99,H*.56,W*.06,H*.5,-H*.12,H*.2,taper);R(main);
+ /* upper + lower blades */const up=path(W*.88,H*.3,W*.30,H*.14,-H*.06,H*.1,taper);R(up);const lo=path(W*.9,H*.8,W*.36,H*.9,H*.05,H*.09,taper);R(lo);
+ /* thorns sweeping back off the blades */const thorn=(base,i,dir,len,th)=>{const p=base[i];const pts=[];const N=18;for(let k=0;k<=N;k++){const t=k/N;const a=t*1.35;pts.push([p[0]-Math.sin(a)*len,p[1]+dir*(Math.cos(a)*-1+1)*len*.0-dir*Math.sin(t*Math.PI*.5)*len*.55,th*Math.pow(1-t,1.05)+.5]);}R(pts);};
+ thorn(main,6,1,H*.5,H*.1);thorn(main,11,-1,H*.55,H*.09);thorn(main,15,1,H*.45,H*.07);thorn(main,20,-1,H*.42,H*.06);thorn(main,25,1,H*.36,H*.05);thorn(up,8,1,H*.35,H*.06);thorn(lo,9,-1,H*.32,H*.05);thorn(up,16,1,H*.28,H*.04);
+ /* curls */const curl=(cx,cy,r0,dir,th)=>{const pts=[];const N=26;for(let k=0;k<=N;k++){const t=k/N,a=t*Math.PI*1.6;const rr=r0*(1-t*.55);pts.push([cx+Math.cos(a)*rr*-1,cy+dir*Math.sin(a)*rr,th*(1-t)+.5]);}R(pts);};
+ curl(W*.92,H*.2,H*.12,1,H*.06);curl(W*.93,H*.88,H*.1,-1,H*.05);
+ /* negative cut-outs inside the thick parts */g.save();g.globalCompositeOperation='destination-out';for(const [i,sc] of[[3,1],[7,.8],[12,.6]]){const p=main[i];g.beginPath();g.ellipse(p[0],p[1],H*.11*sc,H*.035*sc,-.08,0,TAU);g.fill();}
+ for(const [i] of[[4],[9]]){const p=up[i];g.beginPath();g.ellipse(p[0],p[1],H*.05,H*.018,-.15,0,TAU);g.fill();}g.restore();}
+function wrTigerHead(g,W,H,col){const r=mulberry(47);const S=H*.5,hx=W-H*.95,hy=H*.5,P=(x,y)=>[hx+x*S,hy+y*S];g.fillStyle=col;
+ const poly=pts=>{g.beginPath();pts.forEach(([x,y],i)=>{const p=P(x,y);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);});g.closePath();g.fill();};
+ /* claw tears behind the head */for(let k=0;k<6;k++){const y=H*(.12+k*.155)+(r()-.5)*H*.05,x1=hx-S*(.55+r()*.35),len=W*(.22+r()*.32),th=H*(.06+r()*.05);const pts=[];const N=50;for(let i=0;i<=N;i++){const t=i/N;pts.push([x1-len*t,y-t*H*.07+Math.sin(t*5+k)*H*.012,th*Math.pow(Math.sin(Math.min(1,t*3)*Math.PI*.5),.5)*Math.pow(1-t,.8)*(.8+.3*Math.sin(t*17+k*2))+.5]);}wrRibbon(g,pts);g.fill();
+  for(let j=0;j<3;j++){const p=pts[Math.floor(N*(.15+r()*.6))];const sp=[];for(let i=0;i<=8;i++){const t=i/8;sp.push([p[0]-H*(.2+r()*.15)*t,p[1]+(r()-.5)*H*.08*t,th*.45*(1-t)+.4]);}wrRibbon(g,sp);g.fill();}}
+ /* head, roaring, facing the front */poly([[-1,.1],[-.95,-.3],[-.7,-.55],[-.55,-.97],[-.32,-.62],[0,-.7],[.3,-.57],[.62,-.44],[.88,-.38],[.99,-.26],[.94,-.13],[.9,-.04],[.82,.02],[.22,.12],[.68,.42],[.73,.53],[.58,.69],[.25,.73],[.06,.96],[-.1,.73],[-.3,.99],[-.43,.73],[-.66,.92],[-.7,.63],[-.96,.7],[-.88,.4]]);
+ g.save();g.globalCompositeOperation='destination-out';
+ poly([[.24,-.42],[.37,-.5],[.52,-.43],[.38,-.36]]);/* eye */poly([[-.55,-.84],[-.43,-.64],[-.62,-.6]]);/* ear */poly([[.86,-.24],[.95,-.22],[.92,-.15]]);/* nostril */
+ poly([[.8,.05],[.3,.13],[.66,.39],[.62,.44],[.24,.18]]);/* inside of the mouth */
+ const cut=(pts)=>{wrRibbon(g,pts.map(([x,y,w])=>{const p=P(x,y);return[p[0],p[1],w*S];}));g.fill();};
+ for(const [x,y,a,l,w] of[[.1,-.62,-1.2,.22,.045],[-.05,-.6,-1.35,.25,.045],[-.2,-.55,-1.5,.24,.04],[.15,-.25,2.9,.32,.05],[.1,-.1,3.0,.36,.05],[0,.05,3.2,.34,.045],[-.35,-.2,2.8,.3,.045],[-.45,.05,3.1,.32,.045],[-.4,.35,3.4,.3,.045],[.05,.42,3.3,.25,.04],[-.75,-.1,2.9,.18,.035],[-.7,.2,3.2,.18,.035]])cut([[x,y,w],[x+Math.cos(a)*l*.5,y+Math.sin(a)*l*.5,w*.7],[x+Math.cos(a)*l,y+Math.sin(a)*l,.004]]);
+ cut([[.18,-.52,.02],[.36,-.58,.022],[.55,-.5,.012]]);/* brow */g.restore();
+ g.fillStyle=col;poly([[.4,-.47],[.46,-.45],[.42,-.39]]);/* pupil */
+ poly([[.79,.02],[.73,.3],[.67,.06]]);poly([[.48,.08],[.45,.27],[.4,.1]]);/* top fangs */poly([[.64,.41],[.62,.2],[.56,.38]]);poly([[.44,.3],[.43,.16],[.38,.27]]);/* bottom fangs */
+ for(let i=0;i<4;i++){const t=i/4;poly([[.62-t*.3,.05+t*.02],[.6-t*.3,.12],[.58-t*.3,.06+t*.02]]);}}
+function wrSkull(g,W,H,col){g.fillStyle=col;const cx=W*.5,cy=H*.5,S=H*.38;
+ for(const sd of[-1,1]){for(const [dy,len,A,th,ph] of[[-.18,.30,.12,.14,0],[.12,.36,.1,.15,1.2],[-.36,.2,.08,.08,2],[.36,.22,.08,.08,3.1]]){const pts=[];const N=36;for(let i=0;i<=N;i++){const t=i/N;pts.push([cx+sd*(S*.75+W*len*t),cy+H*dy+H*A*Math.sin(t*Math.PI*2+ph)*t,H*th*Math.pow(1-t,1.1)*(.5+.5*Math.sin(Math.min(1,t*2.5+.1)*Math.PI*.5))+.6]);}wrRibbon(g,pts);g.fill();
+   const p=pts[Math.floor(N*.55)];const cp=[];for(let k=0;k<=16;k++){const t=k/16,a=t*Math.PI*1.5;cp.push([p[0]+sd*Math.sin(a)*H*.08,p[1]-Math.cos(a)*H*.08*(dy<0?1:-1)+H*.08*(dy<0?1:-1),H*.035*(1-t)+.4]);}wrRibbon(g,cp);g.fill();}}
+ g.beginPath();g.ellipse(cx,cy-S*.12,S*.92,S*.84,0,0,TAU);g.fill();g.beginPath();g.roundRect?g.roundRect(cx-S*.56,cy+S*.3,S*1.12,S*.62,S*.12):g.rect(cx-S*.56,cy+S*.3,S*1.12,S*.62);g.fill();
+ g.save();g.globalCompositeOperation='destination-out';for(const sd of[-1,1]){g.beginPath();g.ellipse(cx+sd*S*.38,cy-S*.05,S*.27,S*.25,sd*.15,0,TAU);g.fill();}g.beginPath();g.moveTo(cx,cy+S*.16);g.lineTo(cx-S*.13,cy+S*.42);g.lineTo(cx+S*.13,cy+S*.42);g.fill();for(let i=-2;i<=2;i++)g.fillRect(cx+i*S*.21-S*.035,cy+S*.6,S*.07,S*.34);g.restore();}
+{const _dc=decalCanvas;decalCanvas=function(M,W,H){const w=M.wrap|0;if(!NEWWRAP.has(w)){if(H>128){const c0=_dc(M,Math.round(W/2),Math.round(H/2));const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(c0,0,0,W,H);return c;}return _dc(M,W,H);}
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),col=hexC(DPAL[M.wc||2]||0x111111);
+ try{if(w===2)wrFlames(g,W,H,col);else if(w===5)wrLightning(g,W,H,col);else if(w===6)wrTiger(g,W,H,col);else if(w===10)wrTribal(g,W,H,col);else if(w===11)wrTigerHead(g,W,H,col);else if(w===12)wrSkull(g,W,H,col);}catch(e){console.warn(e);}
+ if(M.txt||(M.logo&&/[1-9ab]/.test(M.logo))){const o=_dc({txt:M.txt,tc:M.tc,logo:M.logo},W,H);g.drawImage(o,0,0);}return c;};}
+/* ---- grunge stars & stripes wrap (original drawing) ---- */
+WRAPS.push(['Grunge flag',30000]);NEWWRAP.add(13);
+function wrFlag(g,W,H){const r=mulberry(61);g.save();
+ /* stripes as rough brush bands */const red='#c8202c',wht='#f4f1ea';for(let i=0;i<9;i++){const y=H*(-.1+i*.15);g.fillStyle=i%2?wht:red;g.beginPath();g.moveTo(-W*.05,y+H*.2);for(let x=0;x<=W*.68;x+=W*.02)g.lineTo(x,y+H*.2-x*.18+(r()-.5)*H*.03);for(let x=W*.68;x>=0;x-=W*.02)g.lineTo(x,y+H*.2+H*.15-x*.18+(r()-.5)*H*.03);g.closePath();g.fill();}
+ /* fade the stripes out with brush tails */g.globalCompositeOperation='destination-out';for(let k=0;k<26;k++){const x=W*(.55+r()*.15),y=r()*H;g.fillRect(x,y,W*(.05+r()*.2),H*(.02+r()*.05));}g.globalCompositeOperation='source-over';
+ /* star field */g.fillStyle='#1d3c8f';g.beginPath();g.moveTo(W*.58,H*1.05);for(let y=H;y>=0;y-=H*.08)g.lineTo(W*(.6+(r()-.5)*.03)+(H-y)*.25,y);g.lineTo(W*1.01,-H*.05);g.lineTo(W*1.01,H*1.05);g.closePath();g.fill();
+ g.fillStyle='#fff';const star=(cx,cy,R)=>{g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?R*.42:R;g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}g.closePath();g.fill();};
+ for(let row=0;row<6;row++)for(let c=0;c<14;c++){const x=W*.66+c*H*.2+(row%2)*H*.1+(H-row*H*.17)*.18,y=H*(.1+row*.16);if(x<W*1.02)star(x,y,H*.045);}
+ /* grunge: scratches, splatter and worn-through specks */g.strokeStyle='rgba(20,20,22,.85)';g.lineCap='round';for(let k=0;k<90;k++){const x=r()*W,y=r()*H,l=H*(.2+r()*1.2),a=-.5+(r()-.5)*.9;g.lineWidth=.6+r()*2.4;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();}
+ g.fillStyle='rgba(18,18,20,.9)';for(let k=0;k<700;k++){const x=r()*W,y=r()*H;g.beginPath();g.arc(x,y,r()*r()*H*.02+.4,0,TAU);g.fill();}
+ g.globalCompositeOperation='destination-out';for(let k=0;k<500;k++){g.beginPath();g.arc(r()*W,r()*H,r()*r()*H*.025+.4,0,TAU);g.fill();}g.restore();}
+{const _dcF=decalCanvas;decalCanvas=function(M,W,H){if((M.wrap|0)!==13)return _dcF(M,W,H);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');try{wrFlag(g,W,H);}catch(e){console.warn(e);}if(M.txt||(M.logo&&/[1-9ab]/.test(M.logo)))g.drawImage(_dcF({txt:M.txt,tc:M.tc,logo:M.logo},W,H),0,0);return c;};}
+/* ---- make words, logos and wraps hug the car body instead of floating at the widest point ---- */
+function hugDecals(g,n0){const model=g.parent;if(!model)return;model.updateMatrixWorld(true);const tg=[];const walk=o=>{if(o===g||o.name==='mods'||o.userData.wheel||o.userData.isCharRoot||(P.char&&o===P.char.root)||o.isSprite)return;if(o.isMesh&&o.geometry&&o.visible)tg.push(o);for(const c of o.children)walk(c);};walk(model);if(!tg.length)return;
+ const rc=new THREE.Raycaster(),n=new THREE.Vector3(),wv=new THREE.Vector3(),o=new THREE.Vector3(),q=new THREE.Quaternion();
+ for(let i=n0;i<g.children.length;i++){const m=g.children[i];if(!m.isMesh||!m.geometry||m.geometry.type!=='PlaneGeometry'||!m.material||!m.material.map)continue;const pr=m.geometry.parameters,SX=40,SY=10;const geo=new THREE.PlaneGeometry(pr.width,pr.height,SX,SY);m.geometry=geo;m.updateMatrixWorld(true);
+  m.getWorldQuaternion(q);n.set(0,0,1).applyQuaternion(q);const sc=m.getWorldScale(new THREE.Vector3()).z||1;const pos=geo.attributes.position,zs=new Array(pos.count).fill(null);let far=Math.max(pr.width,pr.height)*1.5+2;
+  for(let k=0;k<pos.count;k++){wv.set(pos.getX(k),pos.getY(k),0);m.localToWorld(wv);o.copy(wv).addScaledVector(n,far);rc.set(o,n.clone().negate());rc.far=far*2;const h=rc.intersectObjects(tg,false)[0];if(h){const p=h.point.clone().addScaledVector(n,.014);m.worldToLocal(p);zs[k]=p.z;}}
+  const hits=zs.filter(z=>z!=null);if(!hits.length){m.visible=false;continue;}hits.sort((a,b)=>a-b);const med=hits[Math.floor(hits.length/2)];
+  const ok=k=>zs[k]!=null&&zs[k]<med+.35&&zs[k]>med-.45;for(let k=0;k<pos.count;k++)pos.setZ(k,ok(k)?zs[k]:pos.getZ(k));
+  /* parts past the body edge collapse onto the nearest point that is on the car, so nothing hangs in the air */
+  const C=SX+1,good=[];for(let k=0;k<pos.count;k++)if(ok(k))good.push(k);if(!good.length){m.visible=false;continue;}
+  for(let y=0;y<=SY;y++)for(let x=0;x<=SX;x++){const k=y*C+x;if(ok(k))continue;let best=-1,bd=1e9;for(const j of good){const dx=(j%C)-x,dy=Math.floor(j/C)-y,d=dx*dx*4+dy*dy;if(d<bd){bd=d;best=j;}}pos.setXYZ(k,pos.getX(best),pos.getY(best),pos.getZ(best));}
+  pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();m.material.side=THREE.DoubleSide;}}
+{const _adH=applyDecals;applyDecals=function(g,B,M){const n0=g.children.length;_adH(g,B,M);try{hugDecals(g,n0);}catch(e){console.warn(e);}};}
 
 
 }

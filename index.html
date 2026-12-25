@@ -1006,7 +1006,7 @@ function buildCity(R,MP){const sc=world.scene,y0=CITY_H;
   if(!sp){const _cs=MP.isles&&CITYSHOP[bx+','+bz],_m0=sc.children.length,_c0=world.cols.length,_r0=roofBits.length;const r=R();const st=()=>styles[Math.floor(R()*styles.length)];
    if(r<.3)bld(bx,bz,48+R()*6,48+R()*6,tall()*1.2,st());
    else if(r<.65){bld(bx-14,bz,24,50,tall(),st());bld(bx+14,bz,24,50,tall(),st());}
-   else for(const ox of[-14,14])for(const oz of[-14,14])bld(bx+ox,bz+oz,24,24,tall()*.8,st());if(_cs){cityShopClear(_m0,_c0,_r0,roofBits);_cs(bx,bz,y0);}continue;}
+   else for(const ox of[-14,14])for(const oz of[-14,14])bld(bx+ox,bz+oz,24,24,tall()*.8,st());if(_cs){cityShopClear(_m0,_c0,_r0,roofBits);const _m1=sc.children.length;_cs(bx,bz,y0);try{mergeStatic(sc.children.slice(_m1));}catch(e){}}continue;}
   if(sp==='bank'){bld(bx,bz+12,54,30,24,'white');for(let i=-3;i<=3;i++){const c=mesh(cyl(.9,1,12,14),stdMat(0xece8de,.6));c.position.set(bx+i*7,y0+6,bz-6);sc.add(c);}
    const ped=mesh(box(56,3,10),stdMat(0xe4e0d6,.6));ped.position.set(bx,y0+13.5,bz-4);sc.add(ped);const s=signMesh('HARBOR BANK',30,4,'#1a1a1a','#e9c46a',1.2);s.position.set(bx,y0+13.5,bz-9.05);s.rotation.y=Math.PI;sc.add(s);
    const stp=mesh(box(50,.5,6),stdMat(0xd8d4cc,.8),false,true);stp.position.set(bx,y0+.25,bz-12);sc.add(stp);addCollider(bx-28,bx+28,bz-9,bz-3,y0+15);}
@@ -1655,7 +1655,7 @@ function updateCamera(dt){mouseIdle+=dt;let tx,ty,tz,dist,fov=62;const fx=Math.s
  if(P.sky==='ship'){const s=match.ship.pos;tx=s.x;ty=s.y;tz=s.z;dist=38;}
  else if(P.veh){const v=P.veh;tx=v.pos.x;ty=v.pos.y+v.vis.camH;tz=v.pos.z;dist=v.vis.camDist+Math.abs(v.speed)*.03;fov=62+clamp(Math.abs(v.speed)/80,0,1)*14+(v.boost?8:0);
   if(mouseIdle>1.2&&Math.abs(v.speed)>3){camYaw=lerpA(camYaw,v.heading+(v.speed<0?Math.PI:0),Math.min(1,dt*2.5));camPitch=lerp(camPitch,v.type==='plane'||v.type==='heli'?-.2:-.15,dt*2);}}
- else{const rx=-fz,rz=fx;tx=P.pos.x+rx*.55;ty=P.pos.y+1.6;tz=P.pos.z+rz*.55;dist=P.ads?1.7:3.4;if(P.sky){dist=7;ty+=1;}if(P.emote){dist=4.5;}if(P.ads&&!P.build)fov=curW().fov;if(P.ads&&!P.build&&curW().scope&&!P.sky&&!P.emote){dist=.9;}if(P.swim)ty-=.6;}
+ else{const rx=-fz,rz=fx;tx=P.pos.x+rx*.55;ty=P.pos.y+1.6;tz=P.pos.z+rz*.55;dist=P.ads?1.7:(typeof inDoorsNow!=='undefined'&&inDoorsNow?2.3:3.4);if(P.sky){dist=7;ty+=1;}if(P.emote){dist=4.5;}if(P.ads&&!P.build)fov=curW().fov;if(P.ads&&!P.build&&curW().scope&&!P.sky&&!P.emote){dist=.9;}if(P.swim)ty-=.6;}
  const cp=Math.cos(camPitch),dx=fx*cp,dy=Math.sin(camPitch),dz=fz*cp;
  if(!P.veh&&!P.sky){const t=rayBoxes(new V3(tx,ty,tz),new V3(-dx,-dy,-dz),dist);dist=Math.max(.6,Math.min(dist,t-.3));}
  camDistCur=lerp(camDistCur,dist,Math.min(1,dt*(dist<camDistCur?20:4)));
@@ -6424,7 +6424,7 @@ function facadeTex(wid,hei,o){const px=24,W=Math.round(wid*px),H=Math.round(hei*
  if(o.band){x.fillStyle=o.trim||'#efe8da';x.fillRect(0,h-.35*kh,w,.35*kh);}});}
 function cFacadeMat(key,wid,hei,o){return csMat('fac_'+key,()=>new THREE.MeshStandardMaterial({map:facadeTex(wid,hei,o),roughness:.85}));}
 /* ---------- a storefront with a working door and an inside ---------- */
-function shopFront(C,x0,x1,zf,depth,h,o){const w=x1-x0,cx=(x0+x1)/2,zb=zf-depth,sc=world.scene,wall=o.wallMat,in1=csMat('in_'+o.key,()=>litMat(o.inside||0xece4d6,.32,.9));
+function shopFront(C,x0,x1,zf,depth,h,o){const w=x1-x0,cx=(x0+x1)/2,zb=zf-depth,sc=world.scene,wall=o.wallMat,in1=csMat('in_'+o.key,()=>litMat(o.inside||0xece4d6,.2,.9));
  // shell: sides, back, roof, upper front face (textured)
  cB(C,.3,h,depth,x0+.15,h/2,zf-depth/2,wall,{col:1,cast:1});cB(C,.3,h,depth,x1-.15,h/2,zf-depth/2,wall,{col:1,cast:1});cB(C,w,h,.3,cx,h/2,zb+.15,wall,{col:1,cast:1});
  cB(C,w+.2,.4,depth+.2,cx,h+.2,zf-depth/2,csMat('roof',()=>stdMat(0x4a4a4e,.9)),{cast:1});cB(C,w+.5,.55,.7,cx,h-.1,zf+.2,csMat('corn_'+o.key,()=>litMat(o.trimC||0xefe8da,.15,.7)),{cast:1});
@@ -6439,7 +6439,7 @@ function shopFront(C,x0,x1,zf,depth,h,o){const w=x1-x0,cx=(x0+x1)/2,zb=zf-depth,
  if(o.awning){const aw=cB(C,w-1.4,.12,1.6,cx,3.35,zf+.85,csMat('awn_'+o.key,()=>litMat(o.awning,.2,.7)),{cast:1});aw.rotation.x=(C.rot?-1:1)*.28;}
  cDoor(C,dx,zf,dw,3,{name:o.name});
  // inside
- cB(C,w-.6,.1,depth-.6,cx,.07,zf-depth/2,csMat('fl_'+o.key,()=>litMat(o.floor||0x9a6a42,.3,.7)),{recv:1});cB(C,w-.6,.12,depth-.6,cx,4.3,zf-depth/2,csMat('ceil',()=>litMat(0xf4f0e8,.22,.9)));
+ cB(C,w-.6,.1,depth-.6,cx,.07,zf-depth/2,csMat('fl_'+o.key,()=>litMat(o.floor||0x9a6a42,.3,.7)),{recv:1});cB(C,w-.6,.12,depth-.6,cx,4.3,zf-depth/2,csMat('ceil',()=>litMat(0xe8e0d0,.13,.9)));
  for(const s of[-1,1])cB(C,.05,4.2,depth-.6,cx+s*(w/2-.33),2.15,zf-depth/2,in1);cB(C,w-.6,4.2,.05,cx,2.15,zb+.33,in1);
  for(let i=0;i<2;i++)cB(C,w*.5,.05,1,cx,4.23,zf-depth*(.3+i*.4),csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
  cB(C,4,1.1,.9,cx,.55,zb+2.2,csMat('ctr_'+o.key,()=>litMat(o.counter||0x3a2a1e,.25,.5)),{col:1,cast:1});cB(C,4.1,.08,1,cx,1.13,zb+2.2,csMat('ctrtop',()=>litMat(0xe8e0d0,.3,.4)));
@@ -6464,7 +6464,7 @@ function buildShopRow(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),zf=24,dep=2
  cPl(C,gw,gh-5.4,gc,5.4+(gh-5.4)/2,zf+.02,cFacadeMat('gar',gw,gh-5.4,{brick:1,base:0x8a5a3a,trim:'#efe6d6',cols:4,rows:1,ww:1.6,wh:1,top:.7,seed:11}));cB(C,gw,gh-5.4,.25,gc,5.4+(gh-5.4)/2,zf-.13,brown);
  const gp=csMat('pil_gar',()=>litMat(0x5a3a26,.12,.8));cB(C,2.5,5.4,.5,gx0+1.25,2.7,zf,gp,{cast:1});cB(C,2.5,5.4,.5,gx1-1.25,2.7,zf,gp,{cast:1});cCol(C,gx0,gx0+2.5,zf-.25,zf+.25,0,gh);cCol(C,gx1-2.5,gx1,zf-.25,zf+.25,0,gh);
  const roll=cB(C,gw-5,.9,.5,gc,5.05,zf,csMat('rollup',()=>litMat(0x9aa3ad,.15,.4)));cB(C,gw+.5,.55,.7,gc,gh-.1,zf+.2,csMat('corn_gar',()=>litMat(0xefe6d6,.15,.7)));
- cSign(C,'🎨 CUSTOM GARAGE',8,.9,gc,6.2,zf+.3,'#101826','#ff40d0');cB(C,gw-.6,.1,dep-.6,gc,.07,zf-dep/2,csMat('fl_gar',()=>litMat(0x8a8a88,.22,.9)),{recv:1});cB(C,gw-.6,.12,dep-.6,gc,gh-.3,zf-dep/2,csMat('ceil',()=>litMat(0xf4f0e8,.22,.9)));
+ cSign(C,'🎨 CUSTOM GARAGE',8,.9,gc,6.2,zf+.3,'#101826','#ff40d0');cB(C,gw-.6,.1,dep-.6,gc,.07,zf-dep/2,csMat('fl_gar',()=>litMat(0x8a8a88,.22,.9)),{recv:1});cB(C,gw-.6,.12,dep-.6,gc,gh-.3,zf-dep/2,csMat('ceil',()=>litMat(0xe8e0d0,.13,.9)));
  for(let i=0;i<3;i++)cB(C,.6,.05,dep*.7,gc-4+i*4,gh-.38,zf-dep/2,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));const tb=cB(C,6,2.4,.1,gc+3,2.2,gzb+.36,csMat('tools',()=>litMat(0x3a4a5a,.25,.6)));for(let i=0;i<4;i++)cB(C,.8,.8,.8,gx1-1.2,.4+i*.8,gzb+1.2,csMat('tire',()=>stdMat(0x111111,.9)),{cast:1});
  cZone(C,gx0,gx1,gzb,zf,-.5,gh);const P2=(lx,lz)=>C.w(lx,lz);[CG.x,CG.z]=P2(gc,zf-dep/2+1);CG.y=C.y;[CG.nx,CG.nz]=P2(gc+4.5,gzb+2.5);CG.nyaw=cWY(C,0);[CG.kx,CG.kz]=P2(gc-4.5,gzb+2);CG.ry=C.ry;const f=P2(gc-4.5,gzb+2.8);CG.fx=f[0]-CG.kx;CG.fz=f[1]-CG.kz;
  // back parking lot + sidewalk details
@@ -6505,8 +6505,8 @@ function buildHotel(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-25,X1=25,
  for(let i=0;i<HTL.levels.length;i++){const Y=HTL.levels[i];cB(C,2.6,3,.12,0,Y+1.5,Z0+2.45,csMat('elevD',()=>stdMat(0xd8b060,.25,.9)));cB(C,.1,3,.14,0,Y+1.5,Z0+2.5,csMat('elevL',()=>stdMat(0x7a6030,.4,.6)));cSign(C,'🛗 '+HTL.names[i].toUpperCase(),2.6,.45,0,Y+3.35,Z0+2.52,'#1a1208','#e8c060');
   cInt(C,0,Z0+3.6,Y,2,()=>({key:'E',text:'🛗 Call the elevator',act:openElevator}));}
  // FLOORS 2-6: corridor + rooms, room x03 is real
- const cw=csMat('corr',()=>litMat(0xeee2c8,.32,.9)),carpet=csMat('carpet',()=>litMat(0x6a1a2a,.22,.9));
- for(let f=1;f<=5;f++){const Y=HTL.levels[f],fl=f+1;cB(C,4,.05,42,0,Y+.03,0,carpet);cB(C,4,.1,42,0,Y+3.65,0,csMat('ceil',()=>litMat(0xf4f0e8,.22,.9)));for(let k=0;k<4;k++)cB(C,1,.05,3,0,Y+3.58,-15+k*10,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
+ const cw=csMat('corr',()=>litMat(0xd9c7a6,.18,.9)),carpet=csMat('carpet',()=>litMat(0x6a1a2a,.22,.9));
+ for(let f=1;f<=5;f++){const Y=HTL.levels[f],fl=f+1;cB(C,4,.05,42,0,Y+.03,0,carpet);cB(C,4,.1,42,0,Y+3.65,0,csMat('ceil',()=>litMat(0xe8e0d0,.13,.9)));for(let k=0;k<4;k++)cB(C,1,.05,3,0,Y+3.58,-15+k*10,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
   cB(C,.2,3.7,42,2.1,Y+1.85,0,cw,{col:1});const gapA=0,gapB=10.5,dz=5.25;cB(C,.2,3.7,21-gapB+.0,-2.1,Y+1.85,(gapB+21)/2,cw);cB(C,.2,3.7,21,-2.1,Y+1.85,-10.5,cw);cB(C,.2,3.7,dz-.8,-2.1,Y+1.85,(gapA+dz-.8)/2,cw);cB(C,.2,3.7,gapB-dz-.8,-2.1,Y+1.85,(dz+.8+gapB)/2,cw);cB(C,.2,.7,1.6,-2.1,Y+3.35,dz,cw);
   cCol(C,-2.2,-2,-21,dz-.8,Y,Y+3.7);cCol(C,-2.2,-2,dz+.8,21,Y,Y+3.7);cB(C,4,3.7,.2,0,Y+1.85,21,cw,{col:1});cB(C,3,2,.06,0,Y+2,20.85,csMat('skywin',()=>glowMat(0x9fd8ff,.9)));
   for(let k=0;k<4;k++){const zc=-15.75+k*10.5,num=fl*100+(k+1),num2=fl*100+(k+5);if(k!==2){cB(C,.08,2.4,1.3,-2.02,Y+1.2,zc,csMat('rdoor',()=>litMat(0x5a3a22,.2,.6)));}cB(C,.08,2.4,1.3,2.02,Y+1.2,zc,csMat('rdoor',()=>litMat(0x5a3a22,.2,.6)));
@@ -6515,7 +6515,7 @@ function buildHotel(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-25,X1=25,
   // your room (x03)
   cDoor(C,-2.1,dz,1.6,2.9,{y:Y,axis:'x',sw:-1,name:'room',lock:()=>CSH.hotel.floor===f?null:CSH.hotel.room?`🔑 Your room is ${CSH.hotel.room}, not ${fl}03`:'🔑 Check in at the front desk first'});
   cB(C,.2,3.7,21,-12.5,Y+1.85,0,cw,{ry:Math.PI/2});cB(C,.2,3.7,21,-12.5,Y+1.85,10.5,cw,{ry:Math.PI/2});cCol(C,-25,-2,-.1,.1,Y,Y+3.7);cCol(C,-25,-2,10.4,10.6,Y,Y+3.7);
-  cB(C,20.6,.06,10.2,-12.5,Y+.04,5.25,csMat('rcarpet',()=>litMat(0x2a3a5a,.22,.9)));cB(C,20.6,.1,10.2,-12.5,Y+3.65,5.25,csMat('ceil',()=>litMat(0xf4f0e8,.22,.9)));cB(C,2,.05,2,-12.5,Y+3.58,5.25,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
+  cB(C,20.6,.06,10.2,-12.5,Y+.04,5.25,csMat('rcarpet',()=>litMat(0x2a3a5a,.22,.9)));cB(C,20.6,.1,10.2,-12.5,Y+3.65,5.25,csMat('ceil',()=>litMat(0xe8e0d0,.13,.9)));cB(C,2,.05,2,-12.5,Y+3.58,5.25,csMat('lamp',()=>glowMat(0xfff4d8,1.6)));
   cB(C,3.2,.6,4,-21,Y+.3,5.25,csMat('bed',()=>litMat(0xf4f4f4,.3,.8)),{col:1,cast:1});cB(C,3.2,.12,2.6,-20.6,Y+.66,5.25,csMat('blanket',()=>litMat(0x2a4a8a,.25,.8)));cB(C,.3,1.4,4.2,-22.6,Y+.9,5.25,csMat('desk',()=>litMat(0x3a2414,.2,.5)));
   cB(C,.08,1.5,2.6,-2.4,Y+1.8,9.6,csMat('tv',()=>glowMat(0x3a6aaa,.8)),{ry:0});cB(C,.06,2.2,5,-22.75,Y+2,5.25,csMat('skywin',()=>glowMat(0x9fd8ff,.9)));cB(C,2.4,.8,1,-14,Y+.4,9.4,csMat('sofa',()=>litMat(0x2a4a6a,.2,.8)),{col:1});
   cInt(C,-19.6,5.25,Y,2.6,()=>({key:'E',text:'😴 Sleep (heal up and wake up in the morning)',act:hotelSleep}));cZone(C,-25,2.2,-23,23,Y-.2,Y+3.7);}
@@ -6571,7 +6571,7 @@ const _xInfoCS=xInfo;xInfo=function(){const r=_xInfoCS();if(r)return r;if(P.veh|
  let best=null,bd=9;for(const D of CSH.doors){const d=Math.hypot(p.x-D.x,p.z-D.z);if(d<2.2&&Math.abs(p.y-D.y)<2.4&&d<bd){bd=d;best=D;}}
  if(best)return{key:'E',text:best.open?'🚪 Close the door':'🚪 Open the door',act:()=>{if(!best.open&&best.lock){const why=best.lock();if(why)return toast(why,2200);}best.open=!best.open;SND.tone(best.open?260:200,.12,'square',.06,best.open?180:140);}};
  for(const I of CSH.ints)if(Math.hypot(p.x-I.x,p.z-I.z)<I.r&&Math.abs(p.y-I.y)<2.4)return I.info();
- if(CSH.seats.length&&CSH.cinemaC){let s=null,sd=1.3;for(const q of CSH.seats){const d=Math.hypot(p.x-q.p[0],p.z-q.p[1]);if(d<sd&&Math.abs(p.y-q.y)<1.6){sd=d;s=q;}}if(s)return{key:'E',text:'💺 Sit down and watch',act:()=>{CSH.seat=s;camYaw=cWY(CSH.cinemaC,Math.PI);cinSit();}};}return null;};
+ if(CSH.seats.length&&CSH.cinemaC){let s=null,sd=1.3;for(const q of CSH.seats){const d=Math.hypot(p.x-q.p[0],p.z-q.p[1]);if(d<sd&&Math.abs(p.y-q.y)<1.6){sd=d;s=q;}}if(s)return{key:'E',text:'💺 Sit down and watch',act:()=>{CSH.seat=s;const Cc=CSH.cinemaC,[sx,sz]=Cc.w(0,-26.2);camYaw=Math.atan2(sx-s.p[0],sz-s.p[1]);camPitch=Math.atan2((Cc.y+8.6)-(s.y+1.6),Math.hypot(sx-s.p[0],sz-s.p[1]))*.6;cinSit();}};}return null;};
 function csTick(dt){if(CSH.world!==world)return;for(const D of CSH.doors){const tgt=D.open?1.45:0;D.a+=(tgt-D.a)*Math.min(1,dt*7);D.piv.rotation.y=D.base+D.sw*D.a;D.col.top=D.open?-1e9:D.top;}
  if(CSH.seat){if(P.veh||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||(typeof joy!=='undefined'&&joy&&joy.active)){CSH.seat=null;}else{const s=CSH.seat;P.pos.set(s.p[0],s.y+.35,s.p[1]);P.vel.set(0,0,0);P.onGround=true;if(P.char)P.char.root.position.copy(P.pos);}}}
 /* ---------- weather stays outside ---------- */

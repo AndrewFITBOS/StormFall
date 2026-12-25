@@ -6886,6 +6886,24 @@ function copFixTick(dt){if(TL.mode!=='pull'||!TL.cop||!world.vehicles.includes(T
  if(COPFIX.stuck>2.2){COPFIX.stuck=0;copPlace(cop,22);}}
 const _updModeC2=updateMode;updateMode=function(dt){_updModeC2(dt);if(state!=='game')return;try{trailTick(dt);copFixTick(dt);}catch(e){}};
 const _startMatchC2=startMatch;startMatch=function(){PTRAIL.length=0;COPFIX.placed=null;return _startMatchC2.apply(this,arguments);};
+/* ---------- moon crater: big bright beacon + ENTER sign, easy to spot when landing ---------- */
+XBUILD.push(()=>{const C=WLD.crater;if(!C||!world.MP||!world.MP.isles)return;const sc=world.scene,{x,z,y}=C;
+ const add=o=>{o.userData.noCull=1;o.frustumCulled=false;sc.add(o);return o;};
+ const beamM=new THREE.MeshBasicMaterial({color:0xb07aff,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+ const beam=add(new THREE.Mesh(new THREE.CylinderGeometry(11,15,700,24,1,true),beamM));beam.position.set(x,y+350,z);
+ const core=add(new THREE.Mesh(new THREE.CylinderGeometry(3.5,5,700,16,1,true),new THREE.MeshBasicMaterial({color:0xf0e0ff,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})));core.position.copy(beam.position);
+ const glowRim=add(mesh(new THREE.TorusGeometry(9,.7,8,48),glowMat(0xc890ff,3),false));glowRim.rotation.x=Math.PI/2;glowRim.position.set(x,y+2.4,z);
+ const ring2=add(mesh(new THREE.TorusGeometry(14,.35,6,48),glowMat(0x8a5aff,2.4),false));ring2.rotation.x=Math.PI/2;ring2.position.set(x,y+.3,z);
+ const disc=add(new THREE.Mesh(new THREE.CircleGeometry(7.6,40),new THREE.MeshBasicMaterial({color:0x7a3aff,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})));disc.rotation.x=-Math.PI/2;disc.position.set(x,y+.25,z);
+ // big two-sided sign on posts, turned toward the landing pad
+ const pad=rocketPads().find(p=>p.moon)||{x:MOON.x,z:MOON.z};const ang=Math.atan2(pad.x-x,pad.z-z),sx=x+Math.sin(ang)*15,sz=z+Math.cos(ang)*15;
+ const g=new THREE.Group();g.position.set(sx,y,sz);g.rotation.y=ang;add(g);const pm=stdMat(0x2a2440,.5,.6);
+ for(const s of[-6.5,6.5]){const p=mesh(box(.5,9,.5),pm,true);p.position.set(s,4.5,0);g.add(p);}
+ const bd=mesh(box(14.4,4.4,.3),glowMat(0x2a0a5a,1),false);bd.position.set(0,7,0);g.add(bd);const fr=mesh(box(15,5,.2),glowMat(0xc890ff,2.6),false);fr.position.set(0,7,-.1);g.add(fr);
+ for(const f of[1,-1]){const t=signMesh('🕳️ ENTER THE CRATER',13.6,2.2,'#12052a','#ffffff',1.6);t.position.set(0,7.8,f*.17);t.rotation.y=f>0?0:Math.PI;g.add(t);const t2=signMesh('Jump in · press E to travel to new worlds ⬇',13.6,1.2,'#12052a','#ffd23f',1.2);t2.position.set(0,5.9,f*.17);t2.rotation.y=f>0?0:Math.PI;g.add(t2);}
+ for(let i=0;i<6;i++){const a=i/6*TAU;const st=add(mesh(new THREE.ConeGeometry(.6,2.2,4),glowMat(0xffd23f,2.6),false));st.rotation.x=Math.PI;st.position.set(x+Math.cos(a)*11.5,y+2.2,z+Math.sin(a)*11.5);}
+ C.beam=beam;C.core=core;C.glowRim=glowRim;});
+const _wldTickC2=wldTick;wldTick=function(dt){_wldTickC2(dt);const C=WLD.crater;if(C&&C.beam){const t=performance.now()/1000;C.beam.material.opacity=.32+.1*Math.sin(t*2);C.core.material.opacity=.6+.15*Math.sin(t*3.1);C.glowRim.scale.setScalar(1+.04*Math.sin(t*4));}};
 
 
 }

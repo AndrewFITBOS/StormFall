@@ -7441,6 +7441,81 @@ const _openBringX=openBring;openBring=function(){_openBringX.apply(this,argument
  B.insertAdjacentHTML('afterbegin',`<div style="display:flex;align-items:center;gap:10px;padding:10px;margin-bottom:10px;border-radius:12px;background:#ffd23f22;border:1px solid #ffd23f88"><img src="${sprIcon(s)}" style="width:48px;height:48px"><div style="flex:1"><b>You're carrying ${s.v.n} ${s.b.n}</b><br><small>${n?`Extract it now to keep it forever · ${n} Portable Extractor${n===1?'':'s'} left`:'No Portable Extractors left — get one in a Sprite Chest or the ✨ menu (I), or carry it to a Sprite Shrine'}</small></div><button class="btn" id="bringExtract" ${n?'':'disabled style="opacity:.5"'}>🧲 Extract</button></div>`);
  const b=$('#bringExtract');if(b&&n)b.onclick=()=>{xClose('bringModal');usePex();};};
 {const q=CONTROLS.find(c=>c[0]==='V');if(q)q[1]='Bring a sprite into the match (only 1 at a time) · if you’re carrying a sprite you found, press Extract at the top to keep it';const p=CONTROLS.find(c=>c[0]==='P');if(p)p[1]='Pause (reset match, return to lobby, reset your builds)';}
+/* ================= NEW RIDES: airliners, a regional prop plane, a private jet (buy at the airport), hyper motorcycles, trucks, luxury cars & SUVs ================= */
+/* ---------- planes ---------- */
+Object.assign(CARS,{
+ skyliner:{name:'Skyliner 320',sub:'Twin-jet airliner',type:'plane',jet:1,color:0xf4f6f8,stripe:0x1d4fb8,tail:0x1d4fb8,L:34,R:2,span:32,eng:2,gear:1.6,pmax:95},
+ sunjet:{name:'Sunjet 737',sub:'Bright sunset airliner',type:'plane',jet:1,color:0x2a3fa8,stripe:0xff7a1a,tail:0xffc23a,L:32,R:1.95,span:30,eng:2,gear:1.6,pmax:95},
+ stormstar:{name:'StormStar 380',sub:'Double-deck super jumbo',type:'plane',jet:1,color:0xf8f8fa,stripe:0x8a1c2a,tail:0xc8a040,L:50,R:3,span:52,eng:4,deck:1,gear:2.1,pmax:92},
+ volthopper:{name:'Volt Hopper',sub:'Electric 8-prop commuter',type:'plane',jet:1,color:0xf2f4f6,stripe:0x2a6ad8,tail:0xe04a2a,L:24,R:1.5,span:30,props:8,gear:1.3,pmax:78},
+ aurora:{name:'Aurora Private Jet',sub:'Luxury private jet',type:'plane',jet:1,color:0xf6f4ee,stripe:0xc8a040,tail:0x111114,L:20,R:1.25,span:17,eng:2,rear:1,gear:1.1,pmax:112,price:250000,cat:'Jet'},
+ aurora_n:{name:'Aurora Midnight',sub:'Black & gold private jet',type:'plane',jet:1,color:0x111114,stripe:0xd4b25a,tail:0xd4b25a,L:20,R:1.25,span:17,eng:2,rear:1,gear:1.1,pmax:118,price:300000,cat:'Jet'}});
+function buildJet(s,color){const root=new THREE.Group(),model=new THREE.Group();model.rotation.y=-Math.PI/2;root.add(model);
+ const L=s.L,R=s.R,h=s.gear,pm=paint(color??s.color,.35,.3),st=paint(s.stripe,.4,.3),tl=paint(s.tail,.4,.3),dk=stdMat(0x1a2230,.3,.4),grey=stdMat(0x9aa0a8,.6,.4);
+ const add=(g,m,x,y,z,rx=0,ry=0,rz=0,sh=true)=>{const o=mesh(g,m,sh);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);model.add(o);return o;};
+ const prof=[[0,-.5],[.22,-.48],[.5,-.42],[.82,-.32],[1,-.16],[1,.3],[.96,.38],[.8,.44],[.5,.48],[.18,.5],[0,.502]];
+ const fus=mesh(new THREE.LatheGeometry(prof.map(([r,y])=>new THREE.Vector2(r*R,y*L)),28).rotateZ(-Math.PI/2),pm);fus.position.y=h+R;model.add(fus);
+ if(s.deck){const hump=mesh(new THREE.SphereGeometry(R,20,14),pm);hump.scale.set(L*.012*1.6,.42,.92);hump.position.set(L*.1,h+R*1.62,0);model.add(hump);}
+ for(const z of[-1,1]){add(box(L*.68,R*.16,.05),dk,L*.02,h+R*1.28,z*R*.985);add(box(L*.8,R*.12,.05),st,0,h+R*.72,z*R*.995);if(s.deck)add(box(L*.5,R*.14,.05),dk,L*.06,h+R*1.78,z*R*.82);}
+ add(box(R*.5,R*.28,R*1.3),dk,L*.465,h+R*1.38,0,0,0,-.35);
+ const sw=s.props?.08:.45,span=s.span,wy=s.rear?h+R*.85:h+R*.42,wx=s.rear?-L*.06:-L*.02;
+ for(const z of[-1,1]){const half=span/2-R*.6,c=Math.cos(sw),sn=Math.sin(sw);const w=add(box(L*.15,.28,half),pm,wx-half/2*sn,wy,z*(R*.6+half/2*c),0,-z*sw,0);
+  add(box(L*.05,1.4,.18),tl,wx-half*sn-L*.03,wy+.7,z*(R*.6+half*c),0,0,.4);}
+ const ex=(z,big)=>{const r=big?R*.42:R*.34,len=L*(big?.12:.1);const ey=s.rear?h+R*1.35:wy-r-.15,exx=s.rear?-L*.3:wx+L*.06-Math.abs(z)*Math.sin(sw);const n=add(cyl(r,r*.85,len,16).clone().rotateZ(Math.PI/2),grey,exx,ey,z);add(cyl(r*.86,r*.86,.06,16).clone().rotateZ(Math.PI/2),dk,exx+len/2+.02,ey,z);if(s.rear)add(box(L*.06,.3,Math.abs(z)-R*.8),grey,exx,ey,z/2+Math.sign(z)*R*.4);};
+ if(s.props){for(let i=0;i<s.props;i++){const k=i<s.props/2?-1:1,j=i%(s.props/2),z=k*(R*.6+1.6+j*(span/2-R*.6-2)/(s.props/2-1||1));add(cyl(.32,.26,2.2,10).clone().rotateZ(Math.PI/2),grey,wx+1.3,wy,z);const d=add(cyl(1.15,1.15,.04,18).clone().rotateZ(Math.PI/2),new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:.28,depthWrite:false}),wx+2.45,wy,z,0,0,0,false);}}
+ else if(s.rear){ex(R*1.3,0);ex(-R*1.3,0);}
+ else if(s.eng===4){for(const f of[.2,.36])for(const z of[-1,1])ex(z*span*f,1);}
+ else for(const z of[-1,1])ex(z*span*.2,1);
+ const fin=add(box(L*.13,R*2.3,.3),tl,-L*.43,h+R*2.1,0,0,0,.45);add(box(L*.09,.22,s.rear?span*.38:span*.34),pm,-L*.45,s.rear?h+R*3.1:h+R*1.15,0);
+ if(s.rear)add(box(L*.09,.22,span*.38),tl,-L*.45,h+R*3.15,0);
+ const wheels=[];const legs=[[L*.36,0,.42],[-L*.02,R*.9,.55],[-L*.02,-R*.9,.55]];if(s.eng===4)legs.push([-L*.06,R*1.6,.55],[-L*.06,-R*1.6,.55]);
+ for(const [x,z,r] of legs){add(cyl(.12,.12,h,6),grey,x,h/2+.3,z);const w=makeWheel(r*(s.deck?1.3:1),r*.8,0x666666,5);w.steer.position.set(x,r*(s.deck?1.3:1),z);model.add(w.steer);wheels.push({...w,front:x>0});}
+ for(const z of[-1,1])add(box(.12,.06,.4),z>0?glowMat(0x20ff50,2):M.tail,wx-span/2*Math.sin(sw)+.2,wy+.1,z*(span/2-.3),0,0,0,false);
+ return{root,model,wheels,hideRider:true,camDist:L*.9+14,camH:R*2+3,radius:Math.max(6.5,Math.min(span,L)*.3)};}
+const _buildVehicleJ=buildVehicle;buildVehicle=function(id,color,rim){const s=CARS[id];if(s&&s.jet)return buildJet(s,color);return _buildVehicleJ(id,color,rim);};
+/* faster planes have a higher top speed */
+const _planePhysJ=planePhys;planePhys=function(v,dt,I){const before=v.speed;_planePhysJ(v,dt,I);const m=v.spec&&v.spec.pmax;if(m&&v.throttle>0)v.speed+=v.throttle*(m-88)*dt*.3;};
+/* parked airliners at the airfield, plus any private jets you own */
+const PARKED_PLANES=[['skyliner',-40,-622],['sunjet',60,-622],['stormstar',270,-628],['volthopper',-230,-622]];
+const _markStaticsJ=markStatics;markStatics=function(){try{if(world.MP&&!world.MP.forest){for(const [id,x,z] of PARKED_PLANES)spawnVehicle(id,x,z,Math.PI/2,{y:CITY_H});}}catch(e){console.warn(e);}return _markStaticsJ.apply(this,arguments);};
+function spawnOwnedJets(){if(!match||!world.MP||world.MP.forest)return;const own=(SAVE.cars||[]).filter(id=>CARS[id]&&CARS[id].cat==='Jet');own.forEach((id,i)=>{if(world.vehicles.some(v=>v.id===id&&v.ownedJet))return;const v=spawnVehicle(id,110+i*28,-640,Math.PI/2,{y:CITY_H});v.ownedJet=1;if(typeof applyMods==='function'&&SAVE.mods[id])setTimeout(()=>applyMods(v),0);});}
+const _setupCareerJ2=setupCareer;setupCareer=function(cfg){_setupCareerJ2(cfg);try{spawnOwnedJets();}catch(e){}};
+/* pilot job flies a random plane */
+const _job2SpawnP=job2Spawn;job2Spawn=function(J,sl){if(J.type==='pilot'){const pick2=pick(['plane','skyliner','sunjet','volthopper','stormstar']);const v=spawnVehicle(pick2,-210+sl*40,-560-sl*14,Math.PI/2,{temp:1,y:CITY_H});J.v=v;P.pos.set(v.pos.x,v.pos.y,v.pos.z);P.yaw=camYaw=v.heading;camPitch=-.12;enterVehicle(v);J.state='board';J.cp=0;J.ringM=null;toast(`Welcome, Captain! Today you’re flying the ${CARS[pick2].name}. Hold W down the runway, then Space to lift off`,4000);return;}return _job2SpawnP(J,sl);};
+/* private jet sales at the airport */
+const JETDESK={x:150,z:-606};
+XBUILD.push(()=>{const y=CITY_H,sc=world.scene,g=new THREE.Group();g.position.set(JETDESK.x,y,JETDESK.z);sc.add(g);const b=mesh(box(4,1.1,1.4),stdMat(0x1a1a20,.4,.4));b.position.y=.55;g.add(b);const t=mesh(box(4.2,.08,1.6),stdMat(0xd4b25a,.3,.8));t.position.y=1.14;g.add(t);
+ for(const f of[1,-1]){const s=signMesh('✈️ PRIVATE JETS',4.2,.8,'#111114','#d4b25a',1.4);s.position.set(0,2.6,f*.02);s.rotation.y=f>0?0:Math.PI;g.add(s);}const p=mesh(box(.12,1.6,.12),stdMat(0x222228,.5));p.position.y=1.9;g.add(p);
+ xNpc(JETDESK.x,JETDESK.z-1.2,y,0,0x111114);addCollider(JETDESK.x-2,JETDESK.x+2,JETDESK.z-.7,JETDESK.z+.7,y+1.1);
+ XB.ints.push({info:()=>{if(P.veh||Math.hypot(P.pos.x-JETDESK.x,P.pos.z-JETDESK.z-1.6)>3)return null;return{key:'E',text:'✈️ Buy a private jet',act:openJetShop};}});});
+function openJetShop(){xModal('jetModal','✈️ STORMFALL PRIVATE JETS',620);const ids=Object.keys(CARS).filter(id=>CARS[id].cat==='Jet');
+ $('#jetModalB').innerHTML=`<p class="mpnote">Your jet waits for you at the airfield every time you play Career. Fly it anywhere — hold W on the runway, then Space to lift off.</p><div class="dgrid">${ids.map(id=>{const c=CARS[id],own=SAVE.cars.includes(id),img=carThumb(id);return`<div class="dcar${own?' own':''}">${img?`<img src="${img}">`:''}<div class="dinfo"><small>Private jet</small><b>${c.name}</b><span>${c.sub}</span><span class="dstat">Top speed ${Math.round(c.pmax*2.237)} mph</span></div><button class="btn" data-jet="${id}" ${own?'disabled':''}>${own?'✔ Owned':'⚡ '+c.price.toLocaleString()}</button></div>`;}).join('')}</div><p style="opacity:.7">You have ⚡${SAVE.volts.toLocaleString()}</p>`;
+ $$('#jetModalB [data-jet]').forEach(b=>b.onclick=()=>{const id=b.dataset.jet,c=CARS[id];if(SAVE.volts<c.price){toast(`${c.name} costs ⚡${c.price.toLocaleString()}`,2000);return;}confirmBox(`Buy the ${c.name}?`,`This costs ⚡${c.price.toLocaleString()}. You have ⚡${SAVE.volts.toLocaleString()}.`,()=>{SAVE.volts-=c.price;SAVE.cars.push(id);persist();SND.buy();spawnOwnedJets();toast(`✈️ The ${c.name} is yours — it’s parked by the hangar!`,3000);openJetShop();});});xOpen('jetModal');}
+/* ---------- hyper motorcycles (up to 400 mph) ---------- */
+Object.assign(CARS,{
+ voltane:{name:'Voltane HX-R',sub:'Supercharged hyperbike · 400 mph',type:'bike',L:2.6,color:0x2a2c30,frame:0x3fd84a,rim:0x111111,fork:0xc8ccd2,max:179,accel:34,steer:2.2,price:60000,cat:'Motorcycle'},
+ voltane_s:{name:'Voltane HX Silver',sub:'Mirror-chrome hyperbike · 380 mph',type:'bike',L:2.6,color:0xc8ccd2,frame:0x3fd84a,rim:0x1a1a1a,fork:0xc8a040,max:170,accel:32,steer:2.2,price:55000,cat:'Motorcycle'},
+ nightrod:{name:'Night Rod RR',sub:'Blacked-out race bike · 350 mph',type:'bike',L:2.6,color:0x0e0e10,frame:0x1a1a1c,rim:0xd8262a,fork:0x1d1d1d,max:156,accel:30,steer:2.3,price:45000,cat:'Motorcycle'},
+ crimsonfury:{name:'Crimson Fury',sub:'Red superbike · 300 mph',type:'bike',L:2.6,color:0xc4161c,frame:0x18191b,rim:0xffc640,fork:0xc8a040,max:134,accel:27,steer:2.3,price:35000,cat:'Motorcycle'},
+ bluestreak:{name:'Blue Streak',sub:'Ice-blue sport bike · 250 mph',type:'bike',L:2.6,color:0x2a7bff,frame:0xf4f4f4,rim:0x111111,fork:0x1d1d1d,max:112,accel:24,steer:2.35,price:25000,cat:'Motorcycle'}});
+/* ---------- trucks, luxury cars, SUVs ---------- */
+Object.assign(CARS,{
+ canyonzr:{name:'Canyon ZR2',sub:'Army-green off-road pickup',type:'car',custom:'pickup',color:0x6a7a4a,metal:.4,L:5.6,W:2.15,wr:.52,lift:.3,rim:0x2a2a2a,flares:1,lightbar:1,max:66,accel:11,steer:1.55,price:16000,cat:'Pickup'},
+ titanhd:{name:'Titan HD Dually',sub:'Lifted black heavy-duty truck',type:'car',custom:'pickup',color:0x0e0f11,metal:.55,L:6.4,W:2.45,wr:.56,lift:.38,rim:0x1a1a1a,flares:1,lightbar:1,max:64,accel:10,steer:1.35,price:28000,cat:'Pickup'},
+ summit:{name:'Summit King Ranch',sub:'Two-tone luxury pickup',type:'car',custom:'pickup',color:0x5a3a22,metal:.6,L:6.0,W:2.25,wr:.5,lift:.12,rim:0xc8ccd2,max:68,accel:11,steer:1.45,price:21000,cat:'Pickup'},
+ regent_ph:{name:'Regent Phantom',sub:'Black ultra-luxury sedan',type:'car',custom:'luxe',color:0x0a0a0c,top:0x0a0a0c,hood:0x0a0a0c,metal:.65,L:5.9,W:2.05,wr:.43,rim:0xd8dce2,max:72,accel:10.5,steer:1.5,price:45000,cat:'Luxury'},
+ maybell:{name:'Maybell S680',sub:'Gold-over-black two-tone limo',type:'car',custom:'luxe',color:0x0d0d10,top:0xc8a86a,hood:0x0d0d10,metal:.6,L:5.8,W:2.05,wr:.42,rim:0xd4b25a,max:74,accel:11,steer:1.5,price:48000,cat:'Luxury'},
+ noirblanc:{name:'Vortek Noir Blanc',sub:'1,500hp two-tone hypercar',type:'car',custom:'wedge',color:0xf2f2f2,metal:.5,L:4.7,W:2.1,wr:.37,rim:0x141414,caliper:0x111111,max:118,accel:21,steer:2.0,price:90000,cat:'Supercar',hex:1},
+ visione:{name:'Visione Coupe',sub:'Long-hood electric concept',type:'car',custom:'wedge',color:0x15161a,metal:.7,L:5.3,W:2.1,wr:.38,rim:0xc8ccd2,glow:0xc8ccd2,max:92,accel:16,steer:1.8,price:65000,cat:'Luxury'},
+ bentara:{name:'Bentara GT',sub:'Silver grand tourer',type:'car',custom:'wedge',color:0x8a8e94,metal:.85,L:5.0,W:2.08,wr:.38,rim:0x2a2a2e,max:96,accel:15,steer:1.85,price:58000,cat:'Luxury'},
+ yukond:{name:'Yukonda Denali',sub:'Full-size luxury SUV',type:'car',kind:'suv',color:0x15171b,metal:.6,L:5.4,W:2.1,wr:.46,rim:0xc8ccd2,max:58,accel:9,steer:1.5,price:24000,cat:'SUV'},
+ escalon:{name:'Escalon ESV',sub:'Long black luxury SUV',type:'car',kind:'suv',color:0x0c0c0e,metal:.65,L:5.7,W:2.12,wr:.46,rim:0xd8dce2,max:60,accel:9.5,steer:1.45,price:30000,cat:'SUV'},
+ rangerover:{name:'Highland Rover',sub:'White British-style luxury SUV',type:'car',kind:'suv',color:0xeef0f2,metal:.4,L:5.0,W:2.05,wr:.45,rim:0x2a2a2a,max:62,accel:10,steer:1.55,price:27000,cat:'SUV'}});
+DEALER_CARS.push('canyonzr','summit','titanhd','regent_ph','maybell','visione','bentara','noirblanc','yukond','rangerover','escalon','bluestreak','crimsonfury','nightrod','voltane_s','voltane');
+{const _rd=renderDealer;renderDealer=function(){const cats=['All','Pickup','SUV','Luxury','Supercar','Motorcycle','Flying car'];const _a=Array.prototype.indexOf;_rd();const t=$('#dealerBody .dtabs');if(t&&!t.querySelector('[data-dcat="Motorcycle"]')){t.innerHTML=cats.map(c=>`<button class="dtab${c===dealerCat?' on':''}" data-dcat="${c}">${c==='Flying car'?'✈️ Flying':c==='Motorcycle'?'🏍️ Motorcycles':c}</button>`).join('');t.querySelectorAll('[data-dcat]').forEach(b=>b.onclick=()=>{dealerCat=b.dataset.dcat;renderDealer();});}
+ $$('#dealerBody .dstat').forEach(e=>{const m=e.textContent.match(/Top speed (\d+) km\/h/);if(m)e.textContent=e.textContent.replace(m[0],`Top speed ${Math.round(+m[1]/1.609)} mph`);});};}
+
+
 
 
 }

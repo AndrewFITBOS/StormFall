@@ -965,6 +965,7 @@ function buildWorld(mapId){
   if(h<.4)tmpc.copy(cW).lerp(cS,smooth(-6,.4,h));else if(h<3.2+n*2)tmpc.copy(cS);else{tmpc.copy(cG1).lerp(cG2,n);if(ny<.82)tmpc.lerp(cR,smooth(.82,.65,ny));if(h>150)tmpc.lerp(cSn,smooth(150,175,h));}
   if(MP.desert&&h>3.2+n*2){const band=Math.sin(h*.35+n*2)*.5+.5;tmpc.copy(cG1).lerp(cG2,band);if(ny<.8)tmpc.lerp(cRd,smooth(.8,.55,ny));}
   if(MP.forest){if(h>2&&nearForestPad(x,z,4))tmpc.lerp(cD,.75);}else if(Math.max(Math.abs(x),Math.abs(z))<CH+10||rectMask(x,z,-360,360,-690,-500,1)>.5||rectMask(x,z,470,660,-170,170,1)>.5)tmpc.lerp(cC,.85);
+  if(MP.story)storyColor(tmpc,x,z,h,ny,n);
   col[k*3]=tmpc.r;col[k*3+1]=tmpc.g;col[k*3+2]=tmpc.b;}
  tg.setAttribute('color',new THREE.BufferAttribute(col,3));
  const terr=mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,map:noiseTex(256,190,255,350)}),false,true);scene.add(terr);
@@ -1141,8 +1142,8 @@ const FOREST_RUINS=[{x:0,z:-60,w:30,d:22,f:3,n:'Old Lodge'},{x:320,z:-180,w:40,d
 const FOREST_CLEAR={x:0,z:10,w:120,d:50};
 const DESERT_TOWN=[{x:-24,z:-70,w:16,d:14,f:2,n:'Saloon'},{x:24,z:-70,w:16,d:14,f:2,n:'General Store'},{x:-24,z:-30,w:14,d:12,f:1,n:'Sheriff'},{x:24,z:-30,w:18,d:14,f:3,n:'Hotel'},{x:-24,z:10,w:16,d:14,f:2,n:'Bank'},{x:24,z:10,w:14,d:12,f:1,n:'Stables'},{x:320,z:-180,w:30,d:20,f:2,n:'Mine Office'},{x:-330,z:-120,w:20,d:16,f:2,n:'Ranch House'},{x:-120,z:300,w:16,d:14,f:3,n:'Old Mission'},{x:120,z:-420,w:18,d:14,f:1,n:'Gas Station'},{x:420,z:120,w:14,d:12,f:2,n:'Trading Post'}];
 const DESERT_CLEAR={x:0,z:90,w:120,d:46};
-const WCLEAR=()=>world&&world.MP.desert?DESERT_CLEAR:FOREST_CLEAR;
-const WRUINS=()=>world&&world.MP.desert?DESERT_TOWN:FOREST_RUINS;
+const WCLEAR=()=>world&&world.MP.story?STORY_CLEAR:world&&world.MP.desert?DESERT_CLEAR:FOREST_CLEAR;
+const WRUINS=()=>world&&world.MP.story?[]:world&&world.MP.desert?DESERT_TOWN:FOREST_RUINS;
 function forestPads(sd){return WRUINS().map(r=>({...r,h:Math.max(rawH(r.x,r.z,sd),3)}));}
 function forestH(x,z,sd,pk,pads){let h=rawH(x,z,sd);const ch=pads.clearH;const FC=WCLEAR();
  if(world.MP.desert&&h>8){const st=22,q=(h-8)/st,f=q-Math.floor(q);h=8+(Math.floor(q)+Math.pow(f,5))*st;}
@@ -1511,6 +1512,7 @@ function setupMatch(cfg){clearMatch();
  if(cfg.mode==='career')setupCareer(cfg);
  else if(cfg.mode==='race')setupRace(cfg);
  else if(cfg.mode==='br'){setupBR(cfg);scatterPickups(18,0,0,260);scatterPickups(26,0,0,950);}
+ else if(cfg.mode==='story'){setupStory(cfg);}
  else if(cfg.mode==='mission'){at(SPOTS.show.x,SPOTS.show.z,Math.PI);setupMission(cfg);scatterPickups(6,SPOTS.show.x,SPOTS.show.z+10,25);}
  else if(world.MP.forest){at(WCLEAR().x,WCLEAR().z-8,Math.PI);scatterPickups(14,0,0,500);}
  else{at(SPOTS.show.x,SPOTS.show.z,Math.PI);spawnTraffic(22);spawnPeds(18);
@@ -1636,6 +1638,7 @@ function updateHUD(dt){const w=curW(),it=curItem(),m0race=match.mode==='race';re
  if(m.mode==='br'){ot='Battle Royale';const s=m.storm;tt=P.sky==='ship'?'Press SPACE to jump from the dropship':P.sky?'Steer with WASD · hold W to dive':s.state==='wait'?`Storm closes in ${Math.ceil(s.timer)}s`:s.state==='shrink'?'The storm is closing!':'Final circle';}
  else if(m.mode==='mission'){const M2=MISSIONS[m.mission];ot=M2.name;if(m.mission==='dockside')tt=`Eliminate Syndicate at the Docks · ${m.count}/${m.total}`;else if(m.mission==='intel')tt=m.stage?'Extract at the City Helipad':'Grab the intel at the mountain outpost';else tt=m.inZone?`Hold the Plaza · ${Math.ceil(m.timer)}s left`:`Get back to the Plaza! · ${Math.ceil(m.timer)}s left`;}
  else if(m.mode==='career'){ot=m.cobj||'Career';tt=m.ctxt||'';}
+ else if(m.mode==='story'){ot=m.sobj||'Story';tt=m.stxt||'';}
  else if(m.mode==='gang'){ot=m.gobj||'Gangsta';tt=m.gtxt||'';}
  else if(m.mode==='race'&&m.race){const r=m.race,n=r.cps.length;ot='Race · '+r.T2.name;tt=r.state==='count'?'Get ready…':r.fin!=null?`Finished · ${fmtT(r.fin)}`:`Lap ${Math.min(r.lap+1,r.laps)}/${r.laps} · Checkpoint ${r.cp+1}/${n} · Position ${r.place||1}/${raceStandings().length} · ${fmtT(raceTime())}${IS_TOUCH?'':' · R = reset'}`;}
  else if(m.mode==='roam'&&world.MP.forest){ot='Free Roam · '+world.MP.name;tt=world.MP.desert?'Explore the old western town · climb to the rooftops':'Explore the abandoned buildings · climb the stairs to the roofs';}
@@ -2941,7 +2944,7 @@ function secretInfo(){for(const S of world.secrets||[]){const b=S.btn;if(Math.hy
    if(got)return{text:'This treasure chest is empty'};return{key:'E',text:'Open the treasure chest',act:()=>{const val=c.val||5000;SAVE.loot={...(SAVE.loot||{}),[c.id]:1};earn(val);persist();SND.buy();bigMsg('TREASURE!',`+⚡${val.toLocaleString()} found in the secret room`,2.2);}};}}
  return null;}
 /* ---------- estate cars (locked until you buy the estate) ---------- */
-function estateExtras(){for(const v of match.estateV||[])if(v!==P.veh)removeVehicle(v);match.estateV=[];if(match.mode!=='career'||!world.houses.estate)return;const L=world.houses.estate,E=ESTATE;
+function estateExtras(){for(const v of match.estateV||[])if(v!==P.veh)removeVehicle(v);match.estateV=[];if(match.mode!=='career'||!world.houses||!world.houses.estate)return;const L=world.houses.estate,E=ESTATE;
  ESTATE_CARS.forEach(([id,c],i)=>{const row=i%2,k=i>>1;const pt=!c&&SAVE.paint[id]||{};const v=spawnVehicle(id,E.x-21+k*6,L.z0-32-row*9,0,{temp:1,color:c??pt.c,rim:pt.r,y:E.y0});v.lockH='estate';match.estateV.push(v);});
  const h=spawnVehicle('heli',L.pad.x,L.pad.z,Math.PI,{temp:1,y:L.padY+.1,color:0xf4f4f4});h.lockH='estate';match.estateV.push(h);
  if(ownsH('estate'))(SAVE.cars||[]).filter(id=>CARS[id]).slice(0,8).forEach((id,k)=>{const v=spawnVehicle(id,E.x-21+k*6,L.z0-50,0,{temp:1,y:E.y0});match.estateV.push(v);});}
@@ -4230,7 +4233,7 @@ const fxDiv=(()=>{let d=null;return()=>{if(!d){d=document.createElement('div');d
 function evInit(){EV.match=match;if(EV.tor){world.scene.remove(EV.tor.g);}if(EV.pet)world.scene.remove(EV.pet.d.root);EV.tor=EV.pet=null;EV.storm=null;EV.stormT=rnd(240,360);EV.petTried=0;fxDiv().style.background='rgba(18,24,34,0)';if(EV.rain)EV.rain.visible=false;
  const isl=world.MP&&world.MP.isles;
  if(EV.world!==world){EV.world=world;EV.snow=EV.rain=EV.kiosk=EV.sleigh=EV.star=EV.treeLights=EV.houseLights=null;
-  if(xmasOn()&&!(world.MP&&world.MP.moon)){buildSnow();if(isl)try{buildXmas();}catch(e){console.warn(e);}}
+  if(xmasOn()&&!(world.MP&&(world.MP.moon||world.MP.story))){buildSnow();if(isl)try{buildXmas();}catch(e){console.warn(e);}}
   if(isl)try{buildPetShop();}catch(e){console.warn(e);}}
  if(isl&&xmasOn()&&(!EV.sleigh||!world.vehicles.includes(EV.sleigh))){try{const v=spawnVehicle('sleigh',-20,62,0,{temp:1});decorateSleigh(v);EV.sleigh=v;}catch(e){console.warn(e);}}}
 function buildSnow(){const N=1800,g=new THREE.BufferGeometry(),a=new Float32Array(N*3);for(let i=0;i<N;i++){a[i*3]=rnd(-60,60);a[i*3+1]=rnd(0,45);a[i*3+2]=rnd(-60,60);}g.setAttribute('position',new THREE.BufferAttribute(a,3));
@@ -7749,6 +7752,250 @@ function brHideTownsfolk(){if(!match||match.mode!=='br'||!world)return;if(world.
  try{if(typeof PG!=='undefined'&&PG.npcs)PG.npcs.forEach(n=>hide(n.root||(n.c&&n.c.root)||(n.char&&n.char.root)));}catch(e){}
  try{for(const p of peds)hide(p.char.root);}catch(e){}}
 {const _umB=updateMode;updateMode=function(dt){_umB(dt);try{if(match&&match.mode==='br'){if(world&&!world._brHid&&match.t>.5)brHideTownsfolk();if(peds.length){for(const p of peds)world.dyn.remove(p.char.root);peds.length=0;}}}catch(e){}};}
+/* ================= STORY MAP — "Echo Canyon": an abandoned valley between giant rock walls. Grassy floor with dirt trails, round bunker bases, grey ruins of an old alien-tech outpost glowing blue, and a crumbling stone fortress on the beach with a giant broken ring. Original design. ================= */
+MAPS.canyon={name:'Echo Canyon',desc:'Story only · abandoned canyon valley',seed:141,forest:1,story:1,modes:['story'],sun:[.45,.62,.4],sky:[0x4a78b8,0xf2dcb4,0x8a6a4a],fog:0xe2cfa8,fogD:[320,2100],sunCol:0xfff0d0,sunI:3.0,hemi:[0xf4e4c8,0x5a4a30,1.0],grass:[0x5f7a34,0x7f8a40],sand:0xdcc596,night:0,water:0x2a6a7a,exp:1.0,ui:'linear-gradient(160deg,#8a5a34,#2a3a1a)'};
+const sxc=z=>110*Math.sin(z/260)+40*Math.sin(z/97);
+const SM={camp:{x:sxc(600),z:600,r:26},relay:{x:sxc(400)-80,z:400,r:22},nest:{x:sxc(220)+70,z:220,r:20},basin:{x:sxc(10),z:10,r:34},ruins:{x:sxc(-200)-70,z:-200,r:38},arena:{x:sxc(-390)+60,z:-390,r:30},fort:{x:sxc(-610),z:-610,r:34}};
+const STORY_CLEAR={x:SM.camp.x,z:SM.camp.z,w:60,d:40};
+const STRAIL=['camp','relay','nest','basin','ruins','arena','fort'].map(k=>SM[k]);
+function sFloor(x,z){return 12+7*fbm(x*.006+4.1,z*.006-2.3,3)+3*fbm(x*.022,z*.022,2);}
+function storyH(x,z){const xc=sxc(z),w=215+60*Math.sin(z/170+1)+28*fbm(z*.004,1.3,2),d=Math.abs(x-xc);let h=sFloor(x,z);
+ for(const k in SM){const p=SM[k];const f=1-smooth(p.r,p.r+22,Math.hypot(x-p.x,z-p.z));if(f>0){const ph=k==='arena'?sFloor(p.x,p.z)-4:k==='fort'?6:k==='ruins'||k==='relay'?sFloor(p.x,p.z)+5:sFloor(p.x,p.z);h=lerp(h,ph,f);}}
+ /* rocky rises around the ruins and relay */for(const k of['ruins','relay']){const p=SM[k];const dd=Math.hypot(x-p.x,z-p.z);if(dd>p.r+8&&dd<p.r+60)h+=Math.max(0,fbm(x*.05,z*.05,2)+.2)*9*(1-smooth(p.r+30,p.r+60,dd));}
+ const cliff=smooth(w-30,w+25,d)*(1-smooth(-600,-700,z)*.85);const top=125+40*fbm(x*.004+9,z*.004,3)+8*fbm(x*.03,z*.03,2);h=lerp(h,top,cliff);
+ h=lerp(h,top,smooth(830,920,z));/* north wall */
+ const beach=smooth(-650,-760,z);h=lerp(h,-7,beach*(1-cliff));return h;}
+{const _fh=forestH;forestH=function(x,z,sd,pk,pads){if(world&&world.MP.story)return storyH(x,z);return _fh(x,z,sd,pk,pads);};}
+function sTrailD(x,z){let best=1e9;for(let i=0;i<STRAIL.length-1;i++){const a=STRAIL[i],b=STRAIL[i+1];const vx=b.x-a.x,vz=b.z-a.z,L=vx*vx+vz*vz;let t=((x-a.x)*vx+(z-a.z)*vz)/L;t=Math.max(0,Math.min(1,t));const px=a.x+vx*t+Math.sin(t*9+i)*14,pz=a.z+vz*t;best=Math.min(best,Math.hypot(x-px,z-pz));}return best;}
+const _sc={rock:new THREE.Color(0x9a6440),rock2:new THREE.Color(0x7a4a30),dirt:new THREE.Color(0xc09a64),grass:new THREE.Color(0x5f7a34),grass2:new THREE.Color(0x86904a),sand:new THREE.Color(0xdcc596),pad:new THREE.Color(0x8a8070)};
+function storyColor(c,x,z,h,ny,n){if(h<4.5){c.copy(_sc.sand);return;}c.copy(_sc.grass).lerp(_sc.grass2,n);const td=sTrailD(x,z)+n*4;if(td<9)c.lerp(_sc.dirt,1-smooth(4,9,td));
+ if(fbm(x*.008+2,z*.008,2)>.25)c.lerp(_sc.dirt,.45);if(ny<.8||h>40){const band=Math.sin(h*.18+n*3)*.5+.5;const r=_sc.rock.clone().lerp(_sc.rock2,band);c.lerp(r,Math.max(smooth(.8,.6,ny),smooth(40,70,h)));}
+ for(const k in SM){const p=SM[k];if(Math.hypot(x-p.x,z-p.z)<p.r*.75&&k!=='arena')c.lerp(_sc.pad,.35);}}
+/* ---------- buildings ---------- */
+const SMAT={};function smat(){if(SMAT.stone)return SMAT;Object.assign(SMAT,{stone:stdMat(0x9c8a6a,.95),stone2:stdMat(0x7f705a,.95),metal:stdMat(0x5c636c,.55,.6),metal2:stdMat(0x41474f,.6,.55),dark:stdMat(0x24282e,.7,.3),glow:glowMat(0x3ec7ff,1.8),glowG:glowMat(0x5fff9a,1.6),glowP:glowMat(0xb04fff,1.8),bunker:stdMat(0x6e6a60,.9,.1),bunker2:stdMat(0x4e4a42,.9,.1),rockM:stdMat(0x8a8478,.95),pine:stdMat(0x2a4a24,.9),bark:stdMat(0x4a3424,.95),dead:stdMat(0x6a5a48,.95)});return SMAT;}
+function sB(w,h,d,x,y,z,m,col=true,ry=0){const o=mesh(box(w,h,d),m);o.position.set(x,y+h/2,z);o.rotation.y=ry;world.scene.add(o);if(col){if(ry){const c=Math.abs(Math.cos(ry)),s=Math.abs(Math.sin(ry));const hw=(w*c+d*s)/2,hd=(w*s+d*c)/2;addCollider(x-hw,x+hw,z-hd,z+hd,y+h,{bot:y-.5});}else addCollider(x-w/2,x+w/2,z-d/2,z+d/2,y+h,{bot:y-.5});}return o;}
+function sStairs(x0,z0,y0,dx,dz,n,step,w,m){for(let i=0;i<n;i++){const x=x0+dx*i,z=z0+dz*i;sB(Math.abs(dz)>0?w:1.2,(i+1)*step,Math.abs(dx)>0?w:1.2,x,y0,z,m);}}
+function roundBase(p,enemy){const M=smat(),y=styY(p.x,p.z),R=15,H=5.2;const body=mesh(new THREE.CylinderGeometry(R,R+1.2,H,28),M.bunker);body.position.set(p.x,y+H/2,p.z);world.scene.add(body);const band=mesh(new THREE.CylinderGeometry(R+.05,R+.05,.6,28,1,true),enemy?M.glowP:M.bunker2);band.position.set(p.x,y+H-.6,p.z);world.scene.add(band);
+ for(let i=-R;i<R;i+=3)for(let j=-R;j<R;j+=3){if(Math.hypot(i+1.5,j+1.5)<R-.5)addCollider(p.x+i,p.x+i+3,p.z+j,p.z+j+3,y+H,{bot:y-.5});}
+ for(let i=0;i<10;i++){const a=i/10*TAU;const b=mesh(box(1.6,1.6,1),M.bunker2);b.position.set(p.x+Math.cos(a)*(R-.6),y+H+.8,p.z+Math.sin(a)*(R-.6));b.rotation.y=-a;world.scene.add(b);addCollider(p.x+Math.cos(a)*(R-.6)-.8,p.x+Math.cos(a)*(R-.6)+.8,p.z+Math.sin(a)*(R-.6)-.8,p.z+Math.sin(a)*(R-.6)+.8,y+H+1.6,{bot:y+H-.2});}
+ for(const a of[0,Math.PI/2,Math.PI,Math.PI*1.5]){const d=mesh(box(3.4,3,.4),M.dark,false);d.position.set(p.x+Math.cos(a)*(R+.75),y+1.5,p.z+Math.sin(a)*(R+.75));d.rotation.y=Math.PI/2-a;world.scene.add(d);}
+ const hatch=mesh(box(4,.15,4),M.dark,false);hatch.position.set(p.x,y+H+.05,p.z);world.scene.add(hatch);sStairs(p.x+R+1,p.z-6,y,1.25,0,5,1.05,3,M.bunker2);
+ if(enemy){for(let i=0;i<5;i++){const a=i/5*TAU+.3;const sp=mesh(new THREE.ConeGeometry(.6,5,6),M.glowP,false);sp.position.set(p.x+Math.cos(a)*(R-3),y+H+2.5,p.z+Math.sin(a)*(R-3));world.scene.add(sp);}}
+ else{const pole=mesh(cyl(.12,.12,7,6),M.metal);pole.position.set(p.x-6,y+H+3.5,p.z-6);world.scene.add(pole);const fl=mesh(box(2.4,1.4,.06),stdMat(0x3a6a3a,.8),false);fl.position.set(p.x-4.8,y+H+6.2,p.z-6);world.scene.add(fl);const bc=mesh(box(.6,.6,.6),M.glowG,false);bc.position.set(p.x,y+H+.6,p.z+5);world.scene.add(bc);}}
+function sciRuins(p,seed){const M=smat(),r=mulberry(seed),y0=styY(p.x,p.z);const parts=[];
+ const tower=(x,z,h,w)=>{const y=styY(x,z);sB(w,h,w,x,y,z,M.metal);sB(w+.6,.8,w+.6,x,y+h,z,M.metal2);for(const s of[-1,1]){const g=mesh(box(.25,h*.7,.12),M.glow,false);g.position.set(x+s*w*.3,y+h*.45,z+w/2+.05);world.scene.add(g);}const win=mesh(box(w*.6,h*.25,.1),M.dark,false);win.position.set(x,y+h*.7,z+w/2+.06);world.scene.add(win);};
+ const wall=(x,z,len,ry,h=5)=>{const y=styY(x,z);const c=Math.cos(ry),s=Math.sin(ry);const seg=len/3;for(let k=0;k<3;k++){if(k===1&&r()<.6){sB(seg,1.2,1.2,x+c*(k-1)*seg,y+h-1.2,z-s*(k-1)*seg,M.metal2,true,ry);continue;}sB(seg,h,1.2,x+c*(k-1)*seg,y,z-s*(k-1)*seg,k%2?M.metal2:M.metal,true,ry);}const st=mesh(box(len,.2,.15),M.glow,false);st.position.set(x,y+h-.6,z);st.rotation.y=ry;world.scene.add(st);};
+ const plat=(x,z,w,d,h)=>{const y=styY(x,z);sB(w,h,d,x,y,z,M.metal2);sB(w+.3,.3,d+.3,x,y+h,z,M.metal);for(const [sx,sz] of[[-1,-1],[1,-1],[-1,1],[1,1]]){const pl=mesh(box(.8,h,.8),M.metal,false);pl.position.set(x+sx*w/2,y+h/2,z+sz*d/2);world.scene.add(pl);}return y+h+.3;};
+ tower(p.x-14,p.z-8,14,6);tower(p.x+16,p.z+10,11,5);tower(p.x+4,p.z-20,9,5);
+ const t1=plat(p.x-4,p.z+6,10,8,4.2),t2=plat(p.x+12,p.z-6,8,8,4.2);const br=mesh(box(8,.4,2.6),M.metal);br.position.set(p.x+4,styY(p.x,p.z)+4.4,p.z);world.scene.add(br);addCollider(p.x,p.x+8,p.z-1.3,p.z+1.3,styY(p.x,p.z)+4.6,{bot:styY(p.x,p.z)+4});
+ sStairs(p.x-4,p.z+11,styY(p.x-4,p.z+11),0,1.2,4,1.05,2.6,M.metal);
+ wall(p.x-20,p.z+14,14,.3);wall(p.x+20,p.z-16,12,-.6);wall(p.x,p.z+24,16,0);wall(p.x+24,p.z+2,10,Math.PI/2);wall(p.x-26,p.z-14,10,Math.PI/2.4);
+ for(let i=0;i<10;i++){const a=r()*TAU,d=10+r()*26,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d,y=styY(x,z);const b=mesh(box(1+r()*2.4,.8+r()*1.6,1+r()*2),r()<.5?M.metal:M.metal2);b.position.set(x,y+.5,z);b.rotation.set(r()*.6,r()*3,r()*.6);world.scene.add(b);}
+ for(let i=0;i<4;i++){const a=r()*TAU,d=8+r()*20,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d,y=styY(x,z);sB(1.2,3+r()*4,1.2,x,y,z,M.metal);const gl=mesh(box(.3,.3,.3),M.glow,false);gl.position.set(x,y+2,z+.62);world.scene.add(gl);}}
+function relayTower(p){const M=smat(),y=styY(p.x,p.z);sB(8,3,8,p.x,y,p.z,M.metal2);sB(4,26,4,p.x,y+3,p.z,M.metal);for(let i=0;i<5;i++){const g=mesh(box(4.1,.25,4.1),M.glow,false);g.position.set(p.x,y+6+i*4.5,p.z);world.scene.add(g);}const dish=mesh(new THREE.CylinderGeometry(3.4,.6,1.4,16,1,true),M.metal2);dish.position.set(p.x,y+30,p.z);dish.rotation.x=.5;world.scene.add(dish);const ant=mesh(cyl(.12,.12,8,6),M.metal,false);ant.position.set(p.x,y+33,p.z);world.scene.add(ant);sciRuins({x:p.x+4,z:p.z+4},5);}
+function fortress(p){const M=smat(),y=6;const W=46;
+ sB(W,11,3,p.x,y,p.z-14,M.stone);sB(3,11,26,p.x-W/2,y,p.z-1,M.stone2);sB(3,9,18,p.x+W/2,y,p.z-5,M.stone2);
+ for(let i=0;i<9;i++){sB(2.2,1.4,3,p.x-W/2+3+i*5,y+11,p.z-14,M.stone2);}
+ sStairs(p.x-14,p.z-11.2,y,1.1,0,10,1.1,2.4,M.stone);
+ const tw=mesh(new THREE.CylinderGeometry(6,6.5,15,16),M.stone);tw.position.set(p.x-W/2-2,y+7.5,p.z+14);world.scene.add(tw);addCollider(p.x-W/2-7,p.x-W/2+3,p.z+9,p.z+19,y+15,{bot:y-.5});const twt=mesh(new THREE.CylinderGeometry(6.6,6.6,1,16),M.stone2);twt.position.set(p.x-W/2-2,y+15.3,p.z+14);world.scene.add(twt);
+ sStairs(p.x-W/2+5,p.z+20,y,0,-1.1,12,1.15,2.4,M.stone2);
+ /* arch gate */sB(3,9,3,p.x+8,y,p.z+12,M.stone);sB(3,9,3,p.x+18,y,p.z+12,M.stone);sB(13,2.4,3,p.x+13,y+9,p.z+12,M.stone2);
+ /* broken pier into the sea */const pier=mesh(box(4,1.6,40),M.stone2);pier.position.set(p.x+20,y-2.4,p.z+-28);pier.rotation.x=-.08;pier.rotation.y=.3;world.scene.add(pier);
+ /* rubble */const r=mulberry(9);for(let i=0;i<16;i++){const a=r()*TAU,d=6+r()*30,x=p.x+Math.cos(a)*d,z=p.z+10+Math.sin(a)*d;const b=mesh(box(1+r()*2.6,1+r()*2,1+r()*2),r()<.5?M.stone:M.stone2);b.position.set(x,styY(x,z)+.6,z);b.rotation.set(r()*.8,r()*3,r()*.8);world.scene.add(b);}
+ /* the giant broken ring behind the wall */const R=19,rc=p.z-24;const ring=mesh(new THREE.TorusGeometry(R,1.3,10,56,Math.PI*1.55),M.metal2);ring.position.set(p.x,y+12,rc);ring.rotation.z=-.4;world.scene.add(ring);
+ const hub=mesh(cyl(2.6,2.6,2.4,16).rotateX(Math.PI/2),M.metal);hub.position.set(p.x,y+12,rc);world.scene.add(hub);for(let i=0;i<3;i++){const a=i/3*TAU+.5;const sp=new THREE.Group();sp.position.set(p.x,y+12,rc);sp.rotation.z=a;const bl=mesh(box(1.4,R-2,1),M.metal);bl.position.y=(R-2)/2;sp.add(bl);const pad=mesh(box(4,7,1.4),stdMat(0xc8ccd0,.4,.7));pad.position.y=R*.55;sp.add(pad);world.scene.add(sp);}
+ sB(6,6,6,p.x,y,rc,M.stone2);for(const s of[-1,1]){const leg=mesh(box(2,14,2),M.stone);leg.position.set(p.x+s*(R+.5),y+5,rc);leg.rotation.z=s*.12;world.scene.add(leg);}}
+function arenaRing(p){const M=smat(),y=styY(p.x,p.z);for(let i=0;i<14;i++){const a=i/14*TAU;const x=p.x+Math.cos(a)*(p.r-2),z=p.z+Math.sin(a)*(p.r-2);if(i%5===2)continue;sB(4,4+((i*7)%4),2,x,styY(x,z),z,i%2?M.metal:M.stone2,true,-a+Math.PI/2);}for(let i=0;i<4;i++){const a=i/4*TAU+.4;const x=p.x+Math.cos(a)*10,z=p.z+Math.sin(a)*10;sB(3,2,3,x,y,z,M.metal2);}}
+function sNature(){const M=smat(),r=mulberry(4242),sc=world.scene;const rockG=new THREE.DodecahedronGeometry(1,1),pineG=mergeGeos([[new THREE.CylinderGeometry(.18,.28,2,6),mat4(0,1,0)],[new THREE.ConeGeometry(1.6,3.2,7),mat4(0,3.2,0)],[new THREE.ConeGeometry(1.25,2.6,7),mat4(0,4.6,0)],[new THREE.ConeGeometry(.85,2.1,7),mat4(0,5.8,0)]]);
+ const rocks=[],pines=[];const near=(x,z,m)=>{for(const k in SM){const p=SM[k];if(Math.hypot(x-p.x,z-p.z)<p.r+m)return true;}return sTrailD(x,z)<8;};
+ for(let i=0;i<900;i++){const z=r()*1500-700,x=sxc(z)+(r()-.5)*560,h=groundH(x,z);if(h<4)continue;if(near(x,z,6))continue;const s=h>40?2+r()*5:.6+r()*2.4;rocks.push([x,h-s*.25,z,s,r()*3]);if(s>1.6&&h<40)addCollider(x-s*.7,x+s*.7,z-s*.7,z+s*.7,h+s*.9,{bot:h-1});}
+ for(let i=0;i<700;i++){const z=r()*1500-700,x=sxc(z)+(r()-.5)*640,h=groundH(x,z);if(h<8||near(x,z,10))continue;const edge=h>35&&h<150;if(!edge&&r()>.12)continue;pines.push([x,h,z,.8+r()*.8]);}
+ const im=new THREE.InstancedMesh(rockG,M.rockM,rocks.length);rocks.forEach(([x,y,z,s,ry],k)=>im.setMatrixAt(k,mat4(x,y,z,r()*.5,ry,r()*.5,s,s*.75,s)));im.castShadow=im.receiveShadow=true;sc.add(im);
+ const ip=new THREE.InstancedMesh(pineG,M.pine,pines.length);pines.forEach(([x,y,z,s],k)=>ip.setMatrixAt(k,mat4(x,y,z,0,r()*3,0,s,s,s)));ip.castShadow=true;sc.add(ip);
+ const deadG=mergeGeos([[new THREE.CylinderGeometry(.18,.3,4,6),mat4(0,2,0)],[new THREE.CylinderGeometry(.06,.1,1.8,5),mat4(.5,3.4,0,0,0,-.8)],[new THREE.CylinderGeometry(.06,.1,1.5,5),mat4(-.45,3.1,.2,0,0,.9)],[new THREE.CylinderGeometry(.05,.08,1.2,5),mat4(0,3.9,.4,.8,0,0)]]);const dl=[];for(let i=0;i<60;i++){const z=r()*1300-650,x=sxc(z)+(r()-.5)*360,h=groundH(x,z);if(h<5||h>30||near(x,z,6))continue;dl.push([x,h,z]);}const idt=new THREE.InstancedMesh(deadG,M.dead,dl.length);dl.forEach(([x,y,z],k)=>idt.setMatrixAt(k,mat4(x,y,z,0,r()*3,0,1.2,1.2,1.2)));sc.add(idt);
+ const palmG=mergeGeos([[new THREE.CylinderGeometry(.18,.26,6,6),mat4(0,3,0,0,0,.12)],[new THREE.ConeGeometry(2.2,.8,7),mat4(.4,6.1,0)]]);const pl=[];for(let i=0;i<30;i++){const x=SM.fort.x+(r()-.5)*160,z=SM.fort.z-40+(r()-.5)*70,h=groundH(x,z);if(h<1||h>9||Math.hypot(x-SM.fort.x,z-SM.fort.z)<34)continue;pl.push([x,h,z]);}const ipl=new THREE.InstancedMesh(palmG,stdMat(0x3a6a2a,.9),pl.length);pl.forEach(([x,y,z],k)=>ipl.setMatrixAt(k,mat4(x,y,z,0,r()*3,0,1,1,1)));sc.add(ipl);}
+function buildStoryWorld(){smat();const before=new Set(world.scene.children);roundBase(SM.camp,false);roundBase(SM.nest,true);relayTower(SM.relay);sciRuins(SM.ruins,17);sciRuins({x:SM.basin.x-28,z:SM.basin.z+30},31);arenaRing(SM.arena);fortress(SM.fort);sNature();
+ try{mergeStatic(world.scene.children.filter(o=>!before.has(o)&&o.isMesh&&!o.isInstancedMesh));}catch(e){console.warn(e);}}
+{const _bn=buildNature;buildNature=function(R,MP){if(MP.story){buildStoryWorld();return;}return _bn(R,MP);};}
+{const _bo=buildOutpost;buildOutpost=function(){if(world.MP.story)return;return _bo();};}
+{const _ss=spawnStatics;spawnStatics=function(){if(world&&world.MP.story){if(world.staticsDone)return;world.staticsDone=1;const C=SM.camp;spawnVehicle('raptor9',C.x-24,C.z-24,Math.PI,{color:0x4a5a34});spawnVehicle('raptor9',C.x-30,C.z-18,Math.PI,{color:0x4a5a34});spawnVehicle('suv',C.x+26,C.z-22,Math.PI,{color:0x3a4a2a});return;}return _ss();};}
+/* ================= STORY MODE — "STORMFALL: FIRST CONTACT" · the Vorr invade Paradise Isles · 8 missions + 6 side quests · VEGA the island defense AI on your radio · checkpoints · bosses · story scenes. All original characters. ================= */
+/* ---------- alien looks (original designs) ---------- */
+NEWHEADS.vorr=function(add,m){const sk=m.skin,eye=new THREE.MeshStandardMaterial({color:0x050508,emissive:m.glow?m.glow.color:0x39ffb0,emissiveIntensity:.35,roughness:.1,metalness:.6});
+ add(sph(.14,18,14),sk,0,.03,-.01,.95,1.22,1.05);add(sph(.1,14,10),sk,0,-.06,.04,.8,.7,.9);for(const s of[-1,1]){const e=add(sph(.05,12,10),eye,s*.055,.02,.105,1.15,.75,.6);e.rotation.z=s*.45;}
+ for(const s of[-1,1]){const f=add(new THREE.ConeGeometry(.025,.14,6),m.accent,s*.09,.15,-.04);f.rotation.z=-s*.6;f.rotation.x=-.4;}add(box(.06,.015,.02),M.dark,0,-.085,.12);};
+NEWHEADS.vorr_brute=function(add,m){const sk=m.skin;add(sph(.16,18,14),sk,0,.0,0,1.15,.95,1.05);add(box(.26,.07,.14),m.accent,0,.05,.07);for(const s of[-1,1]){add(sph(.03,8,6),m.glow||M.eye,s*.06,.05,.145);const h=add(new THREE.ConeGeometry(.045,.2,8),m.accent,s*.13,.14,-.02);h.rotation.z=-s*.7;}add(box(.14,.04,.05),M.dark,0,-.07,.13);};
+NEWHEADS.vorr_crown=function(add,m){NEWHEADS.vorr(add,m);for(let i=0;i<7;i++){const a=(i/6-.5)*2.2;const c=add(new THREE.ConeGeometry(.022,.16+(i===3?.08:0),6),m.glow||m.accent,Math.sin(a)*.12,.2+Math.cos(a)*.03,-Math.cos(a)*.05);c.rotation.z=-a*.5;}};
+Object.assign(NPC,{
+ vorr_grunt:{c:{skin:0x7a62d8,top:0x2a2140,pants:0x2a2140,vest:0x3d2f63,boots:0x161220,gloves:0x7a62d8,head:'vorr',hc:0x7a62d8,accent:0x39ffb0,glow:0x39ffb0}},
+ vorr_brute:{c:{skin:0x5a4aa0,top:0x1c1830,pants:0x1c1830,vest:0x4a3a7a,boots:0x0e0c16,gloves:0x5a4aa0,head:'vorr_brute',hc:0x5a4aa0,accent:0x9a7aff,glow:0xff4fd8,bulk:1}},
+ vorr_marksman:{c:{skin:0x4fa08a,top:0x16241f,pants:0x16241f,vest:0x22382f,boots:0x0c1410,gloves:0x4fa08a,head:'vorr',hc:0x4fa08a,accent:0xffd23f,glow:0xffd23f}},
+ vorr_overlord:{c:{skin:0x9a5ce8,top:0x140c22,pants:0x140c22,vest:0x5a2a9a,boots:0x0a0612,gloves:0x9a5ce8,head:'vorr_crown',hc:0x9a5ce8,accent:0xffd23f,glow:0xff4fd8,bulk:1,cape:0x2a0f4a}}});
+const VORR={grunt:{skin:'vorr_grunt',hp:80,dmg:5,acc:.22,range:100,name:'Vorr Drone'},brute:{skin:'vorr_brute',hp:240,armor:60,dmg:9,acc:.25,range:90,scale:1.3,name:'Vorr Brute'},marksman:{skin:'vorr_marksman',hp:110,dmg:13,acc:.42,range:220,engage:60,name:'Vorr Marksman'},
+ boss_brute:{skin:'vorr_brute',hp:2200,armor:200,dmg:12,acc:.3,range:120,scale:2.2,name:'GORRAK THE BRUTE',boss:1},boss_marks:{skin:'vorr_marksman',hp:900,armor:100,dmg:16,acc:.5,range:260,engage:70,scale:1.5,name:'SKYE-EYE, VORR MARKSMAN',boss:1},
+ boss_over:{skin:'vorr_overlord',hp:4200,armor:400,dmg:14,acc:.32,range:150,scale:2.6,name:'THE VORR OVERLORD',boss:1}};
+/* ---------- story content ---------- */
+const SQ=(()=>{const xz=a=>({x:a[0],z:a[1]});const C_=SM.camp,RL=SM.relay,NS=SM.nest,BS=SM.basin,RU=SM.ruins,AR=SM.arena,FT=SM.fort;const o=(p,dx,dz)=>[Math.round(p.x+dx),Math.round(p.z+dz)];
+return{
+ m1:{n:'1 · First Contact',d:'Strange lights crash into the valley below Camp Halcyon. Find out what they are.',reward:3000,start:[...o(C_,0,-24),Math.PI],
+  intro:[['📻','RADIO','…Camp Halcyon, multiple objects falling into Echo Canyon. This is not a drill.'],['🛰️','VEGA','Hi. I\'m VEGA, the outpost\'s defense AI. This canyon was abandoned years ago. Now something just crashed into it.'],['🎖️','CAPTAIN RHEE','Rookie, take your squad down the trail and see what landed. Okoye, Price, Tran, you\'re with the rookie.']],
+  steps:[{t:'go',...xz(o(C_,-10,-110)),r:12,label:'Crash site',obj:'Head down the trail to the crash site',say:['Stay on the trail. Your squad will follow you.']},
+   {t:'kill',...xz(o(C_,-10,-130)),spawn:[['grunt',6,...o(C_,-10,-135),22]],obj:'Defeat the aliens',say:['Those are NOT tourists. Weapons free!','They call themselves the Vorr. Their radio chatter is… rude.']},
+   {t:'hold',...xz(o(C_,-10,-130)),secs:3,label:'Pod',obj:'Scan the alien pod (hold E)',text:'Hold E to scan the pod',say:['Walk up to the pod and hold E. I\'ll do the science part.']}],
+  outro:[['🛰️','VEGA','Scan complete. The pod is a beacon. It\'s calling more of them here.'],['🛰️','VEGA','Their signal is being boosted by the old Relay Tower in the ruins. We need it back.']]},
+ m2:{n:'2 · Signal Lost',d:'The Vorr took the old Relay Tower. Take it back and restore power.',reward:4000,start:[...o(RL,40,90),Math.PI],
+  intro:[['🎖️','CAPTAIN RHEE','The Vorr are jamming every radio from the Relay Tower. Get it back online.'],['🛰️','VEGA','Nobody\'s used that tower in years. I hope it still has buttons.']],
+  steps:[{t:'kill',...xz(o(RL,0,30)),spawn:[['grunt',7,...o(RL,10,30),24],['marksman',1,...o(RL,-20,10),6]],obj:'Clear the aliens around the Relay Tower',say:['Watch the one with the long rifle. Marksmen hit hard from far away.']},
+   {t:'hold',...xz(o(RL,0,-9)),secs:3,label:'Tower power',obj:'Restore tower power (hold E)',text:'Hold E to restore power',say:['Power switch is at the base of the tower.']},
+   {t:'defend',...xz(o(RL,0,-14)),r:18,secs:45,wave:[['grunt',3]],every:12,obj:'Defend the tower while it reboots',say:['Rebooting… they noticed. Hold the area!']}],
+  outro:[['🛰️','VEGA','Radios are back! And… oh no. I can see their ships. Lots of ships.'],['🎖️','CAPTAIN RHEE','They\'re planting energy pylons in the Basin. If those finish charging, the whole canyon goes dark.']]},
+ m3:{n:'3 · Pylons in the Basin',d:'Destroy the Vorr energy pylons in the middle of the canyon.',reward:5000,start:[...o(BS,60,90),Math.PI],
+  intro:[['🛰️','VEGA','Three pylons in the Basin, each one guarded. Shoot the glowing crystal on top until it shatters.']],
+  steps:[{t:'destroy',targets:[o(BS,-20,-12),o(BS,24,8),o(BS,0,26)],hp:8,spawn:[['grunt',4,...o(BS,-20,-12),14],['grunt',4,...o(BS,24,8),14],['brute',1,...o(BS,0,26),8]],obj:'Destroy the energy pylons',say:['Shoot the crystals! Eight hits each should do it.','That big one is a Brute. Keep moving and keep shooting.']}],
+  outro:[['🛰️','VEGA','Pylons down! You\'re kind of amazing.'],['🎖️','CAPTAIN RHEE','Bad news. A patrol went missing near the Vorr Nest. They took over the old east bunker.']]},
+ m4:{n:'4 · Lost Patrol',d:'Storm the Vorr Nest and rescue three captured soldiers.',reward:6000,start:[...o(NS,-70,80),Math.PI*.75],
+  intro:[['🎖️','CAPTAIN RHEE','Three of our soldiers are held at the Vorr Nest, the old round bunker on the east side. Get them out. Nobody gets left behind.']],
+  steps:[{t:'kill',...xz(o(NS,-26,26)),spawn:[['grunt',6,...o(NS,-24,24),14],['marksman',2,...o(NS,0,0),4]],obj:'Clear the aliens at the Vorr Nest',say:['There\'s a marksman on the roof. Take him out first.']},
+   {t:'rescue',pts:[o(NS,-22,-2),o(NS,2,-22),o(NS,22,4)],obj:'Rescue the captured soldiers',text:'Hold E to free the soldier',say:['They\'re tied up by the bunker walls. Hold E to free each one.']},
+   {t:'kill',...xz(o(NS,-30,30)),spawn:[['grunt',5,...o(NS,-40,40),18],['brute',1,...o(NS,-30,34),5]],obj:'Hold off the ambush!',say:['Ambush! Protect the soldiers!']}],
+  outro:[['🛰️','VEGA','Everyone\'s safe. One of them asked if you\'re single. I said you\'re busy saving the world.'],['🛰️','VEGA','I\'m tracking something huge heading for the old crater. Huge huge.']]},
+ m5:{n:'5 · The Brute',d:'Boss fight! Stop Gorrak the Brute in the crater.',reward:8000,start:[...o(AR,0,60),Math.PI],boss:1,
+  intro:[['👾','GORRAK','TINY HUMAN. GORRAK WILL SMASH YOUR LITTLE CANYON.'],['🛰️','VEGA','That\'s Gorrak. He\'s their biggest warrior. He\'s also yelling. A lot.'],['🛰️','VEGA','Keep your distance, aim for the head, and use the stone pillars for cover.']],
+  steps:[{t:'boss',kind:'boss_brute',...xz(o(AR,0,0)),adds:[['grunt',3],['brute',1]],obj:'Defeat Gorrak the Brute',say:['Here he comes!','He\'s calling for help! Take out his guards too.']}],
+  outro:[['👾','GORRAK','GORRAK… IS… SLEEPY…'],['🛰️','VEGA','Gorrak is down! I found a map in his armor. The Vorr hid power cores in the Silent Ruins.']]},
+ m6:{n:'6 · The Silent Ruins',d:'Grab four Vorr power cores from the ancient ruins while marksmen watch.',reward:8000,start:[...o(RU,80,60),Math.PI*1.25],
+  intro:[['🛰️','VEGA','Those cores power their mothership. Grab all four and its shields go down.'],['🎖️','CAPTAIN RHEE','Marksmen are up in the ruins. Use the walls for cover. Move fast.']],
+  steps:[{t:'collect',items:[o(RU,-30,26),o(RU,28,-28),o(RU,-34,-22),o(RU,30,30)],spawn:[['marksman',2,...o(RU,-14,-8),4],['marksman',1,...o(RU,16,10),4],['grunt',4,...o(RU,0,20),20]],obj:'Collect the Vorr power cores',say:['The cores glow green. Just walk into them.','Marksmen up high! Keep moving!']}],
+  outro:[['🛰️','VEGA','All four cores! Their mothership just flickered. They\'re angry now.'],['🎖️','CAPTAIN RHEE','They\'re sending everything at Camp Halcyon. This is our last stand.']]},
+ m7:{n:'7 · Last Stand',d:'Defend Camp Halcyon against the biggest wave yet.',reward:10000,start:[...o(C_,0,-24),Math.PI],
+  intro:[['🎖️','CAPTAIN RHEE','Every Vorr in the canyon is heading for camp. We hold for ninety seconds and the dropships arrive.'],['🛰️','VEGA','I believe in you. Also, I have no other plan.']],
+  steps:[{t:'defend',...xz(o(C_,0,-26)),r:24,secs:90,wave:[['grunt',4],['brute',1],['marksman',1]],every:15,obj:'Hold Camp Halcyon',say:['Wave incoming!','Stay inside the circle! The timer only counts while you\'re in it.','Halfway there! Keep going!']}],
+  outro:[['🎖️','CAPTAIN RHEE','Dropships are here! We held! Rookie, you\'re not a rookie anymore.'],['🛰️','VEGA','The Overlord just landed its mothership in the Basin. This ends now.']]},
+ m8:{n:'8 · Mothership',d:'Final boss! Defeat the Vorr Overlord at its mothership in the Basin.',reward:20000,start:[...o(BS,10,110),Math.PI],boss:1,final:1,
+  intro:[['👾','THE OVERLORD','Little defender. You broke my pylons. You beat my champion. You stole my cores.'],['👾','THE OVERLORD','Now I will take this canyon myself.'],['🛰️','VEGA','Its shields are weak without the cores. This is our shot. Let\'s finish it — together.']],
+  steps:[{t:'kill',...xz(o(BS,0,60)),spawn:[['grunt',6,...o(BS,0,60),24],['brute',1,...o(BS,14,52),6]],obj:'Break through to the mothership',say:['Clear the way to the ship!']},
+   {t:'boss',kind:'boss_over',...xz(o(BS,0,30)),adds:[['grunt',4],['brute',1],['marksman',2]],obj:'Defeat the Vorr Overlord',say:['There it is! Give it everything!','It\'s summoning guards!','Its armor is cracking! Almost there!']}],
+  outro:[['👾','THE OVERLORD','Impossible… one tiny defender…'],['🛰️','VEGA','The Overlord is down. The Vorr ships are leaving. You saved Echo Canyon.'],['🎖️','CAPTAIN RHEE','On behalf of everyone at Camp Halcyon: thank you, hero.'],['🛰️','VEGA','Best partner ever. Same time next invasion? 😊'],['🎬','THE END','Thanks for playing STORMFALL: First Contact. Side quests are still out there!']]},
+ /* side quests */
+ s1:{side:1,after:'m1',n:'Side · Supply Drop',d:'A supply crate landed near the trail. Guard it for 60 seconds.',reward:2500,start:[...o(C_,30,-60),Math.PI],
+  intro:[['🎖️','CAPTAIN RHEE','A supply drop landed just down the trail. The Vorr want it. Guard it until our pickup crew arrives.']],
+  steps:[{t:'defend',...xz(o(C_,40,-90)),r:16,secs:60,wave:[['grunt',3]],every:12,obj:'Guard the supply drop',say:['Here they come!']}],outro:[['🎖️','CAPTAIN RHEE','Supplies secured. Good work.']]},
+ s2:{side:1,after:'m2',n:'Side · Scrap Hunter',d:'Collect six pieces of Vorr scrap scattered across the valley.',reward:3000,start:[...o(RL,60,-60),Math.PI],
+  intro:[['🛰️','VEGA','Their crashed drones left scrap all over the valley. Bring me six pieces and I can study their tech.']],
+  steps:[{t:'collect',items:[o(RL,60,-110),o(RL,120,-150),o(RL,20,-190),o(RL,90,-230),o(RL,150,-90),o(RL,-20,-140)],spawn:[['grunt',5,...o(RL,70,-160),70]],obj:'Collect the Vorr scrap',say:['Check your map. Each piece is marked.']}],outro:[['🛰️','VEGA','Ooh, shiny alien parts. Science time!']]},
+ s3:{side:1,after:'m3',n:'Side · Drone Swarm',d:'Shoot down five Vorr scout drones circling the Silent Ruins.',reward:3500,start:[...o(RU,60,90),Math.PI*1.2],
+  intro:[['🛰️','VEGA','Five scout drones are spying on us from above the ruins. Shoot them out of the sky.']],
+  steps:[{t:'destroy',drones:1,targets:[o(RU,-10,0),o(RU,40,-30),o(RU,-50,20),o(RU,20,50),o(RU,60,30)],hp:3,obj:'Shoot down the scout drones',say:['They move! Lead your shots.']}],outro:[['🛰️','VEGA','Sky\'s clear. No more spying.']]},
+ s4:{side:1,after:'m4',n:'Side · Beach Patrol',d:'Clear the Vorr off the beach by Ringfall Fortress.',reward:4000,start:[...o(FT,60,60),Math.PI],
+  intro:[['🎖️','CAPTAIN RHEE','The Vorr are camping on the beach by the old fortress with the giant broken ring. Clear them out.']],
+  steps:[{t:'kill',...xz(o(FT,40,20)),spawn:[['grunt',8,...o(FT,45,15),28],['brute',2,...o(FT,30,24),10]],obj:'Clear the beach',say:['Beach is crawling with them.']}],outro:[['🎖️','CAPTAIN RHEE','Beach is ours again. Good work.']]},
+ s5:{side:1,after:'m5',n:'Side · Lost Pup',d:'Biscuit, the camp dog, ran off during the attack. Follow the clues and find him.',reward:3000,start:[...o(C_,0,-24),Math.PI],
+  intro:[['🛰️','VEGA','Biscuit, the camp dog, ran off when the pods landed. Let\'s find him. Follow the clues I mark.']],
+  steps:[{t:'go',...xz(o(C_,-40,-80)),r:6,label:'Paw prints',obj:'Follow the paw prints',say:['Paw prints! He went this way.']},{t:'go',...xz(o(RL,30,40)),r:6,label:'Chewed ball',obj:'Follow the trail',say:['A chewed-up ball. We\'re close.']},
+   {t:'kill',...xz(o(RL,50,-30)),spawn:[['grunt',4,...o(RL,50,-30),14]],obj:'Scare off the aliens near Biscuit',say:['I hear barking! And… aliens. Of course.']},{t:'hold',...xz(o(RL,50,-30)),secs:2,label:'Biscuit',obj:'Pick up Biscuit (hold E)',text:'Hold E to pick up Biscuit',pup:1,say:['There he is!']}],
+  outro:[['🛰️','VEGA','Biscuit is home! He licked the whole camera. Worth it.']]},
+ s6:{side:1,after:'m6',n:'Side · Marksman Duel',d:'Boss fight! A Vorr sharpshooter has taken Ringfall Fortress.',reward:6000,start:[...o(FT,70,70),Math.PI*1.1],boss:1,
+  intro:[['👾','SKYE-EYE','I never miss, defender.'],['🛰️','VEGA','Skye-Eye, their best sniper, is hiding in the fortress. Use the walls for cover, get close, or out-snipe it.']],
+  steps:[{t:'boss',kind:'boss_marks',...xz(o(FT,20,24)),adds:[['grunt',3]],obj:'Defeat Skye-Eye',say:['Stay behind cover between shots!','It\'s calling backup!']}],outro:[['👾','SKYE-EYE','…I missed.'],['🛰️','VEGA','Best shot in the canyon: you.']]},};})();
+const STORY_MAIN=['m1','m2','m3','m4','m5','m6','m7','m8'],STORY_SIDE=['s1','s2','s3','s4','s5','s6'];
+const storySave=()=>{SAVE.story??={done:[],side:[]};SAVE.story.done??=[];SAVE.story.side??=[];return SAVE.story;};
+{const _nsdS=newSaveDefaults;newSaveDefaults=function(){_nsdS.apply(this,arguments);try{storySave();}catch(e){}};}
+function storyUnlocked(id){const q=SQ[id],S=storySave();if(!q)return false;if(q.side)return S.done.includes(q.after);const i=STORY_MAIN.indexOf(id);return i===0||S.done.includes(STORY_MAIN[i-1]);}
+/* ---------- mode registration ---------- */
+{const old=Object.entries(MODES);for(const [k] of old)delete MODES[k];MODES.story={name:'Story',desc:'Alien invasion! 8 missions, bosses & side quests.',ui:'linear-gradient(160deg,#3a1d7a,#0a2a3a)'};for(const [k,v] of old)MODES[k]=v;}
+{const _mo=mapOK;mapOK=function(id,mode){if(mode==='story')return id==='canyon';return _mo(id,mode);};}
+{const _ml=modeLabel;modeLabel=function(c){if(c.mode!=='story')return _ml(c);const q=SQ[c.storyId]||SQ.m1;return{name:'Story',sub:q.n.replace(/^Side · /,'Side quest · ')+' · Echo Canyon'};};}
+{const _rmm=renderModeModal;renderModeModal=function(){const c=draftCfg;if(c&&c.mode==='story'){c.map='canyon';if(!SQ[c.storyId]||!storyUnlocked(c.storyId))c.storyId=STORY_MAIN.find(id=>storyUnlocked(id)&&!storySave().done.includes(id))||'m1';}_rmm();if(!c||c.mode!=='story')return;
+ const S=storySave(),btn=id=>{const q=SQ[id],ok=storyUnlocked(id),done=(q.side?S.side:S.done).includes(id);return`<button class="opt${c.storyId===id?' on':''}" data-sty="${id}" ${ok?'':'disabled style="opacity:.45"'}>${ok?'':'🔒 '}${done?'✅ ':''}${q.n.replace('Side · ','')}${q.boss?' 👾':''} · ⚡${q.reward.toLocaleString()}</button>`;};
+ const q=SQ[c.storyId];$('#modeOpts').innerHTML=`<p style="opacity:.85;margin:10px 0 4px;font-size:16px">👽 <b>STORMFALL: First Contact</b> — the Vorr have invaded Echo Canyon, an abandoned valley outpost. Your marine squad fights beside you and VEGA, the outpost's defense AI, guides you over the radio. Die and you restart from the last checkpoint.</p><h3>Missions <small>(${S.done.length}/8)</small></h3><div class="opts">${STORY_MAIN.map(btn).join('')}</div><h3>Side quests <small>(${S.side.length}/6)</small></h3><div class="opts">${STORY_SIDE.map(btn).join('')}</div><p style="opacity:.75;margin-top:8px;font-size:16px">${q.d}</p><p style="opacity:.6;font-size:14px">Side quests unlock as you finish missions.</p>`;
+ $$('#modeOpts [data-sty]').forEach(b=>b.onclick=()=>{if(b.disabled)return;c.storyId=b.dataset.sty;renderModeModal();SND.ui();});};}
+/* ---------- HUD: radio, scenes, boss bar ---------- */
+const STY={q:null,id:null,si:-1,step:null,ents:[],objs:[],radio:[],radioT:0,cp:null,firing:false,boss:null,done:false,sayI:0};
+function styHud(){if($('#styRadio'))return;document.body.insertAdjacentHTML('beforeend',`<div id="styRadio" style="position:fixed;left:16px;top:38%;max-width:min(380px,70vw);background:rgba(10,14,30,.86);border:2px solid #6a5cff;border-radius:14px;padding:10px 14px;color:#fff;font:600 16px/1.35 system-ui,sans-serif;z-index:40;display:none;pointer-events:none;box-shadow:0 6px 24px #0008"><b id="styWho" style="color:#9fe0ff"></b> <span id="styTxt"></span></div>
+ <div id="styBoss" style="position:fixed;top:138px;left:50%;transform:translateX(-50%);width:min(520px,80vw);z-index:40;display:none;pointer-events:none;text-align:center;color:#fff;font:800 15px system-ui,sans-serif;text-shadow:0 2px 4px #000"><div id="styBossN"></div><div style="height:14px;background:#0008;border:2px solid #fff6;border-radius:8px;overflow:hidden;margin-top:4px"><div id="styBossBar" style="height:100%;width:100%;background:linear-gradient(90deg,#ff4fd8,#9a5ce8)"></div></div></div>
+ <div id="styScene" class="hidden" style="position:fixed;inset:0;z-index:9000;background:radial-gradient(ellipse at center,#1a1240ee,#05060fee);display:flex;align-items:flex-end;justify-content:center;padding:0 0 9vh"><div style="width:min(760px,92vw);background:rgba(12,16,36,.95);border:2px solid #6a5cff;border-radius:18px;padding:18px 22px;color:#fff;box-shadow:0 10px 40px #000a">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><span id="scPic" style="font-size:44px"></span><div><div id="scTitle" style="font:900 13px system-ui;letter-spacing:2px;opacity:.6"></div><b id="scWho" style="font:900 22px system-ui;color:#9fe0ff"></b></div></div>
+  <p id="scTxt" style="font:600 19px/1.45 system-ui,sans-serif;min-height:56px;margin:4px 0 14px"></p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="scSkip">Skip</button><button class="btn y" id="scNext">Next ▶</button></div><small style="opacity:.55">Space / Enter = next</small></div></div>`);}
+function styScene(lines,title,done){styHud();const el=$('#styScene');let i=0,typ=0,full='';paused=true;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock();el.classList.remove('hidden');
+ const show=()=>{const [pic,who,txt]=lines[i];$('#scPic').textContent=pic;$('#scWho').textContent=who;$('#scTitle').textContent=title||'';full=txt;let n=0;clearInterval(typ);$('#scTxt').textContent='';typ=setInterval(()=>{n+=2;$('#scTxt').textContent=full.slice(0,n);if(n>=full.length)clearInterval(typ);},18);SND.tone(who==='VEGA'?880:who.includes('OVERLORD')||who.includes('GORRAK')||who.includes('SKYE')?180:520,.05,'sine',.05);};
+ const close=()=>{clearInterval(typ);el.classList.add('hidden');removeEventListener('keydown',kh,true);paused=false;done&&done();};
+ const next=()=>{if($('#scTxt').textContent.length<full.length){clearInterval(typ);$('#scTxt').textContent=full;return;}i++;if(i>=lines.length)close();else show();};
+ const kh=e=>{if(el.classList.contains('hidden'))return;if(e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();e.stopImmediatePropagation();next();}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}};
+ addEventListener('keydown',kh,true);$('#scNext').onclick=next;$('#scSkip').onclick=close;show();}
+function styRadio(who,txt){STY.radio.push([who,txt]);}
+function styRadioTick(dt){const el=$('#styRadio');if(!el)return;if(STY.radioT>0){STY.radioT-=dt;if(STY.radioT<=0)el.style.display='none';return;}const n=STY.radio.shift();if(!n)return;$('#styWho').textContent=(n[0]==='VEGA'?'🛰️ ':n[0].includes('RHEE')?'🎖️ ':'📻 ')+n[0]+':';$('#styTxt').textContent=n[1];el.style.display='block';STY.radioT=Math.max(3.2,n[1].split(' ').length*.33+1.2);SND.tone(1100,.04,'square',.03);setTimeout(()=>SND.tone(1400,.04,'square',.03),70);}
+/* ---------- world helpers ---------- */
+const styY=(x,z)=>Math.max(groundH(x,z),0);
+function styObj(o){world.scene.add(o);STY.objs.push(o);match.objs.push(o);return o;}
+function styClearStep(){for(const b of STY.ents)if(b.alive){b.alive=false;removeBot(b);}STY.ents=[];for(const o of STY.objs)world.scene.remove(o);STY.objs=[];STY.boss=null;$('#styBoss')&&($('#styBoss').style.display='none');match.wps=[];}
+function stySpawn(kind,n,x,z,r){const K=VORR[kind];const out=[];for(let i=0;i<n;i++){const p=randLand(x,z,r||12,.5);const b=makeBot({role:'hostile',team:9,skin:K.skin,x:p.x,z:p.z,hp:K.hp,armor:K.armor||0,acc:K.acc,dmg:K.dmg,range:K.range,engage:K.engage||rnd(14,26),name:K.name,guard:{x,z,r:Math.max(30,(r||12)+15)}});
+  if(K.scale){b.char.root.scale.setScalar(K.scale);b.big=K.scale;}b.vorr=kind;STY.ents.push(b);out.push(b);}return out;}
+function styKill(b){if(!b.alive)return;b.alive=false;b.dis=.5;try{dissolve(b.pos);}catch(e){}}
+function styWp(x,z,label,y){match.wps.push({pos:new V3(x,(y??styY(x,z))+3,z),label,cls:''});}
+/* ---------- steps ---------- */
+function styBeginStep(i){const q=STY.q;STY.si=i;styClearStep();const s=q.steps[i];if(!s){styWin();return;}STY.step=s;s._st={};STY.cp={x:P.pos.x,y:P.pos.y,z:P.pos.z,yaw:P.yaw};
+ if(i>0){toast('✔ Checkpoint',1400);}(s.say||[]).slice(0,1).forEach(t=>styRadio('VEGA',t));STY.sayI=1;const st=s._st;match.sobj=q.n.replace('Side · ','');match.stxt=s.obj;
+ if(s.spawn)for(const [k,n,x,z,r] of s.spawn)stySpawn(k,n,x,z,r);
+ if(s.t==='go'){styObj(ring(s.x,s.z,s.r,0x6a5cff));styWp(s.x,s.z,s.label||'Go');}
+ else if(s.t==='kill'){styWp(s.x,s.z,'Aliens');}
+ else if(s.t==='hold'||s.t==='rescue'){const pts=s.t==='hold'?[[s.x,s.z]]:s.pts;st.left=pts.map(([x,z])=>({x,z}));for(const p of st.left){const y=styY(p.x,p.z);if(s.t==='rescue'||s.pup){let c=null;try{c=s.pup?buildDog('golden'):buildCharacter(null,civSkin());}catch(e){}const root=c&&(c.isObject3D?c:c.root||c.g);if(root){root.position.set(p.x,y,p.z);styObj(root);p.npc=root;}}else{const g=new THREE.Group();const pod=mesh(new THREE.SphereGeometry(1.4,20,14),new THREE.MeshStandardMaterial({color:0x2a2140,metalness:.7,roughness:.3}));pod.scale.set(1,.75,1);pod.position.y=.9;g.add(pod);const gl=mesh(new THREE.TorusGeometry(1.45,.12,8,30).rotateX(Math.PI/2),glowMat(0x39ffb0,2.4),false);gl.position.y=.9;g.add(gl);g.position.set(p.x,y,p.z);styObj(g);p.npc=g;}styObj(ring(p.x,p.z,2.2,0x39ffb0));styWp(p.x,p.z,s.label||(s.t==='rescue'?'Family':'Use'));}}
+ else if(s.t==='defend'){st.left=s.secs;st.waveT=2;styObj(ring(s.x,s.z,s.r,0xff5050));styWp(s.x,s.z,'Defend');}
+ else if(s.t==='destroy'){st.tg=s.targets.map(([x,z],k)=>{const y=styY(x,z);const g=new THREE.Group();if(s.drones){const body=mesh(new THREE.SphereGeometry(.9,16,12),new THREE.MeshStandardMaterial({color:0x2a2140,metalness:.7,roughness:.3}));body.scale.set(1.3,.55,1.3);g.add(body);const eye=mesh(new THREE.SphereGeometry(.35,12,10),glowMat(0xff4fd8,2.6),false);eye.position.set(0,-.25,0);g.add(eye);g.position.set(x,y+22,z);}
+   else{const base=mesh(new THREE.CylinderGeometry(1.4,2,6,6),new THREE.MeshStandardMaterial({color:0x2a2140,metalness:.6,roughness:.35}));base.position.y=3;g.add(base);const cr=mesh(new THREE.OctahedronGeometry(1.3,0),glowMat(0x39ffb0,2.4),false);cr.position.y=7.6;cr.scale.set(1,1.5,1);g.add(cr);const beam=mesh(new THREE.CylinderGeometry(.25,.25,60,8,1,true),new THREE.MeshBasicMaterial({color:0x39ffb0,transparent:true,opacity:.35,depthWrite:false}),false);beam.position.y=38;g.add(beam);g.position.set(x,y,z);}
+   styObj(g);styWp(x,z,s.drones?'Drone':'Pylon',s.drones?y+20:y+6);return{g,x,z,hp:s.hp,cx:x,cz:z,ph:k*1.7,alive:true,hitY:s.drones?22:7.6,r:s.drones?1.6:1.8};});}
+ else if(s.t==='collect'){st.it=s.items.map(([x,z])=>{const y=styY(x,z);const g=new THREE.Group();const c=mesh(new THREE.OctahedronGeometry(.6,0),glowMat(0x39ffb0,2.6),false);c.position.y=1.2;g.add(c);g.position.set(x,y,z);styObj(g);styObj(ring(x,z,1.4,0x39ffb0));styWp(x,z,'Pick up');return{g,x,z,got:false};});}
+ else if(s.t==='boss'){const b=stySpawn(s.kind,1,s.x,s.z,4)[0];b.guard={x:s.x,z:s.z,r:60};b.engage=VORR[s.kind].engage||22;STY.boss=b;st.max=b.hp+b.armor;st.adds=[.66,.33];styHud();$('#styBossN').textContent='👾 '+VORR[s.kind].name;$('#styBoss').style.display='block';styWp(s.x,s.z,'Boss');bigMsg('👾 '+VORR[s.kind].name,'Boss fight!',2.4);}}
+function styStepDone(){const q=STY.q;SND.tone(880,.12,'triangle',.12);setTimeout(()=>SND.tone(1320,.14,'triangle',.12),110);styBeginStep(STY.si+1);}
+function styWin(){if(STY.done)return;STY.done=true;STY.radio=[];STY.radioT=0;$('#styRadio')&&($('#styRadio').style.display='none');const q=STY.q,id=STY.id,S=storySave();styClearStep();match.sobj=q.n;match.stxt='Complete!';
+ const finish=()=>{const first=!(q.side?S.side:S.done).includes(id);(q.side?S.side:S.done).push(...(first?[id]:[]));const rw=first?q.reward:Math.round(q.reward*.25);earn(rw);
+  const nxt=STORY_MAIN.find(m=>!S.done.includes(m));if(!q.side&&nxt)SAVE.cfg.storyId=nxt;persist();endMatch('win',q.final?'THE INVASION IS OVER':'MISSION COMPLETE',q.n+(first?` · +⚡${rw.toLocaleString()}`:` · replay bonus +⚡${rw.toLocaleString()}`));
+  setTimeout(()=>{const b=$('#eAgain');if(b&&!q.side&&nxt&&nxt!==id)b.textContent='Next mission ▶';},450);};
+ if(q.outro)styScene(q.outro,q.n,finish);else finish();}
+/* ---------- update ---------- */
+function updStory(dt){const q=STY.q,s=STY.step;if(!q||!s||STY.done||!match||match.ended)return;styRadioTick(dt);const st=s._st;if(P.dead)return;
+ if(s.say&&STY.sayI<s.say.length){st.sayT=(st.sayT??14)-dt;if(st.sayT<=0){st.sayT=16;styRadio(s.say[STY.sayI][0]==='!'?'CAPTAIN RHEE':'VEGA',s.say[STY.sayI]);STY.sayI++;}}
+ if(s.t==='go'){if(Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<s.r)styStepDone();}
+ else if(s.t==='kill'){const left=STY.ents.filter(b=>b.alive).length;match.stxt=`${s.obj} · ${left} left`;if(left===0)styStepDone();}
+ else if(s.t==='hold'||s.t==='rescue'){const n=st.left.length;if(s.t==='rescue')match.stxt=`${s.obj} · ${3-n}/3 safe`;if(n===0)styStepDone();}
+ else if(s.t==='defend'){const inZ=Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<s.r;if(inZ)st.left-=dt;match.stxt=inZ?`${s.obj} · ${Math.ceil(st.left)}s`:`Get back in the circle! · ${Math.ceil(st.left)}s`;st.waveT-=dt;
+  if(st.waveT<=0&&STY.ents.filter(b=>b.alive).length<14){st.waveT=s.every;for(const [k,n] of s.wave){const a=rnd(0,TAU);const bs=stySpawn(k,n,s.x+Math.cos(a)*55,s.z+Math.sin(a)*55,10);bs.forEach(b=>{b.guard={x:s.x,z:s.z,r:s.r+6};b.target=PE;});}}
+  if(st.left<=0){STY.ents.forEach(styKill);styStepDone();}}
+ else if(s.t==='destroy'){const live=st.tg.filter(t=>t.alive);match.stxt=`${s.obj} · ${live.length} left`;for(const t of live){if(s.drones){t.ph+=dt*.6;t.g.position.x=t.cx+Math.cos(t.ph)*14;t.g.position.z=t.cz+Math.sin(t.ph)*14;t.x=t.g.position.x;t.z=t.g.position.z;t.g.rotation.y+=dt*2;}else{t.g.children[1].rotation.y+=dt*1.5;}}
+  if(!live.length&&STY.ents.filter(b=>b.alive).length===0)styStepDone();else if(!live.length)match.stxt='Pylons down! Finish off the guards · '+STY.ents.filter(b=>b.alive).length+' left';}
+ else if(s.t==='collect'){let n=0;for(const it of st.it){if(it.got){n++;continue;}it.g.rotation.y+=dt*2;if(Math.hypot(P.pos.x-it.x,P.pos.z-it.z)<1.9&&Math.abs(P.pos.y-it.g.position.y)<3){it.got=true;it.g.visible=false;n++;SND.buy();toast(`✨ Picked up ${n}/${st.it.length}`,1400);match.wps=match.wps.filter(w=>!(Math.abs(w.pos.x-it.x)<.1&&Math.abs(w.pos.z-it.z)<.1));}}match.stxt=`${s.obj} · ${n}/${st.it.length}`;if(n===st.it.length)styStepDone();}
+ else if(s.t==='boss'){const b=STY.boss;if(!b)return;const f=Math.max(0,(b.hp+b.armor)/st.max);$('#styBossBar').style.width=(f*100).toFixed(1)+'%';match.stxt=`${s.obj} · ${Math.ceil(f*100)}%`;
+  if(st.adds.length&&f<st.adds[0]){st.adds.shift();for(const [k,n] of s.adds)stySpawn(k,n,b.pos.x,b.pos.z,16).forEach(a=>a.target=PE);if(s.say&&s.say[1])styRadio('VEGA',s.say[st.adds.length?1:Math.min(2,s.say.length-1)]);}
+  if(!b.alive){STY.ents.forEach(styKill);$('#styBoss').style.display='none';bigMsg('👾 BOSS DEFEATED','',2);setTimeout(()=>{if(STY.step===s)styStepDone();},1600);STY.boss=null;}}}
+/* ---------- interact (hold E) ---------- */
+function styInfo(){const s=STY.step;if(!s||STY.done||P.dead||P.veh)return null;if(s.t!=='hold'&&s.t!=='rescue')return null;const st=s._st;for(const p of st.left){if(Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<2.8)return{key:'E',hold:s.secs||2,text:s.text||'Hold E',act:()=>{st.left=st.left.filter(o=>o!==p);if(p.npc){if(s.t==='rescue'){dissolve&&dissolve(p.npc.position);p.npc.visible=false;}}match.wps=match.wps.filter(w=>!(Math.abs(w.pos.x-p.x)<.1&&Math.abs(w.pos.z-p.z)<.1));SND.buy();if(s.t==='rescue')toast('🏃 Family safe!',1400);}};}return null;}
+/* ---------- big enemies: bigger hitboxes · objects you can shoot ---------- */
+{const _srS=shootRay;shootRay=function(o,dir,maxT){const r=_srS(o,dir,maxT);try{if(match&&match.mode==='story'&&STY.firing){
+  for(const b of STY.ents){if(!b.alive||!b.big)continue;for(const [hy,rr] of[[1.7*b.big,.32*b.big],[1.1*b.big,.5*b.big],[.5*b.big,.4*b.big]]){const c=new V3(b.pos.x,b.pos.y+hy,b.pos.z).sub(o);const tc=c.dot(dir);if(tc<0||tc>r.t)continue;if(c.lengthSq()-tc*tc<rr*rr){r.t=tc;r.hb=b;r.hr=null;r.piece=null;r.head=hy>1.5*b.big;r.hit=o.clone().addScaledVector(dir,tc);}}}
+  const s=STY.step;if(s&&s.t==='destroy')for(const t of s._st.tg){if(!t.alive)continue;const cy=t.g.position.y+(s.drones?0:t.hitY);const c=new V3(t.g.position.x,cy,t.g.position.z).sub(o);const tc=c.dot(dir);if(tc<0||tc>r.t+.5)continue;if(c.lengthSq()-tc*tc<t.r*t.r){STY.hitT=t;r.t=tc;r.hit=o.clone().addScaledVector(dir,tc);r.hb=null;}}}}catch(e){}return r;};}
+{const _tfS=tryFire;tryFire=function(){if(match&&match.mode==='story'){STY.firing=true;STY.hitT=null;const it=curItem(),m0=it?it.mag:0;try{_tfS();}finally{STY.firing=false;}const t=STY.hitT;STY.hitT=null;if(t&&t.alive&&it&&it.mag<m0){t.hp--;puff(t.g.position.x,t.g.position.y+(STY.step.drones?0:t.hitY),t.g.position.z,{life:.3,size:.8,color:0x39ffb0,add:1});SND.tone(1500,.05,'square',.05);
+  if(t.hp<=0){t.alive=false;for(let k=0;k<20;k++)puff(t.g.position.x,t.g.position.y+(STY.step.drones?0:t.hitY),t.g.position.z,{life:.9,size:1.2,vx:rnd(-6,6),vy:rnd(-2,6),vz:rnd(-6,6),color:0x39ffb0,add:1});t.g.visible=false;SND.tone(160,.4,'sawtooth',.08,60);match.wps=match.wps.filter(w=>!(Math.abs(w.pos.x-t.x)<20&&Math.abs(w.pos.z-t.z)<20&&w.label!=='Aliens'));toast(STY.step.drones?'💥 Drone down!':'💥 Pylon destroyed!',1400);}}return;}return _tfS();};}
+/* ---------- checkpoints: going down sends you back to the start of the current step ---------- */
+{const _pdS=playerDown;playerDown=function(src){if(!match||match.mode!=='story')return _pdS(src);if(P.dead)return;P.dead=true;try{dissolve(P.pos);}catch(e){}if(P.veh)exitVehicle(true);P.char.root.visible=false;bigMsg('YOU WENT DOWN','Back to the last checkpoint…',2.4);styRadio('VEGA',pick(['Get up! I\'ve got you at the checkpoint.','Ouch. Let\'s try that again.','Rebooting you… just kidding. Checkpoint!']));
+ setTimeout(()=>{if(!match||match.mode!=='story'||match.ended)return;const c=STY.cp;P.dead=false;P.hp=100;P.armor=50;P.char.root.visible=true;P.vel.set(0,0,0);if(c){P.pos.set(c.x,c.y+.2,c.z);P.yaw=camYaw=c.yaw;}for(const it of P.inv)if(it&&WDEF[it.w])it.mag=WDEF[it.w].mag;styBeginStep(STY.si);},2600);};}
+/* ---------- match setup ---------- */
+function setupStory(cfg){const id=SQ[cfg.storyId]?cfg.storyId:'m1',q=SQ[id];Object.assign(STY,{q,id,si:-1,step:null,ents:[],objs:[],radio:[],radioT:0,done:false,boss:null});styHud();
+ const [x,z,yaw]=q.start;P.pos.set(x,styY(x,z)+.2,z);P.yaw=camYaw=yaw;camPitch=-.12;P.armor=50;P.inv[2]={w:'shotgun',r:1,mag:WDEF.shotgun?WDEF.shotgun.mag:6};
+ if(q.final){const S=new THREE.Group();const hull=mesh(new THREE.SphereGeometry(18,32,16),new THREE.MeshStandardMaterial({color:0x241a3a,metalness:.7,roughness:.35}));hull.scale.set(1,.28,1);S.add(hull);const rim=mesh(new THREE.TorusGeometry(18,1.2,10,48).rotateX(Math.PI/2),glowMat(0xff4fd8,2),false);S.add(rim);for(let i=0;i<8;i++){const a=i/8*TAU;const l=mesh(new THREE.SphereGeometry(1,10,8),glowMat(0x39ffb0,2.4),false);l.position.set(Math.cos(a)*15,1.5,Math.sin(a)*15);S.add(l);}
+  const dome=mesh(new THREE.SphereGeometry(6,20,12,0,TAU,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x9a5ce8,emissive:0x3a1a6a,transparent:true,opacity:.75,metalness:.3,roughness:.1}));dome.position.y=3.5;S.add(dome);S.position.set(SM.basin.x,styY(SM.basin.x,SM.basin.z-6)+3,SM.basin.z-6);S.rotation.z=.18;styObj(S);STY.objs=STY.objs.filter(o=>o!==S);}
+ match.sobj=q.n;match.stxt='';styScene(q.intro||[],q.n,()=>{if(STY.q===q)styBeginStep(0);});}
+{const _umS=updateMode;updateMode=function(dt){_umS(dt);if(match&&match.mode==='story'){try{updStory(dt);}catch(e){console.warn(e);}}};}
+{const _iiS=interactInfo;interactInfo=function(){if(match&&match.mode==='story'){const a=styInfo();if(a)return a;}return _iiS();};}
+{const _el=enterLobby;enterLobby=function(){const r=_el.apply(this,arguments);try{$('#styRadio')&&($('#styRadio').style.display='none');$('#styBoss')&&($('#styBoss').style.display='none');$('#styScene')&&$('#styScene').classList.add('hidden');STY.q=null;STY.step=null;STY.radio=[];}catch(e){}return r;};}
+/* ---------- your squad: three marines who follow and fight with you ---------- */
+Object.assign(NPC,{marine1:{c:{skin:0x8d5a3c,top:[0x4a5a34,0x5e6e40,0x3a4628,0x6e7a4a],pants:[0x4a5a34,0x5e6e40,0x3a4628,0x6e7a4a],vest:0x3a4628,boots:0x221a12,gloves:0x2a2a22,head:'helmet',hc:0x4a5a34,accent:0x9ab04a,belt:1}},
+ marine2:{c:{skin:0xd9a07a,top:[0x4a5a34,0x5e6e40,0x3a4628,0x6e7a4a],pants:[0x4a5a34,0x5e6e40,0x3a4628,0x6e7a4a],vest:0x3a4628,boots:0x221a12,gloves:0x2a2a22,head:'helmet',hc:0x55663a,accent:0x9ab04a,belt:1}},
+ marine3:{c:{skin:0xc68e6a,top:[0x4a5a34,0x5e6e40,0x3a4628,0x6e7a4a],pants:[0x4a5a34,0x5e6e40,0x3a4628,0x6e7a4a],vest:0x3a4628,boots:0x221a12,gloves:0x2a2a22,head:'cap',hc:0x3a4628,accent:0x9ab04a,belt:1}}});
+const SQUAD=[['marine1','Sgt. Okoye'],['marine2','Cpl. Price'],['marine3','Pvt. Tran']];
+function stySquad(){STY.mates=(STY.mates||[]).filter(b=>b.alive);const have=new Set(STY.mates.map(b=>b.name));SQUAD.forEach(([sk,name],i)=>{if(have.has(name))return;const p=randLand(P.pos.x,P.pos.z,6,.3);const b=makeBot({role:'mate',team:0,skin:sk,name,x:p.x,z:p.z,idx:i+1,acc:.34,hp:220,dmg:9,range:110});STY.mates.push(b);});}
+function styCampGuards(){const C=SM.camp,y=styY(C.x,C.z);[[-18,-4,1.2],[18,6,-1.6],[4,-19,3.1]].forEach(([dx,dz,ry],i)=>{const g=buildCharacter(null,{c:NPC['marine'+(i%3+1)].c});const x=C.x+dx,z=C.z+dz;g.root.position.set(x,styY(x,z),z);g.root.rotation.y=ry;world.scene.add(g.root);match.objs.push(g.root);});}
+{const _ss2=setupStory;setupStory=function(cfg){_ss2(cfg);try{STY.mates=[];stySquad();styCampGuards();}catch(e){console.warn(e);}};}
+{const _bs=styBeginStep;styBeginStep=function(i){_bs(i);try{if(STY.respawning){STY.respawning=false;stySquad();}}catch(e){}};}
+{const _pd2=playerDown;playerDown=function(src){if(match&&match.mode==='story'&&!P.dead)STY.respawning=true;return _pd2(src);};}
 
 
 }

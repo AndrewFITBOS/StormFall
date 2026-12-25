@@ -7067,6 +7067,47 @@ const _sprGridHTMLU=sprGridHTML;sprGridHTML=function(){const s=SAVE.spriteEq&&SA
  const top=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#ffffff0d;font-weight:700">${s?`<span>Equipped: <b>${s.v.n} ${s.b.n}</b></span><button data-sprnone="1" style="border:0;border-radius:8px;padding:6px 10px;background:#ff5a5a;color:#fff;font-weight:800;cursor:pointer">🚫 Unequip sprite</button>`:`<span>🚫 No sprite equipped — you'll start matches without one</span>`}</div>`;
  return top+_sprGridHTMLU();};
 const _sprBindU=sprBind;sprBind=function(root,after){_sprBindU(root,after);root.querySelectorAll('[data-sprnone]').forEach(el=>el.onclick=()=>{SAVE.spriteEq=null;persist();SND.ui();if(state==='game'&&!SPR.found){SPR.active=null;sprFollow();}toast('Sprite unequipped — you’ll go into matches without one',1800);after();});};
+/* ---------- 10 more Storm Radio stations: buy in the Item Shop, pick in the Locker ---------- */
+Object.assign(RADIO[0],{ic:'⚡',g:'Original'});Object.assign(RADIO[1],{ic:'🌊',g:'Lo-fi'});Object.assign(RADIO[2],{ic:'🔥',g:'Dance'});Object.assign(RADIO[3],{ic:'👾',g:'Chiptune'});
+SAVE.radioOwn??=[];const RADIO_FREE=['storm','chill','hype','retro'];
+const radioOwned=R=>RADIO_FREE.includes(R.id)||SAVE.radioOwn.includes(R.id);
+const E8=[0,2,4,6,8,10,12,14],Q4=[0,4,8,12];
+RADIO.push(
+ {id:'synth',n:'Neon Nights',g:'Synthwave',ic:'🌆',price:1500,bpm:100,prog:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],dr:{k:Q4,s:[4,12],h:E8.map(x=>x+1)},bass:{w:'sawtooth',st:E8,dur:.16,peak:.08,ff:700},pad:{w:'sawtooth',peak:.02,ff:1000},lead:{w:'sawtooth',st:[0,2,4,6,8,10,12,14],seq:[0,1,2,3,2,1,0,2],oct:12,dur:.14,peak:.025,ff:2200}},
+ {id:'island',n:'Island Breeze',g:'Reggae',ic:'🏝️',price:1200,bpm:88,prog:[[60,64,67],[65,69,72],[67,71,74],[65,69,72]],dr:{k:[0,8],s:[8],h:[2,6,10,14],rim:1},bass:{w:'sine',st:[0,3,8,11],dur:.3,peak:.18},stab:{w:'square',st:[4,12],dur:.09,peak:.02,ff:1800},lead:{w:'triangle',st:[0,6,10],seq:[2,1,0],oct:12,dur:.4,peak:.04}},
+ {id:'turbo',n:'Turbo Drum',g:'Drum & Bass',ic:'🏎️',price:2000,bpm:172,prog:[[62,65,69],[58,62,65],[65,69,72],[60,64,67]],dr:{k:[0,10],s:[4,12],h:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],hv:.025},bass:{w:'sawtooth',st:[0,10],dur:.5,peak:.1,ff:450},pad:{w:'triangle',peak:.025,ff:1400}},
+ {id:'boss',n:'Boss Battle',g:'Epic',ic:'🐉',price:2500,bpm:150,prog:[[64,67,71],[60,64,67],[62,66,69],[59,63,66]],dr:{k:[0,2,8,10],s:[4,12],h:E8,tom:[14,15]},bass:{w:'sawtooth',st:E8,dur:.12,peak:.09,ff:900},lead:{w:'square',st:[0,4,6,8,12,14],seq:[0,2,1,0,3,2],oct:12,dur:.2,peak:.03,ff:3000}},
+ {id:'lullaby',n:'Starlight Lullaby',g:'Music Box',ic:'🌙',price:800,bpm:70,prog:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],dr:null,bass:{w:'sine',st:[0,8],dur:1,peak:.08},lead:{w:'sine',st:[0,2,4,6,8,10,12,14],seq:[0,1,2,3,2,1,2,0],oct:24,dur:.6,peak:.05}},
+ {id:'funk',n:'Funky Garage',g:'Funk',ic:'🕺',price:1500,bpm:108,prog:[[64,68,71,74],[64,68,71,74],[69,73,76,79],[71,75,78,81]],dr:{k:[0,3,8,11],s:[4,12],h:[0,2,4,6,8,10,12,14],o:[14]},bass:{w:'square',st:[0,3,6,7,10,14],dur:.1,peak:.09,ff:800,oct:-24},stab:{w:'square',st:[2,5,10,13],dur:.06,peak:.02,ff:2500}},
+ {id:'space',n:'Deep Space',g:'Ambient',ic:'🪐',price:1200,bpm:60,prog:[[62,65,69],[55,58,62],[58,62,65],[57,61,64]],dr:null,pad:{w:'sine',peak:.05,ff:900},lead:{w:'triangle',st:[0,7,11],seq:[2,0,1],oct:12,dur:1.6,peak:.035}},
+ {id:'rock',n:'Power Chords',g:'Rock',ic:'🎸',price:2000,bpm:132,prog:[[52],[48],[50],[55]],dr:{k:[0,6,8],s:[4,12],h:E8},power:{st:E8,dur:.18,peak:.04,ff:1600},bass:{w:'sawtooth',st:E8,dur:.15,peak:.08,ff:500}},
+ {id:'jazz',n:'Midnight Jazz',g:'Jazz',ic:'🎷',price:1800,bpm:96,swing:.33,prog:[[62,65,69,72],[67,71,74,77],[60,64,67,71],[57,61,64,67]],dr:{k:[0],s:[],h:[0,4,6,8,12,14],hv:.04,rim:1},bass:{w:'triangle',st:Q4,walk:1,dur:.35,peak:.16},stab:{w:'triangle',st:[6,14],dur:.25,peak:.025,ff:1500}},
+ {id:'march',n:'Victory March',g:'March',ic:'🏆',price:1000,bpm:116,prog:[[60,64,67],[55,59,62],[60,64,67],[53,57,60]],dr:{k:[0,8],s:[4,12,13,14,15],h:[]},bass:{w:'triangle',st:Q4,dur:.2,peak:.14},lead:{w:'sawtooth',st:[0,4,8,10,12],seq:[0,1,2,1,0],oct:12,dur:.22,peak:.03,ff:1800}});
+SND.genPlay=function(R,s,t){const spb=60/R.bpm/4,I=Math.max(.6,this.intensity),bar=Math.floor(s/16)%R.prog.length,b=s%16,ch=R.prog[bar];if(R.swing&&b%2===1)t+=spb*R.swing;const tone=i=>ch[i%ch.length]+(i>=ch.length?12:0);
+ const D=R.dr;if(D){if(D.k.includes(b))this.kick(t,I*.8);if(D.s.includes(b))this.nz(t,.1,'bandpass',D.rim?2400:1500,(D.rim?.12:.28)*I,this.mus);if(D.h.includes(b))this.nz(t,.03,'highpass',7500,(D.hv||.05)*I,this.mus);if(D.o&&D.o.includes(b))this.nz(t,.15,'highpass',6000,.08*I,this.mus);if(D.tom&&D.tom.includes(b))this.vox('sine',45+(b%2)*3,t,.18,.2*I);}
+ const B=R.bass;if(B&&B.st.includes(b)){const n=B.walk?tone(B.st.indexOf(b)):ch[0];this.vox(B.w,n+(B.oct??-24),t,B.dur,B.peak*I,B.ff);}
+ if(R.pad&&b===0)for(const n of ch)this.vox(R.pad.w,n,t,16*spb*1.05,R.pad.peak*I,R.pad.ff);
+ if(R.stab&&R.stab.st.includes(b))for(const n of ch)this.vox(R.stab.w,n+12,t,R.stab.dur,R.stab.peak*I,R.stab.ff);
+ if(R.power&&R.power.st.includes(b))for(const n of[ch[0],ch[0]+7,ch[0]+12])this.vox('sawtooth',n,t,R.power.dur,R.power.peak*I,R.power.ff);
+ const L=R.lead;if(L&&L.st.includes(b)){const i=L.seq[L.st.indexOf(b)%L.seq.length];this.vox(L.w,tone(i)+L.oct,t,L.dur,L.peak*I,L.ff);}};
+const LBPREV={idx:null,until:0};
+const radioCur=()=>{if(LBPREV.idx!=null&&performance.now()<LBPREV.until)return RADIO[LBPREV.idx];if(LBPREV.idx!=null){LBPREV.idx=null;SND.setMusic(SAVE.music);}const R=RADIO[SAVE.radio]||RADIO[0];return radioOwned(R)?R:RADIO[0];};
+const _sndPlayR2=SND.play;SND.play=function(s,t){const R=radioCur();if(R.prog)return this.genPlay(R,s,t);const k=SAVE.radio,keep=RADIO[k];const i=RADIO.indexOf(R);SAVE.radio=i;try{return _sndPlayR2.call(this,s,t);}finally{SAVE.radio=k;}};
+SND.tick=function(){const c=this.ctx;if(!c||c.state!=='running')return;const R=radioCur();const spb=60/R.bpm/4;while(this.next<c.currentTime+.25){this.play(this.step,this.next);this.next+=spb;this.step=(this.step+1)%64;}};
+lbRadio=function(d){SND.resume();const own=RADIO.map((R,i)=>i).filter(i=>radioOwned(RADIO[i]));let p=own.indexOf(SAVE.radio);if(p<0)p=0;SAVE.radio=own[(p+d+own.length)%own.length];if(!SAVE.music){SAVE.music=true;SND.setMusic(true);try{renderLobbyUI();}catch(e){}}persist();lbBarRefresh();lbNote(`📻 Now playing: <b>${RADIO[SAVE.radio].n}</b>`,2);};
+function radioPreview(i){SND.resume();LBPREV.idx=i;LBPREV.until=performance.now()+12000;SND.setMusic(true);lbNote(`🎧 Preview: <b>${RADIO[i].n}</b> · 12 seconds`,2.5);}
+function radioCard(R,i,{shop,eq}){return`<div class="item${eq?' eq':''}" data-radio="${i}" style="background:#111;box-shadow:inset 0 -4px 0 #8b5cf6"><div class="sw" style="background:radial-gradient(circle at 50% 35%,#8b5cf655,#121828 70%);display:flex;align-items:${shop?'flex-start':'center'};justify-content:center;padding-top:${shop?'18px':'0'};font-size:${shop?'40px':'50px'}">${R.ic||'📻'}</div><span class="tag" style="color:#c8a0ff">${R.g||'Radio'}</span><b>${R.n}</b><span>Storm Radio${eq?' · Playing':''}</span>${shop?`<em>⚡ ${R.price.toLocaleString()}</em><button class="retbtn" data-prev="${i}">▶ Preview</button>`:''}</div>`;}
+function renderRadioUI(){const sh=$('#tab-shop .panel-wrap'),lk=$('#tab-locker .panel-wrap');
+ if(sh){let box=$('#shopRadio');if(!box){const h=document.createElement('h3');h.textContent='📻 Storm Radio';box=document.createElement('div');box.className='grid';box.id='shopRadio';sh.append(h,box);}
+  const list=RADIO.map((R,i)=>[R,i]).filter(([R])=>R.price&&!radioOwned(R));box.innerHTML=list.length?list.map(([R,i])=>radioCard(R,i,{shop:1})).join(''):'<p class="mpnote">You own every station! 🎉</p>';
+  box.querySelectorAll('[data-prev]').forEach(b=>b.onclick=e=>{e.stopPropagation();radioPreview(+b.dataset.prev);});
+  box.querySelectorAll('[data-radio]').forEach(el=>el.onclick=e=>{e.stopPropagation();const i=+el.dataset.radio,R=RADIO[i];if(SAVE.volts<R.price){toast(`${R.n} costs ⚡${R.price.toLocaleString()}`,1800);return;}if(!confirm(`Buy the ${R.n} station for ⚡${R.price.toLocaleString()}?`))return;SAVE.volts-=R.price;SAVE.radioOwn.push(R.id);SAVE.radio=i;LBPREV.idx=null;SAVE.music=true;SND.setMusic(true);persist();SND.buy();toast(`📻 ${R.n} is yours — now playing!`,2200);renderLobbyUI();});}
+ if(lk){let box=$('#lockerRadio');if(!box){const h=document.createElement('h3');h.textContent='📻 Storm Radio';box=document.createElement('div');box.className='grid';box.id='lockerRadio';lk.append(h,box);}
+  box.innerHTML=RADIO.map((R,i)=>[R,i]).filter(([R])=>radioOwned(R)).map(([R,i])=>radioCard(R,i,{eq:SAVE.radio===i})).join('');
+  box.querySelectorAll('[data-radio]').forEach(el=>el.onclick=e=>{e.stopPropagation();SAVE.radio=+el.dataset.radio;LBPREV.idx=null;if(!SAVE.music){SAVE.music=true;SND.setMusic(true);}persist();SND.ui();renderLobbyUI();lbNote(`📻 Now playing: <b>${RADIO[SAVE.radio].n}</b>`,2);});}
+ try{lbBarRefresh();}catch(e){}}
+const _renderLobbyUIRad=renderLobbyUI;renderLobbyUI=function(){const r=_renderLobbyUIRad.apply(this,arguments);try{renderRadioUI();}catch(e){console.warn(e);}return r;};
+const _nsdR=newSaveDefaults;newSaveDefaults=function(){_nsdR.apply(this,arguments);SAVE.radioOwn??=[];};
 
 
 }

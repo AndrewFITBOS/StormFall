@@ -2208,7 +2208,7 @@ function renderHotbar(){const el=$('#hotbar');if(!el)return;const sig=P.inv.map(
 const BUILD={pieces:[],seq:0,ghost:null,kind:'wall',cd:0};
 const BUILD_KINDS=['wall','floor','ramp','roof'];
 const PIECE_HP={wall:150,floor:140,ramp:140,roof:140},PIECE_COST=10,MAX_PIECES=260;
-const buildOn=()=>!!(match&&match.cfg&&match.cfg.build&&['br','roam'].includes(match.mode));
+const buildOn=()=>!!(match&&match.cfg&&(['br','roam'].includes(match.mode)?match.cfg.build:true));
 let woodMat=null;
 function woodMats(){if(woodMat)return woodMat;const t=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#a8743f';x.fillRect(0,0,w,h);for(let i=0;i<4;i++){x.fillStyle=i%2?'#9a6936':'#b17c45';x.fillRect(0,i*32,w,30);x.fillStyle='rgba(60,35,15,.6)';x.fillRect(0,i*32+30,w,2);}
  for(let i=0;i<60;i++){x.strokeStyle=`rgba(70,40,20,${Math.random()*.25})`;x.beginPath();const y=Math.random()*h;x.moveTo(0,y);x.bezierCurveTo(w*.3,y+rnd(-4,4),w*.6,y+rnd(-4,4),w,y+rnd(-3,3));x.stroke();}x.fillStyle='#5a3a1a';for(const [a,b] of[[6,6],[122,6],[6,122],[122,122]])x.fillRect(a-2,b-2,4,4);});
@@ -2221,6 +2221,7 @@ function ghost(){if(BUILD.ghost&&BUILD.ghost.parent===world.scene)return BUILD.g
 function planPiece(){const fx=Math.sin(camYaw),fz=Math.cos(camYaw),ax=Math.abs(fx)>Math.abs(fz),sx=ax?Math.sign(fx):0,sz=ax?0:Math.sign(fz);
  const pcx=Math.floor(P.pos.x/4),pcz=Math.floor(P.pos.z/4);let by=Math.round(P.pos.y*4)/4;if(camPitch>.45)by+=4;const k=BUILD.kind;
  if(k==='wall'){if(ax)return{k,x:(sx>0?pcx+1:pcx)*4,z:pcz*4+2,by,o:'x'};return{k,x:pcx*4+2,z:(sz>0?pcz+1:pcz)*4,by,o:'z'};}
+ if(k==='roof'){const b0=Math.round(P.pos.y*4)/4;return{k,x:pcx*4+2,z:pcz*4+2,by:b0+4,o:'n'};}
  const x=(pcx+sx)*4+2,z=(pcz+sz)*4+2;if(k==='floor'||k==='roof')return{k,x,z,by,o:'n'};return{k,x,z,by,o:ax?(sx>0?'+x':'-x'):(sz>0?'+z':'-z')};}
 function placeGhost(pl){const g=ghost();g.visible=true;for(const k of BUILD_KINDS)g.userData[k].visible=k===pl.k;const m=g.userData[pl.k];
  g.position.set(pl.x,pl.by,pl.z);m.rotation.set(0,0,0);m.position.set(0,0,0);
@@ -7167,6 +7168,9 @@ EMOTES.push(
  {id:'moonkick',name:'Moon Kick',rar:'rare',price:500},{id:'heartsign',name:'Heart Hands',rar:'uncommon',price:300},{id:'magnet',name:'Magnet Pull',rar:'rare',price:500},{id:'zen',name:'Zen Mode',rar:'uncommon',price:300},
  {id:'hopkick',name:'Hop Kick',rar:'rare',price:500},{id:'whipsway',name:'Whip Sway',rar:'rare',price:500},{id:'flamingo',name:'Flamingo',rar:'uncommon',price:300},{id:'bigheart',name:'Big Heart',rar:'rare',price:500},
  {id:'fingerguns',name:'Finger Guns',rar:'epic',price:600},{id:'taptap',name:'Tap Tap',rar:'uncommon',price:300},{id:'elbowpump',name:'Elbow Pump',rar:'rare',price:500},{id:'stepwave',name:'Step & Wave',rar:'uncommon',price:300},{id:'swagger',name:'Swagger',rar:'epic',price:600});
+/* ---------- mode menu: Career gets a "Most popular" star ---------- */
+{const st=document.createElement('style');st.textContent=`.mode{position:relative}.mode .popBadge{position:absolute;top:8px;right:8px;background:#ffd23f;color:#1a1200;font:900 12px Arial,sans-serif;font-style:normal;padding:4px 8px;border-radius:999px;box-shadow:0 2px 8px #0006;letter-spacing:.3px}.mode[data-mode="career"]{outline:2px solid #ffd23f88}`;document.head.appendChild(st);}
+const _renderModeModalP=renderModeModal;renderModeModal=function(){const r=_renderModeModalP.apply(this,arguments);const el=document.querySelector('#modeList [data-mode="career"]');if(el&&!el.querySelector('.popBadge'))el.insertAdjacentHTML('beforeend','<em class="popBadge">★ MOST POPULAR</em>');return r;};
 
 
 }

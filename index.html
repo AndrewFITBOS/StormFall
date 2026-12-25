@@ -7526,10 +7526,11 @@ DEALER_CARS.push('canyonzr','summit','titanhd','regent_ph','maybell','visione','
  }catch(e){}return out;};}
 {CAR_GROUPS.splice(6,0,'🚙 SUVs');const _cg=carGroup;carGroup=function(id){const c=CARS[id]||{};if(c.kind==='suv'||c.cat==='SUV'||id==='suv')return 6;const r=_cg(id);return r>=6?r+1:r;};}
 /* ================= SECRET LEMON VAULT — buy 5 lemonades in a row at the Fun Row stand and a trapdoor opens. You drop into the Lemon Pit: 3 sniper shots at a far bullseye.
-   Perfect bullseye → the floor drops and you fall into the vault (8 lemon orbs × ⚡125,000,000 = ⚡1 billion, refills every day).
+   Perfect bullseye → the floor drops and you fall into the vault (8 lemon orbs × ⚡125,000,000 = ⚡1 billion, refills every 10 minutes).
    Miss all 3 → launched back up to the stand, buy 5 more to retry. Career only. No code. Not listed anywhere. ================= */
 var LEMV={at:null,world:null,hatch:null,open:0,count:0,last:0,inside:false,pit:null,orbs:[],holes:[],room:{x:1150,y:1500,z:-1150,w:22,d:16,h:6},orbN:8,orbV:125000000,TD:130,BR:.22};
-const lemDay=()=>new Date().toDateString();
+const lemDay=()=>'w'+Math.floor(Date.now()/600000);
+const lemLeft=()=>{const ms=600000-(Date.now()%600000);return Math.floor(ms/60000)+':'+String(Math.floor(ms%60000/1000)).padStart(2,'0');};
 function lemState(){let s=SAVE.lemv;if(!s||s.d!==lemDay())s=SAVE.lemv={d:lemDay(),got:[]};return s;}
 function lemBuy(){if(!careerOn()||!LEMV.at||LEMV.open>0||LEMV.pit)return;const now=Date.now();LEMV.count=now-LEMV.last<45000?LEMV.count+1:1;LEMV.last=now;
  if(LEMV.count===3)setTimeout(()=>toast('🍋 …the floor creaks a little',1600),900);
@@ -7576,12 +7577,12 @@ function lemPitShot(){const p=LEMV.pit;p.shots++;const h=p.last;p.last=null;
  SND.tone(180,.2,'square',.05);if(left>0){toast(`🎯 ${ring} · ${left} shot${left>1?'s':''} left`,2000);return;}
  p.phase='out';p.t=1.2;bigMsg('💨 OUT OF SHOTS',ring+' · back up you go!',1.8);}
 function lemPitEnd(){LEMV.pit=null;LEMV.pitCol.top=lemPY();LEMV.pitFloor.visible=true;}
-function enterLemVault(){LEMV.inside=true;const left=LEMV.orbN-lemState().got.length;SND.tone(500,.3,'sine',.08,200);bigMsg('🍋 THE LEMON VAULT',left?`${left} lemon orbs · ⚡${(left*LEMV.orbV).toLocaleString()} inside`:'Empty — it refills tomorrow',2.6);}
+function enterLemVault(){LEMV.inside=true;const left=LEMV.orbN-lemState().got.length;SND.tone(500,.3,'sine',.08,200);bigMsg('🍋 THE LEMON VAULT',left?`${left} lemon orbs · ⚡${(left*LEMV.orbV).toLocaleString()} inside`:`Empty — refills in ${lemLeft()}`,2.6);}
 function lemLaunch(){const A=LEMV.at;lemPitEnd();LEMV.count=0;LEMV.open=0;P.pos.set(A.x,A.y+.3,A.z+2.2);P.vel.set(0,9,0);P.yaw=camYaw=Math.PI;toast('🍋 Buy 5 more lemonades to try again',2400);}
 function leaveLemVault(){LEMV.inside=false;const A=LEMV.at;P.pos.set(A.x,A.y+.2,A.z+2.2);P.vel.set(0,0,0);toast('🍋 The trapdoor shuts behind you',1600);}
 function lemInfo(){if(!LEMV.world||P.veh||P.dead)return null;
  if(LEMV.pit&&LEMV.pit.phase==='aim'){const l=3-LEMV.pit.shots;return{text:`🎯 Bullseye only · ${l} shot${l!==1?'s':''} left`};}
- if(LEMV.inside&&Math.hypot(P.pos.x-LEMV.exit.x,P.pos.z-LEMV.exit.z)<2.6)return{key:'E',text:'🪜 Climb back up',act:leaveLemVault};return null;}
+ if(LEMV.inside&&Math.hypot(P.pos.x-LEMV.exit.x,P.pos.z-LEMV.exit.z)<2.6)return{key:'E',text:`🪜 Climb back up · refills in ${lemLeft()}`,act:leaveLemVault};return null;}
 function updLemVault(dt){if(!world||!match)return;if(LEMV.world!==world){LEMV.world=null;LEMV.inside=false;LEMV.open=0;LEMV.count=0;LEMV.pit=null;LEMV.holes=[];if(LEMV.at&&LEMV.at.world===world)try{buildLemVault();LEMV.world=world;}catch(e){console.warn(e);}}if(!LEMV.world)return;
  LEMV.open=Math.max(0,LEMV.open-dt);const op=LEMV.open>0;LEMV.hatch.rotation.z=lerp(LEMV.hatch.rotation.z,op?1.75:0,Math.min(1,dt*3));const A=LEMV.at,R=LEMV.room,Y=lemPY();
  if(op&&!LEMV.pit&&!LEMV.inside&&!P.veh&&careerOn()&&Math.hypot(P.pos.x-A.x,P.pos.z-A.z)<.95&&Math.abs(P.pos.y-A.y)<2)enterLemPit();
@@ -7593,7 +7594,7 @@ function updLemVault(dt){if(!world||!match)return;if(LEMV.world!==world){LEMV.wo
  if(LEMV.inside&&(Math.abs(P.pos.x-R.x)>R.w/2+2||Math.abs(P.pos.z-R.z)>R.d/2+2||P.pos.y<R.y-6||P.pos.y>R.y+R.h+2))LEMV.inside=false;
  const st=lemState();LEMV.gem.rotation.y+=dt;LEMV.orbs.forEach((o,i)=>{const got=st.got.includes(i);o.visible=!got;if(got)return;o.position.y=R.y+1.3+Math.sin(match.t*2+i)*.25;
   if(LEMV.inside&&careerOn()&&!P.dead&&o.position.distanceTo(new V3(P.pos.x,P.pos.y+1,P.pos.z))<1.5){st.got.push(i);earn(LEMV.orbV);persist();SND.buy();for(let k=0;k<14;k++)puff(o.position.x,o.position.y,o.position.z,{life:.8,size:.4,vx:rnd(-2,2),vy:rnd(0,3),vz:rnd(-2,2),color:0xffe23a,add:1});
-   const left=LEMV.orbN-st.got.length;bigMsg(`+⚡${LEMV.orbV.toLocaleString()}`,left?`${left} lemon orb${left>1?'s':''} left`:'Vault empty! It refills tomorrow',1.6);}});}
+   const left=LEMV.orbN-st.got.length;bigMsg(`+⚡${LEMV.orbV.toLocaleString()}`,left?`${left} lemon orb${left>1?'s':''} left`:`Vault empty! It refills in ${lemLeft()}`,1.6);}});}
 const _shootRayLem=shootRay;shootRay=function(o,dir,maxT){const r=_shootRayLem(o,dir,maxT);if(LEMV.pit)try{lemPitHit(o,dir,r);}catch(e){}return r;};
 const _tryFireLem=tryFire;tryFire=function(){const p=LEMV.pit,it=p&&p.phase==='aim'?curItem():null,m0=it?it.mag:0;if(p)p.last=null;_tryFireLem();if(it&&it.mag<m0&&LEMV.pit===p&&p.phase==='aim')try{lemPitShot();}catch(e){console.warn(e);}};
 const _updateModeLem=updateMode;updateMode=function(dt){_updateModeLem(dt);try{updLemVault(dt);}catch(e){console.warn(e);}};

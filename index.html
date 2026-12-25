@@ -6970,7 +6970,7 @@ function lbApplySky(force){const s=lobby.scene;const moon=LB.bdId==='moon',insid
 function lbThunder(delay,big){const c=SND.ctx;if(!c||c.state!=='running')return;const t=c.currentTime+delay;SND.nz(t,big?2.2:1.4,'lowpass',big?380:260,big?.9:.5);const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(big?60:45,t);o.frequency.exponentialRampToValueAtTime(28,t+1.2);SND.env(g,t,.02,big?.5:.25,1.4);o.connect(g);g.connect(SND.sfx);o.start(t);o.stop(t+1.6);}
 function lbWeather(dt){LB.stormT-=dt;if(LB.stormT<=0){if(LB.storm>.5){LB.storm=0;LB.stormT=60+Math.random()*50;}else{LB.storm=1;LB.stormT=25+Math.random()*10;LB.nextBolt=2;}}
  const out=LB.bdId!=='moon'&&LB.bdId!=='mansion';const st=LB.storm>.5;
- if(st){LB.nextBolt-=dt;if(LB.nextBolt<=0){LB.nextBolt=3+Math.random()*5;LB.flash=.12;LB.flash2=.35;lbThunder(.3+Math.random()*1.2,Math.random()<.5);}}
+ if(st){LB.nextBolt-=dt;if(LB.nextBolt<=0){LB.nextBolt=3+Math.random()*5;LB.flash=.12;LB.flash2=.35;}}
  if(LB.flash>0){LB.flash-=dt;}if(LB.flash2>0){LB.flash2-=dt;if(LB.flash2>.15&&LB.flash2<.22)LB.flash=.06;}
  if(LB.hemi)LB.hemi.intensity=LB.flash>0?2.4:LB.hemi0*(st&&out?.7:1);lbApplySky();
  const snow=lbWinter()&&out,rain=st&&out&&!snow;LB.rain.visible=rain;LB.snow.visible=snow;

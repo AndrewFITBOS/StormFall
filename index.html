@@ -6559,7 +6559,7 @@ function buildCinema(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-27,X1=27
  const sm=new THREE.InstancedMesh(box(1.5,.5,1),csMat('seat',()=>litMat(0xb01a2a,.25,.7)),seatB.length),bm=new THREE.InstancedMesh(box(1.5,1.1,.2),csMat('seat',()=>litMat(0xb01a2a,.25,.7)),seatB.length);
  seatB.forEach(([lx,ry,lz],i)=>{const a=C.w(lx,lz+.1),b=C.w(lx,lz+.55);sm.setMatrixAt(i,mat4(a[0],C.y+ry+.3,a[1]));bm.setMatrixAt(i,mat4(b[0],C.y+ry+.8,b[1],0,C.ry,0));});world.scene.add(sm,bm);
  if(world.hood&&world.hood.screens){const [hx,hz]=C.w(0,-8);CSH.scr={x:hx,y:C.y+.1,z:hz,r:26,cinema:1};world.hood.screens.push(CSH.scr);}
- cZone(C,X0,X1,Z0,Z1,-.5,H);const [cb,cz]=C.w(-8.5,28.8);buildBooth(cb,cz,'🎬 Stormfall Cinema',0,C.y+.02);for(const lx of[-22,22])cityLamp(C,lx,29.2);
+ cZone(C,X0,X1,Z0,Z1,-.5,H);CSH.cinZone=CSH.zones[CSH.zones.length-1];const [cb,cz]=C.w(-8.5,28.8);buildBooth(cb,cz,'🎬 Stormfall Cinema',0,C.y+.02);for(const lx of[-22,22])cityLamp(C,lx,29.2);
  CSH.cinemaC=C;}
 function givePopcorn(){const a=P.char&&P.char.p&&P.char.p.armR;if(!a)return;const g=new THREE.Group();const b=mesh(cyl(.13,.09,.26,10),stdMat(0xd82a3a,.6),false);g.add(b);const t=mesh(new THREE.SphereGeometry(.13,8,6),stdMat(0xfff2c0,.8),false);t.position.y=.13;t.scale.y=.6;g.add(t);g.position.set(0,-.62,.12);a.sh.add(g);CSH.pop=g;}
 /* ---------- city blocks to replace (rest of the city stays exactly the same) ---------- */
@@ -6780,16 +6780,25 @@ const SUBS={cove:[[1,'','Welcome to Crystal Cove.'],[6,'','The most exclusive ne
 function subLines(m){if(!m)return null;if(m.id==='deal')return DEAL.map(([t,w,x])=>[t,w==='max'?'Max':w==='rosa'?'Rosa':'',x]);if(STORY[m.id]){const S=STORY[m.id];return S.lines.map(([t,w,x])=>[t,w===''?'':S.cast[w][0],x]);}return SUBS[m.id]||null;}
 const MSUB={el:null,last:'',lastT:-1,stall:0,voice:null};
 function msubEl(){if(!MSUB.el){const e=document.createElement('div');e.id='movieSubs';e.style.cssText='position:fixed;left:50%;bottom:150px;transform:translateX(-50%);max-width:min(760px,86vw);background:rgba(0,0,0,.72);color:#fff;font:700 19px Arial,sans-serif;padding:8px 16px;border-radius:10px;text-align:center;z-index:9;pointer-events:none;display:none;text-shadow:0 1px 2px #000';document.body.appendChild(e);MSUB.el=e;}return MSUB.el;}
-function watching(){if(MV.sel<0||state!=='game')return false;if(typeof CSH!=='undefined'&&CSH.seat)return true;if(!world.hood||!world.hood.screens)return false;for(const s of world.hood.screens){const h=s.home||s;if(Math.hypot(P.pos.x-h.x,P.pos.z-h.z)<(s.cinema?26:12)&&Math.abs(P.pos.y-h.y)<8)return true;}return false;}
+function inCinema(){const Z=typeof CSH!=='undefined'&&CSH.world===world&&CSH.cinZone;if(!Z)return false;const p=P.pos;return p.x>Z.x0&&p.x<Z.x1&&p.z>Z.z0&&p.z<Z.z1&&p.y>Z.y0&&p.y<Z.y1;}
+function watching(){if(MV.sel<0||state!=='game')return false;if(typeof CSH!=='undefined'&&CSH.seat)return true;if(inCinema())return true;if(!world.hood||!world.hood.screens)return false;for(const s of world.hood.screens){const h=s.home||s;if(Math.hypot(P.pos.x-h.x,P.pos.z-h.z)<(s.cinema?26:12)&&Math.abs(P.pos.y-h.y)<8)return true;}return false;}
 function msubTick(dt){const el=msubEl(),w=watching();
  // keep the movie running even if the theater update ever stops
  if(MV.sel>=0&&w){if(MV.t===MSUB.lastT){MSUB.stall+=dt;if(MSUB.stall>.4){MV.t+=dt;const m=MOVIES[MV.sel];if(MV.t>m.len){MV.sel=-1;MV.t=0;}else{try{drawMovie(0);}catch(e){}if(SND.ctx){const beat=Math.floor(MV.t*m.bpm/60*2);if(beat!==MV.beat){MV.beat=beat;try{music(m,beat,1);}catch(e){}}}}}}else MSUB.stall=0;MSUB.lastT=MV.t;}
  if(!w||MV.sel<0){if(el.style.display!=='none')el.style.display='none';MSUB.last='';return;}
  const L=subLines(MOVIES[MV.sel]);if(!L){el.style.display='none';return;}let cur=null,nx=null;for(let i=0;i<L.length;i++)if(L[i][0]<=MV.t){cur=L[i];nx=L[i+1];}
  const txt=cur?(cur[1]?`<span style="color:#ffd23f">${esc(cur[1])}:</span> `:'')+esc(cur[2]):'';if(txt!==MSUB.last){MSUB.last=txt;el.innerHTML=txt;el.style.display=txt?'block':'none';if(cur&&cur[1]){const dur=Math.min(4,((nx?nx[0]:cur[0]+4)-cur[0])*.8);MSUB.voice={who:cur[1],until:MV.t+dur};}else MSUB.voice=null;}
- const v=MSUB.voice;if(v&&MV.t<v.until&&SND.ctx&&Math.random()<.45&&MV.sel!==1){let h=0;for(const ch of v.who)h=(h*31+ch.charCodeAt(0))|0;const base=130+Math.abs(h)%160;SND.tone(base+Math.random()*50,.06,'triangle',.05,base*.8);}}
+ const v=MSUB.voice;if(v&&MV.t<v.until&&SND.ctx&&Math.random()<.45){let h=0;for(const ch of v.who)h=(h*31+ch.charCodeAt(0))|0;const base=130+Math.abs(h)%160;SND.tone(base+Math.random()*50,.06,'triangle',.05,base*.8);}}
 const _updModeSub=updateMode;updateMode=function(dt){_updModeSub(dt);try{msubTick(dt);}catch(e){}};
 const _enterLobbySub=enterLobby;enterLobby=function(){const r=_enterLobbySub.apply(this,arguments);if(MSUB.el)MSUB.el.style.display='none';return r;};
+
+/* the cinema runs its own projector: picture + sound anywhere inside, seated or standing */
+const CINP={acc:0};
+function cinProjector(dt){if(MV.sel<0||!MOVIE||(typeof CSH!=='undefined'&&CSH.ad)||!inCinema()&&!(typeof CSH!=='undefined'&&CSH.seat))return;
+ if(!world.hood){MV.t+=dt;const m0=MOVIES[MV.sel];if(MV.t>m0.len){MV.sel=-1;MV.t=0;return;}}
+ CINP.acc+=dt;if(CINP.acc>=1/20){CINP.acc=0;try{drawMovie(0);}catch(e){}}
+ const m=MOVIES[MV.sel];if(SND.ctx&&m){const beat=Math.floor(MV.t*m.bpm/60*2);if(beat!==MV.beat){MV.beat=beat;try{music(m,beat,1);}catch(e){}}}}
+const _updModeProj=updateMode;updateMode=function(dt){_updModeProj(dt);if(state==='game')try{cinProjector(dt);}catch(e){}};
 
 
 }

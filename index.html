@@ -7062,6 +7062,11 @@ function lbFrame(dt){LB.t+=dt;const play=lobby.tab==='play',garage=lobby.tab==='
  const C=LB.car;if(C.rev>0){C.rev-=dt;const k=C.rev>.9?(1.3-C.rev)/.4:C.rev/.9;try{SND.engine(true,.15+Math.max(0,k)*.85,(CARS[HEROES[lobby.carIdx]]||{}).type||'car');}catch(e){}if(lobby.car)lobby.car.root.position.y=.25+Math.sin(LB.t*40)*.012*k;if(C.rev<=0){try{SND.engine(false,0,'car');}catch(e){}if(lobby.car)lobby.car.root.position.y=.25;}}
  if(C.lights){if(C.flash>0){C.flash-=dt;C.lights.visible=Math.sin(C.flash*22)>0;}else C.lights.visible=false;}}
 const _nsdL=newSaveDefaults;newSaveDefaults=function(){_nsdL.apply(this,arguments);SAVE.radio??=0;SAVE.backdrop??='stage';SAVE.danceDay??='';SAVE.zapDay??='';SAVE.zapN??=0;SAVE.kuBest??=0;};
+/* ---------- sprites: clear "go without a sprite" button ---------- */
+const _sprGridHTMLU=sprGridHTML;sprGridHTML=function(){const s=SAVE.spriteEq&&SAVE.sprites[SAVE.spriteEq]?sprById(SAVE.spriteEq):null;
+ const top=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#ffffff0d;font-weight:700">${s?`<span>Equipped: <b>${s.v.n} ${s.b.n}</b></span><button data-sprnone="1" style="border:0;border-radius:8px;padding:6px 10px;background:#ff5a5a;color:#fff;font-weight:800;cursor:pointer">🚫 Unequip sprite</button>`:`<span>🚫 No sprite equipped — you'll start matches without one</span>`}</div>`;
+ return top+_sprGridHTMLU();};
+const _sprBindU=sprBind;sprBind=function(root,after){_sprBindU(root,after);root.querySelectorAll('[data-sprnone]').forEach(el=>el.onclick=()=>{SAVE.spriteEq=null;persist();SND.ui();if(state==='game'&&!SPR.found){SPR.active=null;sprFollow();}toast('Sprite unequipped — you’ll go into matches without one',1800);after();});};
 
 
 }

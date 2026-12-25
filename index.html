@@ -3581,9 +3581,10 @@ function buildHood(){const sc=world.scene,IM=isleMats(),K=makeKit(),y=HOOD.y0,H=
  /* gate */
  const G=H.gate;for(const s of[-1,1]){K.add('pillar',2.4,FH2+3,2.4,G.x+s*8.2,y+(FH2+3)/2,G.z);K.add('lampH',1.2,1.2,1.2,G.x+s*8.2,y+FH2+3.8,G.z,0,new THREE.SphereGeometry(.7,12,8));}
  K.add('arch',18.8,1.4,1.2,G.x,y+FH2+2.2,G.z);const sg=signMesh(H.name.toUpperCase(),15,1.4,'#0d1a24','#e8d8a0',.6);sg.position.set(G.x,y+FH2+2.2,G.z+.7);sc.add(sg);
- const leaves=[];for(const s of[-1,1]){const g=new THREE.Group();g.position.set(G.x+s*7,y,G.z);sc.add(g);const gm=new THREE.MeshStandardMaterial({color:0x1a1c20,metalness:.8,roughness:.35});
-  for(let i=0;i<12;i++){const b=mesh(box(.12,FH2-.4,.12),gm,true);b.position.set(-s*(.3+i*.58),(FH2-.4)/2,0);g.add(b);}for(const yy of[1,FH2*.5,FH2-1]){const r=mesh(box(7,.22,.18),gm,true);r.position.set(-s*3.5,yy,0);g.add(r);}
-  const crest=mesh(new THREE.TorusGeometry(1.1,.12,8,24),new THREE.MeshStandardMaterial({color:0xd4b25a,metalness:1,roughness:.25}),false);crest.position.set(-s*3.5,FH2*.6,0);g.add(crest);leaves.push({g,s});}
+ const leaves=[];for(const s of[-1,1]){const g=new THREE.Group();g.position.set(G.x+s*7,y,G.z);sc.add(g);const gm=new THREE.MeshStandardMaterial({color:0x7a5a2a,metalness:.75,roughness:.3,emissive:0x1a1006}),gold=new THREE.MeshStandardMaterial({color:0xe0b850,metalness:1,roughness:.22,emissive:0x2a1c04}),pan=new THREE.MeshStandardMaterial({color:0x2a2420,metalness:.6,roughness:.35});
+  for(let i=0;i<12;i++){const b=mesh(box(.2,FH2-.4,.2),gm,true);b.position.set(-s*(.3+i*.58),(FH2-.4)/2,0);g.add(b);const tip=mesh(new THREE.ConeGeometry(.16,.5,6),gold,false);tip.position.set(-s*(.3+i*.58),FH2-.15,0);g.add(tip);}for(const yy of[1,FH2*.5,FH2-1]){const r=mesh(box(7,.3,.26),gold,true);r.position.set(-s*3.5,yy,0);g.add(r);}
+  const lp=mesh(box(6.9,1.6,.14),pan,true);lp.position.set(-s*3.5,.95,0);g.add(lp);for(const z of[-.09,.09]){const tr=mesh(box(6.6,1.3,.02),gold,false);tr.position.set(-s*3.5,.95,z);tr.scale.set(1,1,1);g.add(tr);const in2=mesh(box(6.3,1.0,.03),pan,false);in2.position.set(-s*3.5,.95,z*1.15);g.add(in2);}
+  const crest=mesh(new THREE.TorusGeometry(1.1,.18,8,24),gold,false);{const cd=mesh(new THREE.CircleGeometry(.95,24),new THREE.MeshStandardMaterial({color:0x1a3a6a,metalness:.4,roughness:.4,side:THREE.DoubleSide}),false);cd.position.set(-s*3.5,FH2*.6,0);g.add(cd);const dm=mesh(new THREE.OctahedronGeometry(.45,0),new THREE.MeshStandardMaterial({color:0xbfefff,emissive:0x3ec7ff,emissiveIntensity:.6,metalness:.2,roughness:.1}),false);dm.scale.set(.8,1.1,.4);dm.position.set(-s*3.5,FH2*.6,0);g.add(dm);}crest.position.set(-s*3.5,FH2*.6,0);g.add(crest);leaves.push({g,s});}
  const gcol=addCollider(G.x-7,G.x+7,G.z-.5,G.z+.5,3000,{bot:-60});
  /* keypad + face scanner post, 12 m outside the gate */
  const kp={x:G.x+6,z:G.z+12};K.add('post',.5,1.6,.5,kp.x,y+.8,kp.z);K.add('kpad',.9,1.1,.3,kp.x,y+1.9,kp.z-.1);addCollider(kp.x-.3,kp.x+.3,kp.z-.3,kp.z+.3,y+2.4,{bot:y});
@@ -3930,8 +3931,9 @@ function buildTraffic(){const sc=world.scene,y=CITY_H,K=makeKit();world.traffic=
   else{const appr=[['x',1,ix-8.6,iz+4.2],['x',-1,ix+8.6,iz-4.2],['z',1,ix-4.2,iz-8.6],['z',-1,ix+4.2,iz+8.6]];const signs=[];
    for(const [axis,dir,lx,lz] of appr){const fromX=axis==='x'?ix-dir*80:ix,fromZ=axis==='z'?iz-dir*80:iz;if(Math.abs(fromX)>240||Math.abs(fromZ)>240)continue;
     const fx=axis==='x'?-dir:0,fz=axis==='z'?-dir:0;const rx=axis==='x'?0:-dir,rz=axis==='x'?dir:0;const sx=lx+rx*3.6,sz=lz+rz*3.6;
-    K.add('pole',.14,2.9,.14,sx,y+1.45,sz);const s=mesh(new THREE.CylinderGeometry(.75,.75,.06,8).rotateX(Math.PI/2),stdMat(0xd01818,.5),false);s.position.set(sx,y+3.1,sz);s.rotation.y=Math.atan2(fx,fz);sc.add(s);
-    const tx=signMesh('STOP',1.1,.42,'#d01818','#ffffff',.25);tx.position.set(sx+fx*.05,y+3.1,sz+fz*.05);tx.rotation.y=Math.atan2(fx,fz);sc.add(tx);
+    K.add('pole',.14,3.3,.14,sx,y+1.65,sz);const ry=Math.atan2(fx,fz),oct=r=>new THREE.CylinderGeometry(r,r,.04,8,1).rotateX(Math.PI/2).rotateZ(Math.PI/8);
+    const sg=new THREE.Group();sg.position.set(sx,y+3.25,sz);sg.rotation.y=ry;sc.add(sg);const back=mesh(oct(1.0),stdMat(0x9aa0a8,.6,.5),false);back.position.z=-.05;sg.add(back);const rim=mesh(oct(1.0),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x444444,roughness:.5}),false);rim.position.z=-.01;sg.add(rim);const face=mesh(oct(.88),new THREE.MeshStandardMaterial({color:0xe01818,emissive:0x5a0606,roughness:.45}),false);face.position.z=.02;sg.add(face);
+    const tx=signMesh('STOP',1.3,.52,'#d81818','#ffffff',.35);tx.position.z=.05;sg.add(tx);const clamp2=mesh(box(.22,.22,.08),stdMat(0x777b80,.5,.6),false);clamp2.position.set(0,-.8,-.08);sg.add(clamp2);
     K.add('stopbar',axis==='x'?.5:3.6,.03,axis==='x'?3.6:.5,lx,y+.06,lz);const pt=signMesh('STOP',3,1,'#00000000','#ffffff',0);pt.rotation.x=-Math.PI/2;pt.rotation.z=Math.atan2(fx,fz)+Math.PI;pt.position.set(lx-fx*2.6,y+.07,lz-fz*2.6);sc.add(pt);signs.push(axis+dir);}
    world.traffic.ints.push({x:ix,z:iz,type:'stop',signs});}}
  K.done(sc,{pole:stdMat(0x2a2c30,.5,.6),housing:stdMat(0x1a1c1e,.6,.3),back:stdMat(0xffd23f,.6),visor:stdMat(0x111111,.6),stopbar:stdMat(0xf4f4f4,.6)});}
@@ -4258,7 +4260,7 @@ const stormHurtable=v=>v&&!v.dead&&v.type!=='rocket'&&!(v.vis&&(v.vis.yacht||v.v
 function stormHit(v,d,wx,wz){if(!careerOn()||!stormHurtable(v))return 0;const before=typeof vDmg==='function'?vDmg(v):0;addDmg(v,d,true);if(typeof dentHit==='function'&&d>=8){const l=Math.hypot(wx,wz)||1;try{dentHit(v,wx/l,wz/l,d);}catch(e){}}return(typeof vDmg==='function'?vDmg(v):0)-before;}
 function stormZap(lx,lz){for(const v of world.vehicles){const dd=Math.hypot(v.pos.x-lx,v.pos.z-lz);if(dd>7||!stormHurtable(v))continue;const dmg=Math.round(12+22*(1-dd/7));const got=stormHit(v,dmg,lx-v.pos.x,lz-v.pos.z);
   if(v===P.veh&&got>0){toast(`⚡ Lightning hit your ${v.spec.name}! Condition −${Math.round(got)}% · get it fixed at FixIt`,3000);P.shake=.6;}}}
-function startStorm(){const tor=Math.random()<.5;EV.storm={t:0,len:rnd(90,120),tor,ltT:3};bigMsg('⛈️ STORM WARNING',tor?'A tornado is coming! Take cover indoors or get far away':'Thunderstorm rolling in — stay safe',3);SND.tone(520,.6,'square',.08,380);
+function startStorm(){const tor=Math.random()<.5;EV.storm={t:0,len:rnd(90,120),tor,ltT:3};bigMsg('⛈️ STORM WARNING',tor?'A tornado is coming! It can toss you around — but it can’t hurt you or your car':'Thunderstorm rolling in — it can’t hurt you or your car',3);SND.tone(520,.6,'square',.08,380);
  if(!EV.rain){const N=1400,g=new THREE.BufferGeometry(),a=new Float32Array(N*6);for(let i=0;i<N;i++){const x=rnd(-50,50),y=rnd(0,40),z=rnd(-50,50);a.set([x,y,z,x+.15,y-1.4,z],i*6);}g.setAttribute('position',new THREE.BufferAttribute(a,3));
   EV.rain=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xaac8e8,transparent:true,opacity:.55}));EV.rain.frustumCulled=false;world.scene.add(EV.rain);}EV.rain.visible=true;
  if(tor){const a=rnd(0,TAU);const p=playerPos();const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0x6a6f78,transparent:true,opacity:.55,roughness:1,depthWrite:false,side:THREE.DoubleSide});
@@ -4271,7 +4273,7 @@ function updStorm(dt){if(!stormModes())return;const S=EV.storm;if(!S){EV.stormT-
   const outside=v=>stormHurtable(v)&&!(typeof vehSheltered==='function'&&vehSheltered(v));if(P.veh&&roll<.3&&outside(P.veh)){lx=P.veh.pos.x+rnd(-2,2);lz=P.veh.pos.z+rnd(-2,2);}else if(roll<.6){const near=world.vehicles.filter(v=>outside(v)&&d2(v.pos,p)<70);if(near.length){const t=pick(near);lx=t.pos.x+rnd(-1.5,1.5);lz=t.pos.z+rnd(-1.5,1.5);}}
   stormZap(lx,lz);d.style.transition='none';d.style.background='rgba(235,240,255,.55)';S.flash=1;setTimeout(()=>{d.style.transition='background .6s';S.flash=0;},120);
   const gy=Math.max(groundH(lx,lz),roofAt(lx,lz,400),0);for(let i=0;i<14;i++)puff(lx+rnd(-.4,.4),gy+i*3,lz+rnd(-.4,.4),{life:.25,size:1.1,color:0xdfe8ff,add:1});setTimeout(()=>SND.tone(55,1.8,'sawtooth',.13,28),300);
-  if(Math.hypot(P.pos.x-lx,P.pos.z-lz)<5&&!covered()&&!P.dead){damagePlayer(15,null);toast('⚡ Lightning struck near you! Find cover',1800);}}
+  if(Math.hypot(P.pos.x-lx,P.pos.z-lz)<5&&!covered()&&!P.dead){toast('⚡ Lightning struck right next to you!',1800);P.shake=.4;}}
  const T=EV.tor;if(T){T.g.rotation.y+=dt*2.5;T.retT-=dt;if(T.retT<=0){const p=playerPos();T.retT=rnd(5,9);T.tx=p.x+rnd(-40,40);T.tz=p.z+rnd(-40,40);}const dx=T.tx-T.x,dz=T.tz-T.z,dl=Math.hypot(dx,dz)||1;T.x+=dx/dl*Math.min(dl,9*dt);T.z+=dz/dl*Math.min(dl,9*dt);T.g.position.set(T.x,Math.max(groundH(T.x,T.z),0),T.z);
   if(Math.random()<.6)puff(T.x+rnd(-6,6),T.g.position.y+1,T.z+rnd(-6,6),{life:1.2,size:2,grow:2,vy:5,color:0x7a7060,a:.5});
   for(const v of world.vehicles){const vd=Math.hypot(v.pos.x-T.x,v.pos.z-T.z);if(vd<24&&v.type!=='boat'&&!v.vis.yacht&&v.type!=='rocket'){const k=(24-vd)/24;v.torT=(v.torT||0)-dt;if(v.torT<=0){v.torT=.8;const got=stormHit(v,Math.round(4+10*k),T.x-v.pos.x,T.z-v.pos.z);if(v===P.veh&&got>0){toast(`🌪️ The tornado is wrecking your ${v.spec.name}! Condition −${Math.round(got)}%`,1500);P.shake=.5;}}v.pos.x+=(-(v.pos.z-T.z)/vd)*k*dt*14;v.pos.z+=((v.pos.x-T.x)/vd)*k*dt*14;v.heading+=k*dt*3;v.speed*=1-k*dt;}}
@@ -7730,6 +7732,10 @@ function hugDecals(g,n0){const model=g.parent;if(!model)return;model.updateMatri
  const Hc=B.max.y-B.min.y,Lc=B.max.x-B.min.x;for(let i=n0;i<g.children.length;i++){const m=g.children[i];if(!m.isMesh||!m.geometry||m.geometry.type!=='PlaneGeometry'||!m.material||!m.material.map)continue;if(Math.abs(m.rotation.x)>.5)continue;m.position.y=B.min.y+Hc*.76;m.position.x=B.min.x+Lc*.56;m.scale.set(.5,.62,1);}
  try{hugDecals(g,n0);}catch(e){console.warn(e);}};}
 {const _crB=custRender;custRender=function(){_crB();try{const v=CUST.v;if(!v||v.type!=='bike')return;$$('#custModalB h3').forEach(h=>{if(/Spoiler/.test(h.textContent)){const n=h.nextElementSibling;if(n&&n.classList.contains('opts'))n.remove();h.remove();}});const p=$('#custModalB .mpnote');if(p&&!p.dataset.bk){p.dataset.bk=1;p.insertAdjacentHTML('beforeend',' 🏍️ Bikes get rims, underglow, horns, wraps, words & logos on the tank, and full paint.');}}catch(e){}};}
+/* ---- storms are just weather now: lightning and tornadoes never hurt you or your car ---- */
+stormHit=function(){return 0;};
+{const _ad=addDmg;addDmg=function(v,d,noBill){try{const T=EV.storm&&EV.tor;if(T&&v&&Math.hypot(v.pos.x-T.x,v.pos.z-T.z)<40)return 0;}catch(e){}return _ad(v,d,noBill);};}
+{const _dp=damagePlayer;damagePlayer=function(n,src){try{const T=EV.storm&&EV.tor;if(T&&!src&&Math.hypot(P.pos.x-T.x,P.pos.z-T.z)<40)return;}catch(e){}return _dp(n,src);};}
 
 
 }

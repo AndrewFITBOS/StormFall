@@ -7108,6 +7108,65 @@ function renderRadioUI(){const sh=$('#tab-shop .panel-wrap'),lk=$('#tab-locker .
  try{lbBarRefresh();}catch(e){}}
 const _renderLobbyUIRad=renderLobbyUI;renderLobbyUI=function(){const r=_renderLobbyUIRad.apply(this,arguments);try{renderRadioUI();}catch(e){console.warn(e);}return r;};
 const _nsdR=newSaveDefaults;newSaveDefaults=function(){_nsdR.apply(this,arguments);SAVE.radioOwn??=[];};
+/* ================= MORE OUTFITS (tactical + beach-city looks) AND MORE EMOTES — all original designs ================= */
+const SKULLTEX={};
+function skullTex(bone,crack){const k=bone+'_'+crack;if(SKULLTEX[k])return SKULLTEX[k];
+ SKULLTEX[k]=canvasTex(128,148,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle=hex(bone);x.beginPath();x.ellipse(64,58,52,54,0,0,TAU);x.fill();x.fillRect(30,90,68,40);
+  x.fillStyle='#0a0a0c';for(const s of[-1,1]){x.beginPath();x.ellipse(64+s*22,62,15,13,s*.25,0,TAU);x.fill();}x.beginPath();x.moveTo(64,78);x.lineTo(56,96);x.lineTo(72,96);x.closePath();x.fill();
+  for(let i=0;i<7;i++){x.fillRect(34+i*9.2,104,2.4,24);}x.fillRect(32,114,64,2.2);
+  if(crack){x.strokeStyle=hex(crack);x.lineWidth=4;x.beginPath();x.moveTo(70,6);x.lineTo(58,28);x.lineTo(70,34);x.lineTo(56,52);x.stroke();}});return SKULLTEX[k];}
+const NEWHEADS={
+ skull(add,m,eyes){add(sph(.13,16,12),m.hc,0,.005,0,1,1.08,1.06);const t=skullTex(m.accent.color.getHex(),m.glow?m.glow.color.getHex():0);const pl=add(new THREE.PlaneGeometry(.19,.22),new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,roughness:.7,emissive:m.glow?m.glow.color:0x000000,emissiveIntensity:m.glow?.25:0}),0,.0,.14);},
+ hoodmask(add,m){add(sph(.15,16,12),m.hc,0,.02,-.03,1.05,1.12,1.1);add(sph(.1,14,10),M.dark,0,-.01,.06,1,1.05,.62);add(box(.19,.055,.05),M.goggle||M.visor,0,.03,.12);for(const s of[-1,1])add(cyl(.03,.03,.03,12),M.dark,s*.045,.03,.14,1,1,1,Math.PI/2);},
+ ghillie(add,m){add(sph(.135,14,10),m.hc,0,.01,0,1.05,1.05,1.08);add(box(.15,.06,.02),M.dark,0,.025,.13);for(const s of[-1,1])add(sph(.018,6,6),M.eye,s*.04,.025,.135);
+  const cols=[m.hc,m.accent,m.top||m.hc];for(let i=0;i<22;i++){const a=i/22*TAU*2.3,yy=.02+(i%5)*.035,r=.13+(i%3)*.012;const c=add(new THREE.ConeGeometry(.022,.11,4),cols[i%cols.length],Math.cos(a)*r,yy,Math.sin(a)*r*.85-.02);c.rotation.set(Math.sin(a)*.9,a,Math.cos(a)*.9);}},
+ oni(add,m){add(sph(.13,16,12),m.hc,0,.01,-.01,1,1.06,1.05);add(sph(.115,16,12),m.accent,0,0,.035,1,1.05,.75);for(const s of[-1,1]){const e=add(box(.05,.018,.02),M.dark,s*.042,.03,.12);e.rotation.z=s*.35;const h=add(new THREE.ConeGeometry(.022,.08,8),M.trim||m.skin,s*.07,.12,.03);h.rotation.z=-s*.4;}add(box(.11,.02,.02),M.dark,0,-.045,.12);add(box(.09,.012,.022),M.trim||m.skin,0,-.04,.125);},
+ ponytail(add,m,eyes){eyes();add(hemiG(.125),m.hc,0,.015,-.01,1,.85,1.06);const t=add(cyl(.035,.02,.2,10),m.hc,0,-.02,-.15);t.rotation.x=.5;add(sph(.04,10,8),m.hc,0,.06,-.13);},
+ curls(add,m,eyes){eyes();add(hemiG(.128),m.hc,0,.01,-.01,1,.9,1.06);for(let i=0;i<14;i++){const a=i/14*TAU;add(sph(.05,8,6),m.hc,Math.cos(a)*.115,.05+Math.sin(i*1.7)*.03,Math.sin(a)*.1-.02);}add(sph(.06,8,6),m.hc,0,.12,-.02);},
+ braids(add,m,eyes){eyes();add(hemiG(.125),m.hc,0,.015,-.01,1,.82,1.06);for(let i=0;i<6;i++){const x=(i-2.5)*.035;const b=add(cyl(.012,.01,.2,6),m.hc,x,-.07,-.11);b.rotation.x=.25;}},
+ capback(add,m,eyes){eyes();add(hemiG(.123),m.hc,0,.01,0,1,.75,1.05);add(box(.17,.014,.11),m.hc,0,.022,-.13);add(box(.17,.032,.02),M.dark,0,.025,.113);},
+ slick(add,m,eyes){eyes();add(hemiG(.124),m.hc,0,.02,-.015,1,.7,1.1);add(box(.12,.02,.08),m.hc,0,.08,.04);add(box(.17,.03,.02),M.dark,0,.025,.113);},
+};
+const _headgearN=headgear;headgear=function(type,head,m){const f=NEWHEADS[type];if(!f)return _headgearN(type,head,m);
+ const add=(g,mat,x,y,z,sx=1,sy=1,sz=1,rx=0)=>{const o=mesh(g,mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.x=rx;head.add(o);return o;};
+ const eyes=()=>{add(sph(.017,6,6),M.eye,.042,.02,.1);add(sph(.017,6,6),M.eye,-.042,.02,.1);add(box(.03,.05,.04),m.skin,0,-.012,.112);};return f(add,m,eyes);};
+SKINS.push(
+ /* tactical squad */
+ {id:'grim_spectre',name:'Grim Spectre',rar:'legendary',price:2000,c:{skin:0xc68e6a,top:[0x2a2c26,0x3a3d32,0x1e201c,0x4a4c40],pants:[0x2a2c26,0x3a3d32,0x1e201c,0x4a4c40],vest:0x1c1e1a,boots:0x111111,gloves:0x1a1a1a,head:'skull',hc:0x121214,accent:0xe8e2d2,cape:0x18191a,belt:1}},
+ {id:'volt_skull',name:'Volt Skull',rar:'epic',price:1800,c:{skin:0xa8714f,top:0x101216,pants:0x101216,vest:0x1a1d24,boots:0x0a0a0a,gloves:0x14161c,head:'skull',hc:0x0c0d10,accent:0xdfe8f0,glow:0x3fe0ff,belt:1}},
+ {id:'hush_recon',name:'Hush Recon',rar:'rare',price:1100,c:{skin:0x8d5a3c,top:[0x4a5236,0x5e6844,0x353a26,0x6e7650],pants:[0x4a5236,0x5e6844,0x353a26,0x6e7650],vest:0x3a4028,boots:0x2a2418,gloves:0x2a2c20,head:'hoodmask',hc:0x4a5236,accent:0x8a9460}},
+ {id:'mossback',name:'Mossback',rar:'epic',price:1600,c:{skin:0xd9a07a,top:[0x5a6a3a,0x7a7a4a,0x3a4a2a,0x9a8a5a],pants:[0x5a6a3a,0x7a7a4a,0x3a4a2a,0x9a8a5a],vest:0x4a5a32,boots:0x3a2c1e,gloves:0x4a4a32,head:'ghillie',hc:0x6a6a42,accent:0x8a8a52,bulk:1}},
+ {id:'blackline',name:'Blackline Operative',rar:'rare',price:1200,c:{skin:0xd9a07a,top:0x15171c,pants:0x15171c,vest:0x23262e,boots:0x0b0b0d,gloves:0x15171c,head:'ponytail',hc:0x1a120c,accent:0xd03a3a,belt:1}},
+ {id:'crimson_oni',name:'Crimson Oni',rar:'epic',price:1700,c:{skin:0xc68e6a,top:0x121214,pants:0x121214,vest:0x1e1e22,boots:0x0a0a0a,gloves:0x1a1a1a,head:'oni',hc:0x111114,accent:0xd0201e,belt:1}},
+ {id:'patrol_captain',name:'Patrol Captain',rar:'rare',price:900,c:{skin:0xc68e6a,top:0x1b2a4a,pants:0x1a2236,vest:0x101826,boots:0x0a0a0a,gloves:0x111111,head:'police',hc:0x14203a,accent:0xd4a53a,belt:1}},
+ /* beach-city crew */
+ {id:'palm_drifter',name:'Palm Drifter',rar:'uncommon',price:700,c:{skin:0xd9a07a,top:[0x3a6aa8,0x5a8ac8,0xdfe8f2,0x2a5a98],pants:0xb8a27a,vest:null,boots:0x6b4b2e,gloves:0,head:'hair',hc:0x3b2a1e,accent:0xe8e8e8}},
+ {id:'sunset_rider',name:'Sunset Rider',rar:'uncommon',price:700,c:{skin:0xc68e6a,top:0x1e1e22,pants:0x4a6a9a,vest:null,boots:0x3a2a1e,gloves:0,head:'ponytail',hc:0x2a1a10,accent:0xc9a24a}},
+ {id:'tropic_boss',name:'Tropic Boss',rar:'rare',price:900,c:{skin:0xf1c7a5,top:[0xf0eee6,0xff5a3a,0x2a9a4a,0xffd23f],pants:0x2a3448,vest:null,boots:0xeeeeee,gloves:0,head:'capback',hc:0xe0c040,accent:0xff5a3a}},
+ {id:'bayfront_suit',name:'Bayfront Suit',rar:'epic',price:1400,c:{skin:0xd9a07a,top:0xf2f0ea,pants:0xf2f0ea,vest:0x241a2a,boots:0x2a1a14,gloves:0,head:'slick',hc:0x1a120c,accent:0xc9a24a}},
+ {id:'fuzzy_fresh',name:'Fuzzy Fresh',rar:'epic',price:1300,c:{skin:0x8d5a3c,top:0x3ac84a,pants:0x3a5a8a,vest:null,boots:0xffffff,gloves:0,head:'curls',hc:0x1a0e08,accent:0xff6ab0,fur:1}},
+ {id:'gold_rush',name:'Gold Rush',rar:'rare',price:1000,c:{skin:0x6b4430,top:0xd8262a,pants:0x2a2a30,vest:null,boots:0xffffff,gloves:0,head:'braids',hc:0x0e0806,accent:0xffc640}},
+ {id:'grill_master',name:'Grill Master',rar:'uncommon',price:800,c:{skin:0xc68e6a,top:[0xd8703a,0xe89050,0xb8582a,0xf0b070],pants:0x3a4a6a,vest:null,boots:0x5a3a24,gloves:0,head:'beard',hc:0xb8b4ac,accent:0xd8703a}}
+);
+/* ---------- more emotes (original moves) ---------- */
+Object.assign(NEW_EMOTES,{
+ moonkick(p,t){const s=Math.sin(t*5),k=Math.max(0,s);p.legR.L.rotation.x=-1.6*k;p.legR.kn.rotation.x=.2;p.legL.kn.rotation.x=.25*k;p.armL.sh.rotation.set(-1.2*k,0,.4);p.armR.sh.rotation.z=-1.6-k*.6;p.torso.rotation.x=-.15*k;p.hips.position.y=.92+Math.abs(s)*.04;},
+ heartsign(p,t){const s=Math.sin(t*3);p.armL.sh.rotation.set(-1.25,0,-.55);p.armR.sh.rotation.set(-1.25,0,.55);p.armL.el.rotation.x=-1.2;p.armR.el.rotation.x=-1.2;p.hips.rotation.z=s*.08;p.head.rotation.z=s*.15;p.hips.position.y=.93+Math.abs(Math.sin(t*6))*.02;},
+ magnet(p,t){const s=Math.sin(t*6),q=Math.max(0,s);p.armL.sh.rotation.set(-1.4+q*.6,0,-.3);p.armR.sh.rotation.set(-1.4+q*.6,0,.3);p.armL.el.rotation.x=p.armR.el.rotation.x=-.3-q*1.2;p.hips.rotation.y=Math.sin(t*3)*.3;p.hips.position.y=.92+q*.03;p.legL.kn.rotation.x=p.legR.kn.rotation.x=.2;},
+ zen(p,t){const s=Math.sin(t*2);p.armR.sh.rotation.set(0,0,-2.9);p.armR.el.rotation.z=-.1;p.armL.sh.rotation.set(-.9,0,-.6);p.armL.el.rotation.x=-1.6;p.head.rotation.x=-.1+s*.05;p.hips.position.y=.94+s*.015;},
+ hopkick(p,t){const ph=(t*2.2)%1,up=Math.sin(ph*Math.PI);p.hips.position.y=.94+up*.18;p.legL.L.rotation.set(0,0,ph>.5?.9*up:0);p.legR.kn.rotation.x=.6*up;p.armL.sh.rotation.z=.9+up*.6;p.armR.sh.rotation.z=-.9-up*.6;p.torso.rotation.z=-.15*up;},
+ whipsway(p,t){const s=Math.sin(t*6);p.torso.rotation.y=s*.5;p.torso.rotation.z=s*.12;p.armL.sh.rotation.set(-.4,0,.6+s*.9);p.armR.sh.rotation.set(-.4,0,-.6+s*.9);p.armL.el.rotation.z=.6;p.armR.el.rotation.z=-.6;p.hips.position.y=.91+Math.abs(s)*.03;p.legL.kn.rotation.x=p.legR.kn.rotation.x=.3;},
+ flamingo(p,t){const w=Math.sin(t*3.5);p.legR.L.rotation.set(-.3,0,-.2);p.legR.kn.rotation.x=1.9;p.armL.sh.rotation.z=1.5+w*.25;p.armR.sh.rotation.z=-1.5+w*.25;p.hips.rotation.z=w*.06;p.torso.rotation.z=-w*.08;p.head.rotation.z=w*.1;},
+ bigheart(p,t){const s=Math.sin(t*3);p.armL.sh.rotation.set(0,0,2.5);p.armR.sh.rotation.set(0,0,-2.5);p.armL.el.rotation.z=1.5;p.armR.el.rotation.z=-1.5;p.hips.position.x=s*.14;p.hips.rotation.z=-s*.06;p.legL.L.rotation.z=Math.max(0,s)*.2;p.legR.L.rotation.z=-Math.max(0,-s)*.2;},
+ fingerguns(p,t){const s=Math.sin(t*7);p.armL.sh.rotation.set(-1.45,0,-.15);p.armR.sh.rotation.set(-1.45,0,.15);p.armL.el.rotation.x=p.armR.el.rotation.x=-.1+Math.max(0,s)*-.35;p.torso.rotation.y=s*.12;p.hips.position.y=.93+Math.abs(Math.sin(t*3.5))*.03;p.head.rotation.z=-.1;},
+ taptap(p,t){const ph=Math.floor(t*4)%4;const head=ph<2;p.armR.sh.rotation.set(head?-.6:-.2,0,head?-2.2:-1.3);p.armR.el.rotation.z=head?-1.6:-1.9;p.armL.sh.rotation.set(!head?-.6:-.2,0,!head?2.2:1.3);p.armL.el.rotation.z=!head?1.6:1.9;p.hips.position.y=.93+(ph%2)*.03;},
+ elbowpump(p,t){const s=Math.abs(Math.sin(t*7));p.armL.sh.rotation.set(-.2,0,1.3+s*.4);p.armR.sh.rotation.set(-.2,0,-1.3-s*.4);p.armL.el.rotation.z=2.2;p.armR.el.rotation.z=-2.2;p.hips.position.y=.9+s*.07;p.legL.kn.rotation.x=p.legR.kn.rotation.x=.4-s*.3;},
+ stepwave(p,t){const s=Math.sin(t*4);p.hips.position.x=s*.16;p.legL.L.rotation.z=Math.max(0,s)*.25;p.legR.L.rotation.z=-Math.max(0,-s)*.25;p.armR.sh.rotation.set(0,0,-2.6);p.armR.el.rotation.z=Math.sin(t*9)*.6;p.armL.sh.rotation.z=.4;p.head.rotation.y=-s*.2;},
+ swagger(p,t){const s=Math.sin(t*5);p.legL.L.rotation.x=s*.35;p.legR.L.rotation.x=-s*.35;p.legL.kn.rotation.x=Math.max(0,-s)*.5;p.legR.kn.rotation.x=Math.max(0,s)*.5;p.torso.rotation.y=s*.25;p.armL.sh.rotation.x=-s*.5;p.armR.sh.rotation.x=s*.5;p.head.rotation.z=s*.08;p.hips.position.y=.93+Math.abs(s)*.03;}});
+EMOTES.push(
+ {id:'moonkick',name:'Moon Kick',rar:'rare',price:500},{id:'heartsign',name:'Heart Hands',rar:'uncommon',price:300},{id:'magnet',name:'Magnet Pull',rar:'rare',price:500},{id:'zen',name:'Zen Mode',rar:'uncommon',price:300},
+ {id:'hopkick',name:'Hop Kick',rar:'rare',price:500},{id:'whipsway',name:'Whip Sway',rar:'rare',price:500},{id:'flamingo',name:'Flamingo',rar:'uncommon',price:300},{id:'bigheart',name:'Big Heart',rar:'rare',price:500},
+ {id:'fingerguns',name:'Finger Guns',rar:'epic',price:600},{id:'taptap',name:'Tap Tap',rar:'uncommon',price:300},{id:'elbowpump',name:'Elbow Pump',rar:'rare',price:500},{id:'stepwave',name:'Step & Wave',rar:'uncommon',price:300},{id:'swagger',name:'Swagger',rar:'epic',price:600});
 
 
 }

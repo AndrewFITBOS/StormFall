@@ -1781,7 +1781,7 @@ document.addEventListener('pointerlockerror',()=>{noLock=true;toast('Mouse lock 
 
 /* ================= INPUT ================= */
 addEventListener('keydown',e=>{if(state!=='game'||chatOpen||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))return;if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
- if(e.code==='KeyP'&&!paused&&typeof SPR!=='undefined'&&SPR.active&&SPR.found&&typeof sprOkMode==='function'&&sprOkMode())return;if(e.code==='Escape'||e.code==='KeyP'){if(paused&&!$('#pause').classList.contains('hidden'))resume();else if(noLock||e.code==='KeyP')pause();return;}
+ if(e.code==='Escape'||e.code==='KeyP'){if(paused&&!$('#pause').classList.contains('hidden'))resume();else if(noLock||e.code==='KeyP')pause();return;}
  if(paused||e.repeat){keys[e.code]=true;return;}keys[e.code]=true;
  if(emoteOpen&&/^Digit[1-9]$/.test(e.code)){const own=EMOTES.filter(x=>SAVE.emotes.includes(x.id));if(e.code==='Digit9'){if(own.length>8){emotePage=(emotePage+1)%Math.ceil(own.length/8);toggleEmotes(true,1);}return;}const em=own[emotePage*8+(+e.code.slice(5))-1];if(em&&!P.veh&&!P.sky){P.emote=em.id;P.emoteT=0;track('emote');}toggleEmotes(false);return;}
  switch(e.code){case 'KeyE':{const ii=interactInfo();if(ii&&!ii.hold&&ii.act)ii.act();break;}
@@ -5617,7 +5617,7 @@ function usePex(){if(!sprOkMode())return;const s=SPR.active;if(!s||!SPR.found){t
  $('#pexModal').onkeydown=e=>{e.stopPropagation();if(e.code==='KeyL'||e.key==='Enter')go();if(e.key==='Escape')xClose('pexModal');};setTimeout(()=>$('#pexYes').focus(),30);}
 addEventListener('keydown',e=>{if(e.repeat||state!=='game')return;if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  if(e.code==='KeyL'&&!$('#pexModal')?.classList.contains('hidden')&&$('#pexModal')){e.stopImmediatePropagation();const b=$('#pexYes');if(b)b.click();return;}
- if(e.code==='KeyP'&&!paused&&SPR.active&&SPR.found)usePex();},true);
+ },true);
 addTopBtn('tPex','🧲',usePex);
 const _sprcOpenP=sprcOpen;sprcOpen=function(c){const was=sprcReady(c);_sprcOpenP(c);if(was&&Math.random()<.35){SAVE.pex=(SAVE.pex|0)+1;persist();setTimeout(()=>toast('🧲 You also found a Portable Extractor!',2200),600);}};
 const _openSpritesP=openSprites;openSprites=function(){_openSpritesP();const b=$('#sprModalB');if(!b)return;b.insertAdjacentHTML('afterbegin',`<div style="display:flex;gap:8px;align-items:center;background:#ffffff10;border-radius:10px;padding:8px;margin-bottom:8px"><span style="flex:1">🧲 Portable Extractors: <b>${SAVE.pex|0}</b> · press <b>P</b> anywhere to extract the sprite you’re carrying</span><button class="btn" id="pexBuy">Buy 1 · ⚡25,000</button></div>`);
@@ -7417,6 +7417,30 @@ body.touch #weap{left:190px!important;top:118px!important}body.touch #wName{disp
 body.touch #feed{bottom:auto!important;top:150px!important;right:8px!important;max-width:30vw}
 body.touch #obj{max-width:34vw!important}
 body.touch #stickHint{top:auto!important;bottom:30px!important}}`;document.head.appendChild(st);}
+/* ---------- parrots at the pet shop: they fly right next to you ---------- */
+{const gp=DOGS.find(p=>p.id==='parrot');if(gp){gp.bird=1;gp.c3=0xffd23f;gp.n='Green Parrot 🦜';}}DOGS.push({id:'scarlet',n:'Scarlet Parrot 🦜',bird:1,c:0xd8262a,c2:0x2a7bff,c3:0xffd23f},{id:'bluemacaw',n:'Blue Macaw 🦜',bird:1,c:0x2a7bff,c2:0xffd23f,c3:0x2fbf5a});
+const isBird=t=>!!(DOGS.find(p=>p.id===t)||{}).bird;
+const _buildDogB=buildDog;buildDog=function(t){const P0=DOGS.find(p=>p.id===t);if(!P0||!P0.bird)return _buildDogB(t);const g=new THREE.Group(),m1=stdMat(P0.c,.6),m2=stdMat(P0.c2,.6),m3=stdMat(P0.c3,.6);
+ const body=mesh(new THREE.SphereGeometry(.16,12,10),m1);body.scale.set(1,1.15,1.35);body.position.y=0;g.add(body);const belly=mesh(new THREE.SphereGeometry(.12,10,8),m3);belly.position.set(0,-.05,.08);g.add(belly);
+ const head=new THREE.Group();head.position.set(0,.2,.12);g.add(head);head.add(mesh(new THREE.SphereGeometry(.11,12,10),m1));const beak=mesh(new THREE.ConeGeometry(.045,.12,8),stdMat(0x2a2a2a,.4));beak.rotation.x=Math.PI/2.2;beak.position.set(0,-.02,.13);head.add(beak);
+ for(const s of[-1,1]){const e=mesh(new THREE.SphereGeometry(.022,6,6),stdMat(0x111111));e.position.set(s*.07,.03,.07);head.add(e);const w=mesh(new THREE.SphereGeometry(.03,6,6),stdMat(0xffffff));w.position.set(s*.065,.03,.06);w.scale.setScalar(1.25);head.add(w);}
+ const wings=[];for(const s of[-1,1]){const wg=new THREE.Group();wg.position.set(s*.13,.05,0);const wm=mesh(box(.36,.04,.24),m2);wm.position.x=s*.18;wg.add(wm);const tip=mesh(box(.16,.035,.18),m3);tip.position.set(s*.38,0,-.02);wg.add(tip);g.add(wg);wings.push({wg,s});}
+ const tail=new THREE.Group();tail.position.set(0,-.06,-.2);const tl=mesh(box(.1,.03,.38),m2);tl.position.z=-.18;tail.add(tl);const tl2=mesh(box(.06,.031,.3),m1);tl2.position.set(0,.01,-.2);tail.add(tl2);tail.rotation.x=-.35;g.add(tail);
+ g.scale.setScalar(1.25);return{root:g,legs:[],tail,head,t:0,wings,bird:1};};
+const _updPetB=updPet;updPet=function(dt){const E=EV.pet;if(!E||!E.d.bird)return _updPetB(dt);const d=E.d;d.t+=dt;const v=P.veh;
+ let tx,ty,tz,yaw;if(v){if(v.vis.hideRider||v.type==='sub'||v.type==='rocket'){d.root.visible=false;return;}const rx=Math.cos(v.heading),rz=-Math.sin(v.heading);tx=v.pos.x-rx*1.6;tz=v.pos.z-rz*1.6;ty=v.pos.y+2.2;yaw=v.heading;}
+ else{const rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);tx=P.pos.x-rx*.9+Math.sin(P.yaw)*.3;tz=P.pos.z-rz*.9+Math.cos(P.yaw)*.3;ty=P.pos.y+2.05+Math.sin(d.t*2.2)*.12;yaw=P.yaw;}
+ d.root.visible=!P.dead;const dist=Math.hypot(tx-E.pos.x,tz-E.pos.z);if(dist>40||Math.abs(E.pos.y-ty)>20){E.pos.set(tx,ty,tz);}
+ const k=Math.min(1,dt*(dist>3?6:9));E.pos.x=lerp(E.pos.x,tx,k);E.pos.z=lerp(E.pos.z,tz,k);E.pos.y=lerp(E.pos.y,ty,k);const mv=dist>.4?Math.atan2(tx-E.pos.x,tz-E.pos.z):yaw;E.yaw=lerpA(E.yaw,dist>1.2?mv:yaw,Math.min(1,dt*6));
+ d.root.rotation.set(dist>1.2?.25:0,E.yaw,0);const fl=Math.sin(d.t*(dist>1?26:16))*(.7+Math.min(.4,dist*.1));for(const w of d.wings)w.wg.rotation.z=w.s*fl;d.tail.rotation.x=-.35+Math.sin(d.t*3)*.08;d.head.rotation.y=Math.sin(d.t*.9)*.35;
+ if(E.happy>0){E.happy-=dt;d.root.rotation.y+=d.t*12%TAU;if(Math.random()<dt*6)puff(E.pos.x,E.pos.y+.3,E.pos.z,{life:.8,size:.3,vy:1.2,color:0xff5a8a,add:1});}};
+const _petInfoB=petInfo;petInfo=function(){const E=EV.pet;if(!E||!E.d.bird||P.veh||!SAVE.dog)return _petInfoB();if(Math.hypot(P.pos.x-E.pos.x,P.pos.z-E.pos.z)<2.4)return{key:'E',text:`Pet ${SAVE.dog.name} 🦜`,act:()=>{E.happy=1.6;SND.tone(1400,.08,'square',.06,1800);setTimeout(()=>SND.tone(1700,.08,'square',.06,2100),110);toast(`${SAVE.dog.name}: “Squawk! Love you!” 🦜`,1600);}};return null;};
+const _renderPetShopB=renderPetShop;renderPetShop=function(){_renderPetShopB();const p=$('#petBody p');if(p)p.innerHTML=`Adopt a dog or a parrot for ⚡${PET_PRICE.toLocaleString()}. Dogs run at your side; parrots fly right next to your shoulder. Your pet follows you everywhere in Career and rides along in cars, boats and on bikes. Press E near them to pet them.`;};
+/* ---------- sprites: extract from the V screen (P is always pause now) ---------- */
+const _openBringX=openBring;openBring=function(){_openBringX.apply(this,arguments);const B=$('#bringModalB');if(!B)return;const s=SPR.active;if(!s||!SPR.found)return;const n=SAVE.pex|0;
+ B.insertAdjacentHTML('afterbegin',`<div style="display:flex;align-items:center;gap:10px;padding:10px;margin-bottom:10px;border-radius:12px;background:#ffd23f22;border:1px solid #ffd23f88"><img src="${sprIcon(s)}" style="width:48px;height:48px"><div style="flex:1"><b>You're carrying ${s.v.n} ${s.b.n}</b><br><small>${n?`Extract it now to keep it forever · ${n} Portable Extractor${n===1?'':'s'} left`:'No Portable Extractors left — get one in a Sprite Chest or the ✨ menu (I), or carry it to a Sprite Shrine'}</small></div><button class="btn" id="bringExtract" ${n?'':'disabled style="opacity:.5"'}>🧲 Extract</button></div>`);
+ const b=$('#bringExtract');if(b&&n)b.onclick=()=>{xClose('bringModal');usePex();};};
+{const q=CONTROLS.find(c=>c[0]==='V');if(q)q[1]='Bring a sprite into the match (only 1 at a time) · if you’re carrying a sprite you found, press Extract at the top to keep it';const p=CONTROLS.find(c=>c[0]==='P');if(p)p[1]='Pause (reset match, return to lobby, reset your builds)';}
 
 
 }

@@ -2814,7 +2814,7 @@ function careerVehInfo(){const v=P.veh;if(!v||!match||match.mode!=='career')retu
  if(v.spec.jetski&&v.ski){const y=v.parentY,p=yLocal(y,0,.9,-y.vis.yacht.L/2-2);if(y.ycols&&d2(v.pos,p)<14)return{key:'E',text:'Dock jet ski on '+y.Y.name,act:()=>{const s=v.ski;exitVehicle(true);removeVehicle(v);s.out=null;s.root.visible=true;const q=yLocal(y,0,1,-y.vis.yacht.L/2-2.8);P.pos.copy(q);P.vel.set(0,0,0);}};}
  if(v.spec.fishboat&&canFish())return null;return null;}
 function careerInfo(){const m=match;if(!world.MP.isles)return null;const di=dreamInfo();if(di)return di;const bi=boothInfo();if(bi)return bi;const si=secretInfo();if(si)return si;
- for(const g of world.garages||[]){if(Math.abs(P.pos.x-g.x)<g.hw+1.5&&P.pos.z>g.z-5&&P.pos.z<g.z+8&&Math.abs(P.pos.y-g.y0)<2){const inside=P.pos.z>g.z+.8;if(inside&&g.open&&nearestVehicle())break;return{key:'E',text:g.open?'Close garage':'Open garage',act:()=>garageToggle(g)};}}
+ {let gb=null,gd=1e9;for(const g of world.garages||[]){if(Math.abs(P.pos.x-g.x)<g.hw+1.5&&P.pos.z>g.z-5&&P.pos.z<g.z+8&&Math.abs(P.pos.y-g.y0)<2){const d=Math.abs(P.pos.x-g.x)+Math.abs(P.pos.z-g.z)*.3;if(d<gd){gd=d;gb=g;}}}if(gb){const g=gb,inside=P.pos.z>g.z+.8;if(!(inside&&g.open&&nearestVehicle()))return{key:'E',text:g.open?'Close garage':'Open garage',act:()=>garageToggle(g)};}}
  if(m.mode!=='career')return null;
  const S=MARINA.shop.door;if(d2(P.pos,S)<4.5&&Math.abs(P.pos.y-3.2)<2)return{key:'E',text:'Open the Trading Post',act:()=>openTP('sell')};
  for(const H of HOUSES){const L=world.houses[H.id];if(d2(P.pos,L.sign)<3.5){const own=ownsH(H.id);return{key:'E',text:own?`${H.name} · tap to manage`:`Buy ${H.name} · ⚡${H.price}`,act:()=>openTP('homes')};}}
@@ -3558,6 +3558,7 @@ const HOOD_HOUSES=[
  {id:'cc_9',name:'Casa Romano',owner:'"Big Lou" Romano',job:'Pizza chain king',sale:1,price:50000,style:'med',w:32,d:22,floors:2,cx:255+HDX,cz:-870+HDZ},
  {id:'cc_10',name:'Sterling House',owner:'Ava Sterling',job:'Movie director',sale:0,price:65000,style:'chateau',w:34,d:22,floors:2,cx:335+HDX,cz:-870+HDZ}];
 const MEGA_INFO={id:MEGA.id,name:'The Sovereign',owner:'Maxwell Crane',job:'Billionaire investor',sale:1,price:400000,mega:1};
+function hoodInHouse(x,z){for(const h of HOOD_HOUSES)if(Math.abs(x-h.cx)<h.w/2+4&&Math.abs(z-h.cz)<h.d/2+4)return true;return Math.abs(x-MEGA.cx)<MEGA.W/2+5&&Math.abs(z-MEGA.cz)<MEGA.D/2+5;}
 const HOOD_ALL=()=>[...HOOD_HOUSES,MEGA_INFO];
 function hoodSave(){SAVE.hood??=[];}hoodSave();
 const ownsHood=id=>(SAVE.hood||[]).includes(id),ownsAnyHood=()=>(SAVE.hood||[]).length>0;
@@ -3591,8 +3592,8 @@ function buildHood(){const sc=world.scene,IM=isleMats(),K=makeKit(),y=HOOD.y0,H=
  /* guard booth inside */
  K.add('booth',4,3.2,4,G.x+14,y+1.6,G.z-8);addCollider(G.x+12,G.x+16,G.z-10,G.z-6,y+3.2,{bot:y});K.add('cap',4.6,.3,4.6,G.x+14,y+3.35,G.z-8);
  /* trees & hedges along streets */
- const tr=mulberry(77);for(let i=0;i<60;i++){const x=lerp(H.x0+8,H.x1-8,tr()),z0=pick([-822,-808,-898,-912,-700]),z=Z(z0);if(Math.abs(x-X(193))<10)continue;K.add('hedge',1.6,1.6,1.6,x,y+.8,z+(z0<-850?-2:2)*(z0===-700?0:1),0,new THREE.SphereGeometry(.9,8,6));}
- for(let i=0;i<26;i++){const x=lerp(H.x0+10,H.x1-10,i/25);if(Math.abs(x-X(193))<12)continue;for(const z of[Z(-818),Z(-812)]){K.add('trunkP',.35,7,.35,x,y+3.5,z===Z(-818)?Z(-826):Z(-804));K.add('palmL',3,1,3,x,y+7.2,z===Z(-818)?Z(-826):Z(-804),0,new THREE.ConeGeometry(2.2,1.6,7));}}
+ const tr=mulberry(77);for(let i=0;i<60;i++){const x=lerp(H.x0+8,H.x1-8,tr()),z0=pick([-822,-808,-898,-912,-700]),z=Z(z0);if(Math.abs(x-X(193))<10)continue;if(hoodInHouse(x,z+(z0<-850?-2:2)*(z0===-700?0:1)))continue;K.add('hedge',1.6,1.6,1.6,x,y+.8,z+(z0<-850?-2:2)*(z0===-700?0:1),0,new THREE.SphereGeometry(.9,8,6));}
+ for(let i=0;i<26;i++){const x=lerp(H.x0+10,H.x1-10,i/25);if(Math.abs(x-X(193))<12)continue;for(const z of[Z(-818),Z(-812)]){if(hoodInHouse(x,z===Z(-818)?Z(-826):Z(-804)))continue;K.add('trunkP',.35,7,.35,x,y+3.5,z===Z(-818)?Z(-826):Z(-804));K.add('palmL',3,1,3,x,y+7.2,z===Z(-818)?Z(-826):Z(-804),0,new THREE.ConeGeometry(2.2,1.6,7));}}
  K.done(sc,{...IM,road:stdMat(0x2b2d31,.92),line:stdMat(0xf2f2ea,.6),lampP:stdMat(0x22252a,.4,.7),lampH:glowMat(0xfff2c0,2),pillar:IM.stone,cap:stdMat(0xd8d2c4,.6),bar:new THREE.MeshStandardMaterial({color:0x1a1c20,metalness:.8,roughness:.35}),rail:new THREE.MeshStandardMaterial({color:0x1a1c20,metalness:.8,roughness:.35}),arch:IM.stone,post:stdMat(0x2a2c30,.5,.6),kpad:stdMat(0x111316,.3,.6),booth:IM.white,trunkP:IM.trunk,palmL:IM.leaf});
  /* the 10 mansions */
  for(const Hh of HOOD_HOUSES){const cx=Hh.cx,cz=Hh.cz,x0=cx-Hh.w/2,x1=cx+Hh.w/2,z0=cz-Hh.d/2,z1=cz+Hh.d/2;
@@ -6283,13 +6284,13 @@ function trnBuild(){const N=TRN.N,R=TRN.R,raw=[];for(let i=0;i<N;i++){const a=i/
   const s=signMesh('🚝 '+TRN_NAMES[k].toUpperCase()+' STATION',9,1.3,'#0b1020','#3fd0ff');s.position.set(kx,ky+3.6,kz);s.rotation.y=Math.atan2(-kx,-kz)+Math.PI;world.scene.add(s);for(const o of[-3.8,3.8]){const po=mesh(cyl(.12,.12,3.6),stdMat(0x5a3b22,.8));po.position.set(kx+Math.cos(a+Math.PI/2)*o,ky+1.8,kz+Math.sin(a+Math.PI/2)*o);world.scene.add(po);}
   xNpc(kx-Math.cos(a)*1.5,kz-Math.sin(a)*1.5,ky,Math.atan2(-Math.cos(a),-Math.sin(a)),0x3fd0ff);TRN.st.push({i,d:TRN.cum[i],kx,kz,ky,name:TRN_NAMES[k]});}
  TRN.segs=[];let t=0;for(let k=0;k<4;k++){const a=TRN.st[k],b=TRN.st[(k+1)%4];let len=b.d-a.d;if(len<=0)len+=TRN.L;const mv=len/TRN.speed*1.2;TRN.segs.push({k,t0:t,dw:TRN.dwell,mv,d0:a.d,len});t+=TRN.dwell+mv;}TRN.period=t;
- TRN.cars=[];const cm=stdMat(0xe63946,.4,.3),wm=stdMat(0xf4f4f4,.4,.2),gm=glowMat(0x3fd0ff,1.6);for(let c=0;c<4;c++){const g=new THREE.Group();const fl=mesh(box(2.7,.4,8.6),cm,true);fl.position.y=.2;g.add(fl);for(const s of[-1,1]){const w=mesh(box(.15,1,8.6),wm,true);w.position.set(s*1.3,.9,0);g.add(w);const st=mesh(box(.04,.1,8.6),gm,false);st.position.set(s*1.38,1.15,0);g.add(st);}
+ TRN.cars=[];const cm=stdMat(0xe63946,.4,.3),wm=stdMat(0xf4f4f4,.4,.2),gm=glowMat(0x3fd0ff,1.6);for(let c=0;c<6;c++){const g=new THREE.Group();const fl=mesh(box(2.7,.4,8.6),cm,true);fl.position.y=.2;g.add(fl);for(const s of[-1,1]){const w=mesh(box(.15,1,8.6),wm,true);w.position.set(s*1.3,.9,0);g.add(w);const st=mesh(box(.04,.1,8.6),gm,false);st.position.set(s*1.38,1.15,0);g.add(st);}
   for(const [x,z] of[[-1.25,-4.1],[1.25,-4.1],[-1.25,4.1],[1.25,4.1]]){const p=mesh(box(.12,2.3,.12),wm,false);p.position.set(x,1.55,z);g.add(p);}const rf=mesh(box(2.8,.15,8.8),cm,true);rf.position.y=2.75;g.add(rf);
   if(c===0){const n=mesh(new THREE.SphereGeometry(1.35,12,8,0,TAU,0,Math.PI/2),cm,true);n.rotation.x=Math.PI/2;n.position.set(0,.9,4.3);n.scale.set(1,1,.8);g.add(n);}
   for(let s=-1;s<=1;s+=2)for(const z of[-2.6,0,2.6]){const se=mesh(box(.8,.5,.8),stdMat(0x1d6fd1,.7),false);se.position.set(s*.7,.65,z);g.add(se);}g.userData.keep=1;world.scene.add(g);TRN.cars.push(g);}}
 function trnAt(d){const L=TRN.L,N=TRN.N;d=((d%L)+L)%L;let lo=0,hi=N;while(hi-lo>1){const m=(lo+hi)>>1;if(TRN.cum[m]<=d)lo=m;else hi=m;}const f=(d-TRN.cum[lo])/(TRN.cum[lo+1]-TRN.cum[lo]);return TRN.pts[lo].clone().lerp(TRN.pts[(lo+1)%N],f);}
 function trnState(){const t=(Date.now()/1000)%TRN.period;for(const s of TRN.segs){if(t<s.t0+s.dw)return{d:s.d0,stop:s.k,wait:0};if(t<s.t0+s.dw+s.mv){const u=(t-s.t0-s.dw)/s.mv;return{d:s.d0+s.len*(u*u*(3-2*u)),stop:-1,next:(s.k+1)%4,wait:s.t0+s.dw+s.mv-t};}}return{d:0,stop:0,wait:0};}
-function trnTick(dt){if(!TRN.pts||!TRN.cars.length)return;const S=trnState();TRN.S=S;for(let c=0;c<4;c++){const d=S.d-c*9.4+14,p=trnAt(d),q=trnAt(d+1);const g=TRN.cars[c];g.position.copy(p);g.lookAt(q);}
+function trnTick(dt){if(!TRN.pts||!TRN.cars.length)return;const S=trnState();TRN.S=S;for(let c=0;c<6;c++){const d=S.d-c*9.4+14,p=trnAt(d),q=trnAt(d+1);const g=TRN.cars[c];g.position.copy(p);g.lookAt(q);}
  if(TRN.ride){if(P.veh||P.dead||state!=='game'){TRN.ride=null;return;}const g=TRN.cars[1];g.updateMatrixWorld(true);const seat=new THREE.Vector3(0,.45,0).applyMatrix4(g.matrixWorld);P.pos.copy(seat);P.vel.set(0,0,0);P.onGround=true;if(P.char)P.char.root.position.copy(P.pos);
   funHud(S.stop>=0?`🚝 Stopped at <b>${TRN.st[S.stop].name}</b> · press E to get off`:`🚝 Sky Train · next stop <b>${TRN.st[S.next].name}</b> in ${Math.ceil(S.wait)}s`);}}
 function trnWait(k){const t=(Date.now()/1000)%TRN.period,s=TRN.segs[k];let w=s.t0-t;if(w<0)w+=TRN.period;return w;}
@@ -7282,6 +7283,12 @@ bwThrow=function(){const l=BW.L[BW.lane],ax=clamp(P.pos.x-l.lx,-.6,.6),a=clamp(M
  BW.b.x=l.lx+ax;BW.b.vx=-Math.sin(a)*sp;BW.b.vz=-Math.cos(a)*sp;BW.b.hook=(Math.random()-.5)*.08;BW.b.roll=true;BW.ph='roll';BW.wt=0;SND.tone(120,.6,'sawtooth',.05,80);};
 const _bwTickS=bwTick;bwTick=function(dt){if(BW.on&&(BW.ph==='aim'||BW.ph==='power')&&BW.b&&!BW.b.roll){const l=BW.L[BW.lane];BW.b.x=l.lx+clamp(P.pos.x-l.lx,-.6,.6);l.ball.position.set(BW.b.x,BW.y+.26,BW.b.z);}
  _bwTickS(dt);if(BW.on&&BW.ph==='aim'){const h=document.querySelector('#funHud');if(h&&!/Walk left/.test(h.innerHTML))h.innerHTML+='<br><small>Walk left/right to line up the ball · E to start · E again to let go</small>';}};
+/* ---------- Crystal Cove gate: stays shut, opens with Face ID / code coming in, opens by itself going out, shuts right behind you ---------- */
+updateGate=function(dt){const G=world.hood&&world.hood.gate;if(!G)return;const q=P.veh?P.veh.pos:P.pos,px=q.x,pz=q.z,gx=HOOD.gate.x,gz=HOOD.gate.z,dx=Math.abs(px-gx);
+ const leaving=careerOn()&&pz<gz-1&&pz>gz-(P.veh?16:7)&&dx<12&&(!P.veh||Math.abs(P.veh.speed)>.5);if(leaving){if(!G.want){G.want=1;if(G.col){removeCollider(G.col);G.col=null;}G.scr.material=glowMat(0x3ddc84,2);SND.tone(520,.15,'sine',.08);toast('🚪 Gate opening — have a good trip!',1500);}G.t=Math.max(G.t,4);}
+ if(G.want){G.t-=dt;const inGap=dx<9&&Math.abs(pz-gz)<6;const far=Math.hypot(px-gx,pz-gz)>20;if(!inGap&&(G.t<=0||(far&&G.t<12))){G.want=0;G.t=0;G.scr.material=glowMat(0x3ec7ff,1.6);}}
+ G.open=lerp(G.open,G.want,Math.min(1,dt*2.4));if(Math.abs(G.open-G.want)<.002)G.open=G.want;for(const l of G.leaves)l.g.position.x=gx+l.s*(7+G.open*6.5);
+ if(!G.want&&G.open<.15&&!G.col){const inGap=dx<8&&Math.abs(pz-gz)<1.5;if(!inGap)G.col=addCollider(gx-7,gx+7,gz-.5,gz+.5,3000,{bot:-60});}};
 /* ================= HOW TO PLAY — a narrated, animated video (about 3 minutes) ================= */
 const HOW=[
  {t:'Welcome',bg:['#140c2e','#2a1a5a'],L:['Welcome to STORMFALL!','This quick video shows you how to play, from the lobby to your first match.']},

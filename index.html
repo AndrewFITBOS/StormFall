@@ -7253,6 +7253,20 @@ const _startMatchF=startMatch;startMatch=function(){FANW.el=0;FANW.jobs=0;FANW.s
 const _addXPF=addXP;addXP=function(n){const r=_addXPF.apply(this,arguments);if(n>=400&&state==='game'){botFan('like',1);botFan('like',.7);botFan('follow',.6);}return r;};
 const _nsdT=newSaveDefaults;newSaveDefaults=function(){_nsdT.apply(this,arguments);SAVE.botFan??={day:'',likes:0,fol:0};};
 {const q=CONTROLS.find(c=>c[0]==='Q');if(q)q[1]='Build mode on/off (every mode — Battle Royale & Free Roam need Build picked) · then 1 wall, 2 floor, 3 ramp, 4 roof (the roof goes right over your head)';}
+/* ---------- Career start spot: your home (last bought, or the one you pick) — otherwise City Plaza ---------- */
+function homeSpots(){const L=[];for(const id of(SAVE.props&&SAVE.props.houses)||[]){const h=HOUSES.find(x=>x.id===id),W=world.houses&&world.houses[id];if(h&&W)L.push({id,n:h.name||'My house',kind:'estate',W});}
+ for(const id of SAVE.hood||[]){const h=HOOD_ALL().find(x=>x.id===id);if(!h)continue;const M=h.mega?MEGA:h;const d=h.mega?MEGA.D:h.d;L.push({id,n:h.name,kind:'hood',x:M.cx,z:M.cz-d/2-5});}return L;}
+function careerSpawnSpot(){const L=homeSpots(),want=SAVE.cfg.spawnAt||'last';if(want==='plaza'||!L.length)return null;let s=L.find(x=>x.id===want);if(!s){const lh=SAVE.hood&&SAVE.hood.length?L.filter(x=>x.kind==='hood').pop():null;s=lh||L[L.length-1];}return s;}
+const _setupCareerSp=setupCareer;setupCareer=function(cfg){_setupCareerSp(cfg);try{if((JOBS[cfg.job]?cfg.job:'none')!=='none'||P.veh||cfg.mp)return;const s=careerSpawnSpot();
+  if(!s){const x=-40,z=22;P.pos.set(x,groundH(x,z)+.1,z);P.yaw=camYaw=0;camPitch=-.1;setTimeout(()=>toast('🏙️ Welcome to City Plaza! Buy a home and you’ll start there next time',3000),600);return;}
+  if(s.kind==='estate'){const W=s.W;if(W.spawn)P.pos.set(W.spawn.x,W.spawn.y,W.spawn.z);else P.pos.set(W.cx,W.y0+.2,W.z0-6);P.yaw=camYaw=Math.PI;}
+  else{P.pos.set(s.x,Math.max(groundH(s.x,s.z),HY)+.2,s.z);P.yaw=camYaw=0;}camPitch=-.1;setTimeout(()=>toast(`🏠 Home sweet home — ${s.n}`,2600),600);}catch(e){console.warn(e);}};
+const _renderModeModalSp=renderModeModal;renderModeModal=function(){const r=_renderModeModalSp.apply(this,arguments);const c=draftCfg;if(!c||c.mode!=='career')return r;const box=$('#modeOpts')||document.querySelector('#modeModal .opts')?.parentElement;
+ const L=homeSpots();const cur=c.spawnAt||'last';const opts=[['last','🏠 Newest home'],...L.map(h=>[h.id,'🏡 '+h.n]),['plaza','🏙️ City Plaza']];
+ const html=`<div id="spawnPick"><h3>Start at (Just explore)</h3><div class="opts">${(L.length?opts:[['plaza','🏙️ City Plaza (buy a home to start there)']]).map(([k,l])=>`<button class="opt${(L.length?cur:'plaza')===k?' on':''}" data-spawnat="${k}">${l}</button>`).join('')}</div></div>`;
+ const jobBtn=document.querySelector('#modeModal [data-job]');const host=jobBtn?jobBtn.closest('.opts').parentElement:null;if(!host)return r;const old=$('#spawnPick');if(old)old.remove();
+ const p=[...host.children].find(e=>e.tagName==='P'&&/Trading Post/.test(e.textContent))||host.lastElementChild;p.insertAdjacentHTML('afterend',html);
+ $$('#spawnPick [data-spawnat]').forEach(b=>b.onclick=e=>{e.stopPropagation();draftCfg.spawnAt=b.dataset.spawnat;renderModeModal();SND.ui();});return r;};
 /* ================= HOW TO PLAY — a narrated, animated video (about 3 minutes) ================= */
 const HOW=[
  {t:'Welcome',bg:['#140c2e','#2a1a5a'],L:['Welcome to STORMFALL!','This quick video shows you how to play, from the lobby to your first match.']},

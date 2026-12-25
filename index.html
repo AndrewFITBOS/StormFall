@@ -1007,7 +1007,8 @@ function buildCity(R,MP){const sc=world.scene,y0=CITY_H;
    if(r<.3)bld(bx,bz,48+R()*6,48+R()*6,tall()*1.2,st());
    else if(r<.65){bld(bx-14,bz,24,50,tall(),st());bld(bx+14,bz,24,50,tall(),st());}
    else for(const ox of[-14,14])for(const oz of[-14,14])bld(bx+ox,bz+oz,24,24,tall()*.8,st());if(_cs){cityShopClear(_m0,_c0,_r0,roofBits);const _m1=sc.children.length;_cs(bx,bz,y0);try{mergeStatic(sc.children.slice(_m1));}catch(e){}}continue;}
-  if(sp==='bank'){bld(bx,bz+12,54,30,24,'white');for(let i=-3;i<=3;i++){const c=mesh(cyl(.9,1,12,14),stdMat(0xece8de,.6));c.position.set(bx+i*7,y0+6,bz-6);sc.add(c);}
+  if(sp==='bank'&&MP.isles&&typeof buildBank==='function'){buildBank(bx,bz,y0);}
+  else if(sp==='bank'){SPOTS.bank.x=bx;SPOTS.bank.z=bz-25;bld(bx,bz+12,54,30,24,'white');for(let i=-3;i<=3;i++){const c=mesh(cyl(.9,1,12,14),stdMat(0xece8de,.6));c.position.set(bx+i*7,y0+6,bz-6);sc.add(c);}
    const ped=mesh(box(56,3,10),stdMat(0xe4e0d6,.6));ped.position.set(bx,y0+13.5,bz-4);sc.add(ped);const s=signMesh('HARBOR BANK',30,4,'#1a1a1a','#e9c46a',1.2);s.position.set(bx,y0+13.5,bz-9.05);s.rotation.y=Math.PI;sc.add(s);
    const stp=mesh(box(50,.5,6),stdMat(0xd8d4cc,.8),false,true);stp.position.set(bx,y0+.25,bz-12);sc.add(stp);addCollider(bx-28,bx+28,bz-9,bz-3,y0+15);}
   else if(sp==='showroom'){buildDealer(bx,bz,y0);}
@@ -5623,21 +5624,6 @@ const ownsBiz=id=>SAVE.biz.includes(id);
 const BIZPLACES=[{id:'hotel',ic:'🏨',n:'Grand Storm Hotel',x:150,z:-385},{id:'studio',ic:'🎬',n:'Stormfall Cinema',x:228,z:-385},{id:'arcade',ic:'🕹️',n:'Neon Arcade',x:480,z:-500},{id:'wash',ic:'🚿',n:'Splash Car Wash',x:540,z:-500},{id:'lemon',ic:'🍋',n:'Lemonade Stand',x:584,z:-470},{id:'pizza',ic:'🍕',n:'Tony’s Pizza',x:-20,z:18}];
 function payOrFree(id,price,what,f){if(ownsBiz(id)){f();toast(`⭐ Free — you own this business!`,1600);return;}if(SAVE.volts<price){toast(`${what} costs ⚡${price}`,1800);return;}SAVE.volts-=price;persist();f();}
 const HOTEL={room:{x:150,z:-392,y:XSITES.bizA.y+9}};
-XBUILD.push(()=>{const A=XSITES.bizA,B=XSITES.bizB,sc=world.scene;
- /* ARCADE */
- const by=B.y;pavilion(480,-500,by,18,14,6,0x1a1a3a,'🕹️ NEON ARCADE');const cols=[0xff3b8a,0x3bd0ff,0xffd23f,0x5fe08a,0xa060ff,0xff8a30];
- ALL_GAMES.slice(0,6).forEach(([id,name],i)=>{const x=473+(i%3)*7,z=i<3?-505:-499;const cab=mesh(box(1.4,2.2,1),stdMat(0x15151f,.5),true,true);cab.position.set(x,by+1.1,z);sc.add(cab);addCollider(x-.7,x+.7,z-.5,z+.5,by+2.2);
-  const s=mesh(box(1.1,.8,.05),glowMat(cols[i],1.8),false);s.position.set(x,by+1.5,z+.53);sc.add(s);
-  XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,x,z+1.2,1.3)&&Math.abs(P.pos.y-by)<2?{key:'E',text:`🕹️ Play ${name}${ownsBiz('arcade')?' (free)':' · ⚡25'}`,act:()=>payOrFree('arcade',25,'A game',()=>openArcade(id))}:null});});
- /* CAR WASH */
- pavilion(540,-500,by,10,16,5,0x2a8ad8,'🚿 SPLASH CAR WASH');for(let i=0;i<4;i++){const b=mesh(new THREE.CylinderGeometry(.5,.5,3.6,10),stdMat([0x3a8aff,0xff5aa0,0xffd23f,0x5fe08a][i],.9),false);b.position.set(540+(i%2?3:-3),by+2,-504+Math.floor(i/2)*6);sc.add(b);}
- ring(540,-500,3.5,0x3fd0ff,by+.15);
- XB.ints.push({info:()=>P.veh&&nearXZ(P.veh.pos,540,-500,5)&&Math.abs(P.veh.pos.y-by)<3?{key:'E',text:ownsBiz('wash')?'🚿 Wash my car (free — you own it)':'🚿 Wash my car · ⚡100 (fixes dents too)',act:()=>payOrFree('wash',100,'A car wash',carWash)}:null});
- /* LEMONADE */
- const st=mesh(box(3,1.2,1.4),stdMat(0xffe070,.7),true,true);st.position.set(584,by+.6,-470);sc.add(st);addCollider(582.5,585.5,-470.7,-469.3,by+1.2);const sh=mesh(box(3.4,.1,2),stdMat(0xff6a8a,.8));sh.position.set(584,by+2.6,-470);sc.add(sh);
- for(const x of[582.6,585.4]){const p=mesh(box(.1,1.4,.1),stdMat(0xffffff));p.position.set(x,by+1.9,-470.6);sc.add(p);}const sg=signMesh('🍋 LEMONADE',3,.6,'#fff7c0','#a06a00');sg.position.set(584,by+1.6,-469.25);sc.add(sg);xNpc(584,-471.4,by,0,0xffd23f);
- XB.ints.push({info:()=>!P.veh&&nearXZ(P.pos,584,-468.4,2)&&Math.abs(P.pos.y-by)<2?{key:'E',text:ownsBiz('lemon')?'🍋 Grab a lemonade (free)':'🍋 Buy a lemonade · ⚡20 (+25 health)',act:()=>payOrFree('lemon',20,'Lemonade',()=>{P.hp=Math.min(100,P.hp+25);SND.tone(880,.15,'sine',.1);toast('🍋 Refreshing! +25 health',1600);})}:null});
- buildBooth(500,-458,'🕹️ Arcade & Car Wash',0,by+.1);});
 function hotelSleep(){P.hp=100;if(match.mode==='career'&&match.dayT!=null){const t=((match.dayT%DAY_LEN)+DAY_LEN)%DAY_LEN,wake=40;match.dayT+=((wake-t)+DAY_LEN)%DAY_LEN||DAY_LEN;}const f=$('#flash')||document.body;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#000;z-index:80;transition:opacity 1.2s;opacity:1;pointer-events:none';document.body.appendChild(ov);setTimeout(()=>ov.style.opacity=0,900);setTimeout(()=>ov.remove(),2200);toast('☀️ Good morning! You’re fully rested',2400);}
 function carWash(){const v=P.veh;if(!v)return;if(isMine(v))SAVE.carDmg[v.id]=0;v.dmg=0;if(typeof clearDents==='function')clearDents(v);persist();for(let i=0;i<40;i++)puff(v.pos.x+rnd(-2,2),v.pos.y+rnd(.5,2.5),v.pos.z+rnd(-2,2),{life:1.4,size:.8,grow:1.5,vy:rnd(.5,2),color:i%3?0xffffff:0x9fe0ff,a:.8});SND.tone(300,.8,'sine',.06,600);toast('✨ Sparkling clean — dents fixed!',2000);}
 /* add businesses to the map + legend entry */
@@ -6799,6 +6785,79 @@ function cinProjector(dt){if(MV.sel<0||!MOVIE||(typeof CSH!=='undefined'&&CSH.ad
  CINP.acc+=dt;if(CINP.acc>=1/20){CINP.acc=0;try{drawMovie(0);}catch(e){}}
  const m=MOVIES[MV.sel];if(SND.ctx&&m){const beat=Math.floor(MV.t*m.bpm/60*2);if(beat!==MV.beat){MV.beat=beat;try{music(m,beat,1);}catch(e){}}}}
 const _updModeProj=updateMode;updateMode=function(dt){_updModeProj(dt);if(state==='game')try{cinProjector(dt);}catch(e){}};
+/* ================= CITY 2: Arcade · Car Wash · Lemonade row, Jail next to the police station, walk-in Harbor Bank, smarter police drivers ================= */
+/* vehicle-only interactions (car wash) */
+CSH.vints=[];const _csResetC2=csReset;csReset=function(){const w=CSH.world!==world;_csResetC2();if(w)CSH.vints=[];};
+const _xInfoC2=xInfo;xInfo=function(){if(P.veh&&state==='game'&&CSH.world===world){const v=P.veh;for(const I of CSH.vints)if(Math.hypot(v.pos.x-I.x,v.pos.z-I.z)<I.r&&Math.abs(v.pos.y-I.y)<3)return I.info();}return _xInfoC2();};
+/* ---------- Arcade · Car Wash · Lemonade (side by side) ---------- */
+function buildFunRow(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),zf=24,dep=22;
+ const purple=csMat('bk_purp',()=>new THREE.MeshStandardMaterial({map:brickTex(0x4a2a6a,'#9a8aaa',13),roughness:.9}));const blue=csMat('st_blue',()=>litMat(0x9fc8e8,.05,.9));const yel=csMat('st_yel',()=>litMat(0xf4e08a,.05,.95));
+ // ARCADE
+ const ar=shopFront(C,-28,-6,zf,dep,10,{key:'arc',name:'🕹️ NEON ARCADE',wallMat:purple,trimC:0xff4fd8,pillar:0x2a1040,fac:{brick:1,base:0x4a2a6a,trim:'#ff9ae8',cols:4,rows:1,ww:1.3,wh:2.4,top:1.4,seed:14},awning:0x1a0a2a,signBg:'#0b0614',signFg:'#ff4fd8',inside:0x2a2040,floor:0x1a1028,counter:0x1a1024,npc:0xff4fd8,label:'🎟️ Prize counter · see how many games you can play',act:()=>toast('🕹️ Pick any cabinet and press E to play!',2000)});
+ const cols=[0xff3b8a,0x3bd0ff,0xffd23f,0x5fe08a,0xa060ff,0xff8a30];ALL_GAMES.slice(0,8).forEach(([id,name],i)=>{const side=i<4?-1:1,lx=side<0?-27.1:-6.9,lz=6+(i%4)*4.2;cB(C,1,2.2,1.4,lx,1.1,lz,csMat('cab',()=>litMat(0x15151f,.1,.5)),{col:1,cast:1});cB(C,.06,.8,1.1,lx+(side<0?.53:-.53),1.55,lz,csMat('cabS'+i,()=>glowMat(cols[i%6],1.8)));
+  cInt(C,lx+(side<0?1.4:-1.4),lz,0,1.3,()=>({key:'E',text:`🕹️ Play ${name}${ownsBiz('arcade')?' (free)':' · ⚡25'}`,act:()=>payOrFree('arcade',25,'A game',()=>openArcade(id))}));});
+ for(let i=0;i<5;i++)cB(C,.3,.05,dep-3,-17+(i-2)*3.6,4.24,zf-dep/2,csMat('neonC'+i,()=>glowMat(cols[i],1.4)));
+ // CAR WASH (drive in)
+ const wx0=-6,wx1=14,wc=(wx0+wx1)/2,wh=7.5,wzb=zf-dep;cB(C,.3,wh,dep,wx1-.15,wh/2,zf-dep/2,blue,{col:1,cast:1});cB(C,.3,wh,dep,wx0+.15,wh/2,zf-dep/2,blue,{col:1,cast:1});cB(C,wx1-wx0,wh,.3,wc,wh/2,wzb+.15,blue,{col:1,cast:1});cB(C,wx1-wx0+.2,.4,dep+.2,wc,wh+.2,zf-dep/2,csMat('roof',()=>stdMat(0x4a4a4e,.9)),{cast:1});
+ cPl(C,wx1-wx0,wh-5,wc,5+(wh-5)/2,zf+.02,cFacadeMat('wash',wx1-wx0,wh-5,{base:'#9fc8e8',trim:'#ffffff',cols:4,rows:1,ww:1.4,wh:.9,top:.6}));cB(C,wx1-wx0,wh-5,.25,wc,5+(wh-5)/2,zf-.13,blue);
+ const wp=csMat('pil_wash',()=>litMat(0x2a6aa8,.12,.8));cB(C,2.2,5,.5,wx0+1.1,2.5,zf,wp,{cast:1});cB(C,2.2,5,.5,wx1-1.1,2.5,zf,wp,{cast:1});cCol(C,wx0,wx0+2.2,zf-.25,zf+.25,0,wh);cCol(C,wx1-2.2,wx1,zf-.25,zf+.25,0,wh);
+ cSign(C,'🚿 SPLASH CAR WASH',8.5,.9,wc,5.9,zf+.3,'#0b2a4a','#9fe0ff');cB(C,wx1-wx0-.6,.1,dep-.6,wc,.07,zf-dep/2,csMat('fl_wash',()=>litMat(0x5a6a7a,.2,.6)),{recv:1});cB(C,wx1-wx0-.6,.12,dep-.6,wc,wh-.3,zf-dep/2,csMat('ceil',()=>litMat(0xe8e0d0,.13,.9)));
+ for(let i=0;i<4;i++){const lx=wc+(i%2?3.6:-3.6),lz=zf-dep/2+(i<2?-3:3);const br=mesh(new THREE.CylinderGeometry(.55,.55,3.6,10),csMat('brush'+i,()=>litMat([0x3a8aff,0xff5aa0,0xffd23f,0x5fe08a][i],.3,.9)),false);const [x,z]=C.w(lx,lz);br.position.set(x,C.y+2,z);world.scene.add(br);cCol(C,lx-.55,lx+.55,lz-.55,lz+.55,0,3.8);}
+ const [rx,rz]=C.w(wc,zf-dep/2);const rg=mesh(new THREE.TorusGeometry(3.5,.15,6,30).rotateX(Math.PI/2),glowMat(0x3fd0ff,2),false);rg.position.set(rx,C.y+.15,rz);world.scene.add(rg);
+ CSH.vints.push({x:rx,z:rz,y:C.y,r:5,info:()=>({key:'E',text:ownsBiz('wash')?'🚿 Wash my car (free — you own it)':'🚿 Wash my car · ⚡100 (fixes dents too)',act:()=>payOrFree('wash',100,'A car wash',carWash)})});cZone(C,wx0,wx1,wzb,zf,-.5,wh);
+ // LEMONADE
+ shopFront(C,14,28,zf,dep,8,{key:'lem',name:'🍋 LEMONADE',wallMat:yel,trimC:0xffffff,pillar:0xd8a830,fac:{base:'#f4e08a',trim:'#ffffff',cols:3,rows:1,ww:1.2,wh:1.8,top:1},awning:0xff6a8a,signBg:'#fff7c0',signFg:'#a06a00',inside:0xfff4d0,floor:0xd8b880,counter:0xffe070,npc:0xffd23f,label:ownsBiz('lemon')?'🍋 Grab a lemonade (free)':'🍋 Buy a lemonade · ⚡20 (+25 health)',act:()=>payOrFree('lemon',20,'Lemonade',()=>{P.hp=Math.min(100,P.hp+25);SND.tone(880,.15,'sine',.1);toast('🍋 Refreshing! +25 health',1600);})});
+ cB(C,56,.06,25,0,.04,-15.5,csMat('lot',()=>litMat(0x34363a,.08,.95)),{recv:1});for(const lx of[-24,-10,6,20])cityLamp(C,lx,29.2);for(const lx of[-21,1.5])cityBench(C,lx,29.6);
+ const [bb,bz2]=C.w(-29.6,29);buildBooth(bb,bz2,'🕹️ Arcade & Car Wash',0,C.y+.02);}
+/* ---------- Jail block, right next to the police station ---------- */
+function buildJailBlock(bx,bz,y0){Object.assign(JAIL,{x:bx,z:bz,y:y0+.12,cell:{x0:bx-6,x1:bx+6,z0:bz-6,z1:bz+4},door:{x:bx,z:bz+22}});}
+/* ---------- Harbor Bank you can walk into ---------- */
+function buildBank(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-26,X1=26,Z0=-26,Z1=20,H=14;
+ const stone=csMat('bank_st',()=>litMat(0xe2dccd,.06,.8)),gold=csMat('gold',()=>stdMat(0xe8c060,.3,.8)),marble=csMat('marble',()=>new THREE.MeshStandardMaterial({map:canvasTex(256,256,(x,w,h)=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#efe8dc':'#cbbfa8';x.fillRect(i*32,j*32,32,32);}}),roughness:.4,emissive:0x302a20,emissiveIntensity:.35}));
+ cB(C,.5,H,Z1-Z0,X0+.25,H/2,(Z0+Z1)/2,stone,{col:1,cast:1});cB(C,.5,H,Z1-Z0,X1-.25,H/2,(Z0+Z1)/2,stone,{col:1,cast:1});cB(C,52,H,.5,0,H/2,Z0+.25,stone,{col:1,cast:1});cB(C,53,.6,Z1-Z0+1,0,H+.3,(Z0+Z1)/2,stone,{cast:1});
+ // front wall with a big doorway, portico, columns, steps
+ cB(C,22,H,.6,-15,H/2,Z1,stone,{cast:1});cB(C,22,H,.6,15,H/2,Z1,stone,{cast:1});cB(C,8,H-5,.6,0,5+(H-5)/2,Z1,stone);cCol(C,X0,-4,Z1-.3,Z1+.3,0,H);cCol(C,4,X1,Z1-.3,Z1+.3,0,H);
+ for(const lx of[-24,-12])for(let k=0;k<2;k++)cB(C,3,3.4,.1,lx+k*5.2+2,7.5,Z1+.32,csMat('bwin',()=>glowMat(0x9fc8e8,.5)));for(const lx of[7,19])for(let k=0;k<2;k++)cB(C,3,3.4,.1,lx+k*5.2-2,7.5,Z1+.32,csMat('bwin',()=>glowMat(0x9fc8e8,.5)));
+ cDoor(C,-1.6,Z1,3.2,4.6,{name:'bank',mat:csMat('bankDoor',()=>stdMat(0xc8a040,.3,.8)),glass:true});cDoor(C,1.6,Z1,3.2,4.6,{name:'bank',mat:csMat('bankDoor',()=>stdMat(0xc8a040,.3,.8)),glass:true});cB(C,8,.4,.7,0,4.8,Z1,gold);
+ for(let i=-3;i<=3;i++){if(i===0)continue;cB(C,1.6,11,1.6,i*7,5.6,Z1+5,stone,{col:1,cast:1});cB(C,2,.5,2,i*7,.25,Z1+5,stone);cB(C,2,.5,2,i*7,11.2,Z1+5,stone);}
+ cB(C,52,1.2,8,0,11.6,Z1+4.6,stone,{cast:1});cB(C,40,1.1,7,0,12.75,Z1+4.4,stone,{cast:1});cB(C,26,1,6,0,13.8,Z1+4.2,stone,{cast:1});
+ cSign(C,'🏦 HARBOR BANK',22,1.1,0,11.6,Z1+8.65,'#1a1a1a','#e9c46a');
+ // inside: marble, teller counter, ropes, desk, ATM, vault
+ cB(C,51,.08,Z1-Z0-1,0,.05,(Z0+Z1)/2,marble,{recv:1});cB(C,51,.15,Z1-Z0-1,0,H-.1,(Z0+Z1)/2,csMat('bankCeil',()=>litMat(0xe8e0d0,.13,.9)));for(let i=0;i<3;i++)cB(C,3,1,3,-14+i*14,H-.9,4,csMat('chand',()=>glowMat(0xfff0c0,2)));
+ cB(C,28,1.2,1.2,-9,.6,-6,csMat('tellerC',()=>litMat(0x4a2a14,.15,.5)),{col:1,cast:1});cB(C,28.2,.1,1.4,-9,1.25,-6,gold);cB(C,12.2,.1,1.4,17,1.25,-6,gold);for(let i=0;i<3;i++){const lx=-18+i*10;cB(C,6,1.8,.06,lx,2.2,-6,glassMat2());const [nx,nz]=C.w(lx,-7.4);xNpc(nx,nz,C.y,cWY(C,0),[0x1a3a6a,0x2a5a3a,0x6a2a1a][i]);cSign(C,'TELLER '+(i+1),2.4,.45,lx,3.4,-5.9,'#1a1208','#e8c060');
+  cInt(C,lx,-4.2,0,2,()=>({key:'E',text:'🏦 Talk to the teller',act:()=>toast(`🏦 “Your balance is ⚡${SAVE.volts.toLocaleString()}. Have a great day!”`,2600)}));}
+ cCol(C,11,23,-6.6,-5.4,0,1.2);cB(C,12,1.2,1.2,17,.6,-6,csMat('tellerC',()=>litMat(0x4a2a14,.15,.5)),{cast:1});
+ for(let k=0;k<6;k++){cB(C,.12,1,.12,-22+k*4,.5,2,gold);}cB(C,20,.06,.06,-12,.95,2,csMat('rope',()=>litMat(0x8a1a2a,.2,.8)));
+ cB(C,1.4,2.2,.8,22,1.1,10,csMat('atm',()=>litMat(0x2a3a4a,.2,.4)),{col:1});cB(C,1,.7,.05,22,1.5,10.43*1,csMat('atmS',()=>glowMat(0x5fe08a,1.4)));cInt(C,22,11.2,0,1.6,()=>({key:'E',text:'🏧 Check your balance',act:()=>toast(`🏧 Balance: ⚡${SAVE.volts.toLocaleString()}`,2000)}));
+ cB(C,4,.8,2,-18,.4,13,csMat('desk',()=>litMat(0x3a2414,.2,.5)),{col:1});cB(C,.8,1,.8,-18,.5,15,csMat('chair',()=>litMat(0x111111,.15,.6)),{col:1});for(const lx of[-24,24])cB(C,1,1.4,1,lx,.7,17,csMat('plant',()=>litMat(0x6a4a3a,.1,.8)),{col:1});
+ // vault room at the back with a big round door (open)
+ cB(C,32,H,.6,-10,H/2,-14,stone,{col:1});cB(C,14,H,.6,19,H/2,-14,stone,{col:1});cB(C,6,H-5,.6,9,5+(H-5)/2,-14,stone);
+ const vd=new THREE.Mesh(new THREE.CylinderGeometry(3,3,.8,32),csMat('vaultD',()=>stdMat(0xb0b4ba,.25,.9)));const [vx,vz]=C.w(13.2,-11.6);vd.position.set(vx,C.y+3,vz);vd.rotation.set(Math.PI/2,C.ry+.9,0);world.scene.add(vd);
+ for(let k=0;k<8;k++){const g=cB(C,1.2,.5,.6,3+(k%4)*1.4,.25+Math.floor(k/4)*.5,-22,gold,{cast:1});}cB(C,10,.06,10,6,.06,-20,csMat('vaultF',()=>litMat(0x6a6e74,.2,.6)));cSign(C,'🔒 VAULT',4,.7,9,5.6,-13.65,'#1a1208','#e8c060');
+ cZone(C,X0,X1,Z0,Z1,-.5,H);const [sx,sz]=C.w(7,-20);SPOTS.bank.x=sx;SPOTS.bank.z=sz;
+ const [bb,bz2]=C.w(-28.5,27.5);buildBooth(bb,bz2,'🏦 Harbor Bank',0,C.y+.02);}
+/* city wiring */
+CITYSHOP['-120,40']=buildFunRow;CITYSHOP['120,200']=buildJailBlock;
+for(const b of BIZPLACES){if(b.id==='arcade'){b.x=-131;b.z=14;}if(b.id==='wash'){b.x=-116;b.z=14;}if(b.id==='lemon'){b.x=-99;b.z=14;}}
+delete SD_SITES.bizB;
+/* ---------- police that drive well: follow your path, never get stuck ---------- */
+const PTRAIL=[];let ptrT=0;
+function trailTick(dt){const v=P.veh;if(!v||!['car','truck','bike'].includes(v.type)||v.flying)return;const L=PTRAIL[PTRAIL.length-1];if(!L||Math.hypot(v.pos.x-L.x,v.pos.z-L.z)>4){PTRAIL.push({x:v.pos.x,z:v.pos.z,y:v.pos.y});if(PTRAIL.length>160)PTRAIL.shift();}}
+function trailBack(dist){let acc=0;for(let i=PTRAIL.length-1;i>0;i--){acc+=Math.hypot(PTRAIL[i].x-PTRAIL[i-1].x,PTRAIL[i].z-PTRAIL[i-1].z);if(acc>=dist)return i-1;}return 0;}
+function copPlace(cop,dist){if(PTRAIL.length<3)return false;const i=trailBack(dist),a=PTRAIL[i],b=PTRAIL[Math.min(PTRAIL.length-1,i+1)];cop.pos.set(a.x,Math.max(groundH(a.x,a.z),0)+.3,a.z);cop.heading=Math.atan2(b.x-a.x,b.z-a.z);cop.speed=8;if(cop.vel)cop.vel.set(0,0,0);cop._ti=i;return true;}
+const _policeAIC2=policeAI;policeAI=function(v,dt){const a=v.ai;if(!(a&&a.ticket&&!a.leave)||PTRAIL.length<3)return _policeAIC2(v,dt);
+ const pp=playerPos(),pv=P.veh,h=pv?pv.heading:P.yaw,tx=pp.x-Math.sin(h)*7.5+Math.cos(h)*3.6,tz=pp.z-Math.cos(h)*7.5-Math.sin(h)*3.6;const dfin=Math.hypot(tx-v.pos.x,tz-v.pos.z);
+ let ax=tx,az=tz;if(dfin>18){let bi=v._ti|0,bd=1e9;for(let i=Math.max(0,bi-6);i<PTRAIL.length;i++){const d=(PTRAIL[i].x-v.pos.x)**2+(PTRAIL[i].z-v.pos.z)**2;if(d<bd){bd=d;bi=i;}}v._ti=bi;const k=Math.min(PTRAIL.length-1,bi+2);ax=PTRAIL[k].x;az=PTRAIL[k].z;}
+ const dd=Math.hypot(ax-v.pos.x,az-v.pos.z),near=dfin<3,want=near?0:dfin>18?clamp(dfin*.6,8,26):clamp((dfin-2)*1.1,0,14);const diff=wrapA((near?h:Math.atan2(ax-v.pos.x,az-v.pos.z))-v.heading);
+ const I={f:v.speed<want-1?1:0,b:v.speed>want+.8?1:0,steer:Math.abs(v.speed)>.4?clamp(diff*2.4,-1,1):0,hb:0,up:0,dn:0};if(Math.hypot(pp.x-v.pos.x,pp.z-v.pos.z)<5.5&&v.speed>.5){I.f=0;I.b=1;}
+ if(T%0.5<dt){M.polR.emissiveIntensity=M.polR.emissiveIntensity>1?.2:3.5;M.polB.emissiveIntensity=M.polR.emissiveIntensity>1?.2:3.5;}return I;};
+const COPFIX={stuck:0,placed:null};
+function copFixTick(dt){if(TL.mode!=='pull'||!TL.cop||!world.vehicles.includes(TL.cop)){COPFIX.placed=null;COPFIX.stuck=0;return;}const cop=TL.cop;
+ if(COPFIX.placed!==cop){COPFIX.placed=cop;copPlace(cop,40);COPFIX.stuck=0;return;}
+ const pp=playerPos(),d=Math.hypot(cop.pos.x-pp.x,cop.pos.z-pp.z);if(d>16&&Math.abs(cop.speed)<1.2)COPFIX.stuck+=dt;else COPFIX.stuck=Math.max(0,COPFIX.stuck-dt);
+ if(COPFIX.stuck>2.2){COPFIX.stuck=0;copPlace(cop,22);}}
+const _updModeC2=updateMode;updateMode=function(dt){_updModeC2(dt);if(state!=='game')return;try{trailTick(dt);copFixTick(dt);}catch(e){}};
+const _startMatchC2=startMatch;startMatch=function(){PTRAIL.length=0;COPFIX.placed=null;return _startMatchC2.apply(this,arguments);};
 
 
 }

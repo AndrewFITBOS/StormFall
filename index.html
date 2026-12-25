@@ -6904,6 +6904,18 @@ XBUILD.push(()=>{const C=WLD.crater;if(!C||!world.MP||!world.MP.isles)return;con
  for(let i=0;i<6;i++){const a=i/6*TAU;const st=add(mesh(new THREE.ConeGeometry(.6,2.2,4),glowMat(0xffd23f,2.6),false));st.rotation.x=Math.PI;st.position.set(x+Math.cos(a)*11.5,y+2.2,z+Math.sin(a)*11.5);}
  C.beam=beam;C.core=core;C.glowRim=glowRim;});
 const _wldTickC2=wldTick;wldTick=function(dt){_wldTickC2(dt);const C=WLD.crater;if(C&&C.beam){const t=performance.now()/1000;C.beam.material.opacity=.32+.1*Math.sin(t*2);C.core.material.opacity=.6+.15*Math.sin(t*3.1);C.glowRim.scale.setScalar(1+.04*Math.sin(t*4));}};
+/* ---------- gang mode: shoot cars (police too) until they blow up ---------- */
+const VSHOT={on:null,smokeT:0};const vshotOn=()=>match&&match.mode==='gang';
+function vShootable(v){return v&&v.dead<=0&&v!==P.veh&&v.driver!=='player'&&v.driver!=='remote'&&v.vis&&!v.vis.yacht&&!v.vis.cruise&&!['rocket','plane','boat'].includes(v.type)&&!isMine(v);}
+function vShotHit(v,d,p){v.shotHp??=(v.ai&&v.ai.cop)?140:100;v.shotHp-=d;for(let q=0;q<4;q++)puff(p.x,p.y,p.z,{life:.3,vx:rnd(-3,3),vy:rnd(0,3),vz:rnd(-3,3),size:.15,color:0xffc060,add:1});
+ if(v.shotHp<=0){const cop=v.ai&&v.ai.cop;crashVehicle(v);if(typeof scarePeds==='function')scarePeds(v.pos);toast(cop?'💥 Police car destroyed!':'💥 Car destroyed!',1500);if(cop&&typeof addWanted==='function'&&W.stars<5)addWanted(0,1);}}
+const _shootRayV=shootRay;shootRay=function(o,dir,maxT){const r=_shootRayV(o,dir,maxT);if(!VSHOT.on||!vshotOn())return r;let best=r.t,hv=null;
+ for(const v of world.vehicles){if(!vShootable(v))continue;const c=tmpV.set(v.pos.x,v.pos.y+1,v.pos.z).sub(o);const tc=c.dot(dir);if(tc<0||tc>best)continue;const rr=v.radius*.7;if(c.lengthSq()-tc*tc<rr*rr){best=tc;hv=v;}}
+ if(!hv)return r;const hit=o.clone().addScaledVector(dir,best);vShotHit(hv,VSHOT.on.dmg||20,hit);return{t:best,hb:null,hr:null,head:false,piece:null,bird:null,ped:null,hit,veh:hv};};
+const _tryFireV=tryFire;tryFire=function(){VSHOT.on=curW&&curW();try{return _tryFireV.apply(this,arguments);}finally{VSHOT.on=null;}};
+const _rocketBoomV=rocketBoom;rocketBoom=function(p){_rocketBoomV(p);if(!vshotOn())return;for(const v of world.vehicles.slice()){if(!vShootable(v))continue;const d=v.pos.distanceTo(p);if(d<9)vShotHit(v,220*(1-d/12),v.pos.clone().setY(v.pos.y+1));}};
+const _updModeV=updateMode;updateMode=function(dt){_updModeV(dt);if(state!=='game'||!vshotOn())return;VSHOT.smokeT-=dt;if(VSHOT.smokeT>0)return;VSHOT.smokeT=.15;
+ for(const v of world.vehicles){if(v.dead>0||v.shotHp==null)continue;const max=(v.ai&&v.ai.cop)?140:100;if(v.shotHp<max*.5)puff(v.pos.x,v.pos.y+1.4,v.pos.z,{life:1.2,vy:2,size:.8,grow:2,color:v.shotHp<max*.25?0x222222:0x777777,a:.6});}};
 
 
 }

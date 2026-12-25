@@ -1040,7 +1040,10 @@ function buildDocks(R){const sc=world.scene;const y=3.2;
  const im=new THREE.InstancedMesh(box(1,1,1),new THREE.MeshStandardMaterial({map:ct,roughness:.7,metalness:.3}),list.length*2);let n=0;
  for(const c of list){for(let s=0;s<c.stack;s++){im.setMatrixAt(n,mat4(c.x,y+1.3+s*2.6,c.z,0,0,0,c.w,2.6,c.d));im.setColorAt(n,new THREE.Color(pick(cols)));n++;}addCollider(c.x-c.w/2,c.x+c.w/2,c.z-c.d/2,c.z+c.d/2,y+c.stack*2.6);}
  im.count=n;im.castShadow=true;im.receiveShadow=true;sc.add(im);
- const cm=stdMat(0xe0b020,.5,.5);for(const z of[-80,60]){for(const x of[650,664]){const l=mesh(box(1.5,30,1.5),cm);l.position.set(x,y+15,z);sc.add(l);addCollider(x-.8,x+.8,z-.8,z+.8,y+30);}const t=mesh(box(50,2.5,2.5),cm);t.position.set(665,y+30,z);sc.add(t);const cab=mesh(box(4,3,3),stdMat(0x333333,.5,.5));cab.position.set(660,y+27.5,z);sc.add(cab);}
+ const cm=stdMat(0xe0b020,.5,.5),dk=stdMat(0x333333,.5,.5);for(const z of[-80,60]){for(const x of[650,664])for(const dz of[-4,4]){const gy=Math.min(y,groundH(x,z+dz)),hh=y+30-gy;const l=mesh(box(2.4,hh,2.4),cm);l.position.set(x,gy+hh/2,z+dz);sc.add(l);addCollider(x-1.2,x+1.2,z+dz-1.2,z+dz+1.2,y+30);}
+  for(const x of[650,664]){for(const yy of[y+2,y+15,y+28.5]){const t=mesh(box(1.2,1.2,9.6),cm);t.position.set(x,yy,z);sc.add(t);}const d1=mesh(box(1,13,1),cm);d1.position.set(x,y+8.5,z);d1.rotation.x=.55;sc.add(d1);const d2=mesh(box(1,13,1),cm);d2.position.set(x,y+21.7,z);d2.rotation.x=-.55;sc.add(d2);}
+  for(const dz of[-4,4]){const t=mesh(box(14,1.2,1.2),cm);t.position.set(657,y+15,z+dz);sc.add(t);const t2=mesh(box(50,2.4,1.6),cm);t2.position.set(665,y+30.6,z+dz);sc.add(t2);}for(const xx of[642,657,672,688]){const c=mesh(box(1,1,9.6),cm);c.position.set(xx,y+30.6,z);sc.add(c);}
+  const cab=mesh(box(4,3,4),dk);cab.position.set(660,y+28.2,z);sc.add(cab);const win=mesh(box(4.05,1.2,3),stdMat(0x7fb6d8,.2,.6),false);win.position.set(660,y+28.6,z);sc.add(win);const tr=mesh(box(3,1.4,7),dk);tr.position.set(676,y+29.2,z);sc.add(tr);for(const dz of[-1.2,1.2]){const cb=mesh(box(.12,14,.12),dk,false);cb.position.set(676,y+21.5,z+dz);sc.add(cb);}const hk=mesh(box(2.6,.6,6.5),stdMat(0xd04020,.5,.5));hk.position.set(676,y+14.3,z);sc.add(hk);}
  if(!world.MP.isles){const pier=mesh(box(60,1,12),stdMat(0x6b5440,.9),true,true);pier.position.set(700,1.2,-110);sc.add(pier);addCollider(670,730,-116,-104,1.7);}
  for(let i=0;i<4;i++){const t=mesh(cyl(6,6,10,24),stdMat(0xdedede,.5,.4));t.position.set(500+i*14,y+5,150);sc.add(t);addCollider(494+i*14,506+i*14,144,156,y+10);}
 }
@@ -1657,7 +1660,7 @@ function updateCamera(dt){mouseIdle+=dt;let tx,ty,tz,dist,fov=62;const fx=Math.s
  if(P.sky==='ship'){const s=match.ship.pos;tx=s.x;ty=s.y;tz=s.z;dist=38;}
  else if(P.veh){const v=P.veh;tx=v.pos.x;ty=v.pos.y+v.vis.camH;tz=v.pos.z;dist=v.vis.camDist+Math.abs(v.speed)*.03;fov=62+clamp(Math.abs(v.speed)/80,0,1)*14+(v.boost?8:0);
   if(mouseIdle>1.2&&Math.abs(v.speed)>3){camYaw=lerpA(camYaw,v.heading+(v.speed<0?Math.PI:0),Math.min(1,dt*2.5));camPitch=lerp(camPitch,v.type==='plane'||v.type==='heli'?-.2:-.15,dt*2);}}
- else{const rx=-fz,rz=fx;tx=P.pos.x+rx*.55;ty=P.pos.y+1.6;tz=P.pos.z+rz*.55;dist=P.ads?1.7:(typeof inDoorsNow!=='undefined'&&inDoorsNow?2.3:3.4);if(P.sky){dist=7;ty+=1;}if(P.emote){dist=4.5;}if(P.ads&&!P.build)fov=curW().fov;if(P.ads&&!P.build&&curW().scope&&!P.sky&&!P.emote){dist=.9;}if(P.swim)ty-=.6;}
+ else{const rx=-fz,rz=fx;ty=P.pos.y+1.6;let so=.55;try{const sh=rayBoxes(new V3(P.pos.x,ty,P.pos.z),new V3(rx,0,rz),.8);if(sh<.8)so=Math.max(0,Math.min(.55,sh-.25));}catch(e){}tx=P.pos.x+rx*so;tz=P.pos.z+rz*so;dist=P.ads?1.7:(typeof inDoorsNow!=='undefined'&&inDoorsNow?2.3:3.4);if(P.sky){dist=7;ty+=1;}if(P.emote){dist=4.5;}if(P.ads&&!P.build)fov=curW().fov;if(P.ads&&!P.build&&curW().scope&&!P.sky&&!P.emote){dist=.9;}if(P.swim)ty-=.6;}
  const cp=Math.cos(camPitch),dx=fx*cp,dy=Math.sin(camPitch),dz=fz*cp;
  if(!P.veh&&!P.sky){const t=rayBoxes(new V3(tx,ty,tz),new V3(-dx,-dy,-dz),dist);dist=Math.max(.6,Math.min(dist,t-.3));}
  camDistCur=lerp(camDistCur,dist,Math.min(1,dt*(dist<camDistCur?20:4)));
@@ -6366,7 +6369,7 @@ const _enterLobbyGC=enterLobby;enterLobby=function(){const r=_enterLobbyGC.apply
 const _setupMatchGC=setupMatch;setupMatch=function(){try{gcSweep();}catch(e){}return _setupMatchGC.apply(this,arguments);};
 /* ---- far-away culling: skip drawing small things you can't really see ---- */
 const FC={list:null,world:null,i:0};
-function fcBuild(){FC.world=world;FC.list=[];const sc=world.scene,B=new THREE.Box3(),S=new THREE.Sphere();
+function fcBuild(){FC.world=world;FC.list=[];const sc=world.scene,B=new THREE.Box3(),S=new THREE.Sphere();for(const o of sc.children)if(o.userData.fcHid){o.visible=true;delete o.userData.fcHid;}
  for(const o of sc.children){if(o.isLight||o.isCamera||o.isPoints||o.isInstancedMesh||o===world.dyn||o.userData.isCharRoot||o.userData.noCull)continue;let mesh=false;o.traverse(c=>{if(c.isMesh)mesh=true;});if(!mesh)continue;
   B.setFromObject(o);if(B.isEmpty())continue;B.getBoundingSphere(S);if(!isFinite(S.radius)||S.radius>1000)continue;FC.list.push({o,c:S.center.clone(),r:S.radius,p:o.position.clone(),hid:false});}}
 function fcTick(){if(!world||!world.scene)return;if(FC.world!==world||!FC.list){fcBuild();return;}
@@ -6375,11 +6378,11 @@ function fcTick(){if(!world||!world.scene)return;if(FC.world!==world||!FC.list){
  for(let k=0;k<step;k++){const e=L[FC.i++%N];if(!e)continue;const o=e.o;if(!o.parent){continue;}
   const dx=o.position.x-e.p.x,dy=o.position.y-e.p.y,dz=o.position.z-e.p.z;if(dx||dy||dz){e.c.x+=dx;e.c.y+=dy;e.c.z+=dz;e.p.copy(o.position);}
   const d=Math.hypot(e.c.x-cam.x,e.c.y-cam.y,e.c.z-cam.z)-e.r;const cull=d>far||(e.r<6&&d>380)||(e.r<20&&d>800);
-  if(cull){if(o.visible){o.visible=false;e.hid=true;}}else if(e.hid){if(!o.visible)o.visible=true;e.hid=false;}}}
+  if(cull){if(o.visible){o.visible=false;e.hid=true;o.userData.fcHid=1;}}else if(e.hid||o.userData.fcHid){if(!o.visible)o.visible=true;e.hid=false;delete o.userData.fcHid;}}}
 /* pick up things built after the first pass (new worlds, booths, events) */
 function fcAdd(){const have=new Set(FC.list.map(e=>e.o)),B=new THREE.Box3(),S=new THREE.Sphere();for(const o of world.scene.children){if(have.has(o)||o.isLight||o.isCamera||o.isPoints||o.isInstancedMesh||o===world.dyn||o.userData.isCharRoot||o.userData.noCull)continue;let mesh=false;o.traverse(c=>{if(c.isMesh)mesh=true;});if(!mesh)continue;B.setFromObject(o);if(B.isEmpty())continue;B.getBoundingSphere(S);if(!isFinite(S.radius)||S.radius>1000)continue;FC.list.push({o,c:S.center.clone(),r:S.radius,p:o.position.clone(),hid:false});}FC.list=FC.list.filter(e=>e.o.parent);}
 const _updModeFC=updateMode;updateMode=function(dt){_updModeFC(dt);if(state!=='game')return;try{if(FC.world===world&&FC.list&&FC.n==null)FC.n=world.scene.children.length;fcTick();}catch(e){}gcT-=dt;if(gcT<=0){gcT=45;try{gcSweep();}catch(e){}}};
-const _startMatchFC=startMatch;startMatch=function(){FC.list=null;FC.world=null;FC.n=null;return _startMatchFC.apply(this,arguments);};
+const _startMatchFC=startMatch;startMatch=function(){try{if(world&&world.scene)for(const o of world.scene.children)if(o.userData.fcHid){o.visible=true;delete o.userData.fcHid;}}catch(e){}FC.list=null;FC.world=null;FC.n=null;return _startMatchFC.apply(this,arguments);};
 /* ================= CITY: Shop Row · Grand Storm Hotel · Stormfall Cinema (walk-in buildings) ================= */
 const CSH={world:null,doors:[],ints:[],seats:[],seat:null,zones:[],hotel:{room:0,floor:0},pop:null,elev:null};
 function csReset(){if(CSH.world!==world){CSH.world=world;CSH.doors=[];CSH.ints=[];CSH.seats=[];CSH.seat=null;CSH.zones=[];CSH.hotel={room:0,floor:0};CSH.pop=null;CSH.elev=null;}}
@@ -7736,6 +7739,16 @@ function hugDecals(g,n0){const model=g.parent;if(!model)return;model.updateMatri
 stormHit=function(){return 0;};
 {const _ad=addDmg;addDmg=function(v,d,noBill){try{const T=EV.storm&&EV.tor;if(T&&v&&Math.hypot(v.pos.x-T.x,v.pos.z-T.z)<40)return 0;}catch(e){}return _ad(v,d,noBill);};}
 {const _dp=damagePlayer;damagePlayer=function(n,src){try{const T=EV.storm&&EV.tor;if(T&&!src&&Math.hypot(P.pos.x-T.x,P.pos.z-T.z)<40)return;}catch(e){}return _dp(n,src);};}
+/* ---- Battle Royale: opponents and squadmates wear fighter outfits (no beach/everyday looks), and no townsfolk around ---- */
+const CIV_LOOKS=new Set(['palm_drifter','sunset_rider','tropic_boss','bayfront_suit','fuzzy_fresh','gold_rush','grill_master','santa','buddy_bear','fame_star','fame_idol']);
+{const _mb=makeBot;makeBot=function(o){try{if(o&&(o.role==='br'||o.role==='mate')&&match&&match.mode==='br'&&CIV_LOOKS.has(o.skin)){const ok=SKINS.filter(s=>!CIV_LOOKS.has(s.id)&&!s.pass);if(ok.length)o.skin=pick(ok).id;}}catch(e){}return _mb(o);};}
+function brHideTownsfolk(){if(!match||match.mode!=='br'||!world)return;if(world._brHid)return;world._brHid=1;const hide=r=>{if(r)r.visible=false;};
+ try{if(typeof XB!=='undefined'&&XB.npcs)XB.npcs.forEach(c=>hide(c.root));}catch(e){}
+ try{if(typeof HOSP!=='undefined'&&HOSP.built===world)HOSP.staff.forEach(S=>hide(S.c.root));}catch(e){}
+ try{if(world.hood&&world.hood.neighbors)world.hood.neighbors.forEach(n=>hide(n.ch&&n.ch.root));}catch(e){}
+ try{if(typeof PG!=='undefined'&&PG.npcs)PG.npcs.forEach(n=>hide(n.root||(n.c&&n.c.root)||(n.char&&n.char.root)));}catch(e){}
+ try{for(const p of peds)hide(p.char.root);}catch(e){}}
+{const _umB=updateMode;updateMode=function(dt){_umB(dt);try{if(match&&match.mode==='br'){if(world&&!world._brHid&&match.t>.5)brHideTownsfolk();if(peds.length){for(const p of peds)world.dyn.remove(p.char.root);peds.length=0;}}}catch(e){}};}
 
 
 }

@@ -7394,6 +7394,29 @@ function tMoreToggle(){const box=$('#tMoreBox');if(box.classList.contains('on'))
  box.innerHTML='';for(const b of items){const [ic,n]=TMORE_NAMES[b.id]||['•',b.textContent];const d=document.createElement('div');d.innerHTML=`<b>${ic}</b>${n}`;d.onpointerup=()=>{box.classList.remove('on');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:92}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:92}));};box.appendChild(d);}
  for(const [,ic,n,fn] of extra){const d=document.createElement('div');d.innerHTML=`<b>${ic}</b>${n}`;d.onpointerup=()=>{box.classList.remove('on');fn();};box.appendChild(d);}box.classList.add('on');}
 {const _uM=updateMode;updateMode=function(dt){_uM(dt);try{tMoreInit();}catch(e){}};const _sM=startMatch;startMatch=function(){const b=$('#tMoreBox');if(b)b.classList.remove('on');return _sM.apply(this,arguments);};}
+/* ---------- phones: buttons hug the edges, middle of the screen stays clear ---------- */
+{const st=document.createElement('style');st.textContent=`@media (orientation:landscape){
+body.touch #tJump{right:8px!important;bottom:10px!important;width:58px;height:58px}
+body.touch #tAim,body.touch #tDown,body.touch #tNitro{right:8px!important;bottom:76px!important;width:54px;height:54px;font-size:12px}
+body.touch #tReload,body.touch #tRaceR{right:8px!important;bottom:138px!important;width:50px;height:50px;font-size:11px}
+body.touch #tFire{right:74px!important;bottom:10px!important;width:80px;height:80px}
+body.touch #tSwap{right:74px!important;bottom:98px!important;width:50px;height:50px;font-size:11px}
+body.touch #tE{right:70px!important;bottom:156px!important;width:58px;height:58px}
+body.touch #tBuild{right:162px!important;bottom:10px!important;width:50px;height:50px;font-size:11px}
+body.touch #tPiece{right:162px!important;bottom:66px!important;width:50px;height:50px;font-size:11px}
+body.touch #tEdit{right:162px!important;bottom:122px!important;width:50px;height:50px;font-size:11px}
+body.touch #tFish,body.touch #tFly,body.touch #tCode{right:136px!important;bottom:180px!important;width:56px;height:56px;font-size:11px}
+body.touch #tTalk{left:auto!important;right:200px!important;bottom:180px!important;width:56px;height:56px;font-size:11px}
+body.touch #tChatB{left:12px!important;top:164px!important;width:44px;height:30px}
+body.touch #mini{width:100px!important;height:100px!important;right:8px!important;top:8px!important}
+body.touch #info{top:112px!important;right:8px!important;width:100px!important;font-size:11px!important}
+body.touch #tTop2{left:auto!important;right:116px!important;top:8px!important;justify-content:flex-end!important}
+body.touch #tTop2 .tb{width:36px!important;height:34px!important}
+body.touch #hotbar{left:10px!important;top:118px!important;transform:scale(.78);transform-origin:top left}
+body.touch #weap{left:190px!important;top:118px!important}body.touch #wName{display:none}body.touch #ammo{font-size:20px!important}
+body.touch #feed{bottom:auto!important;top:150px!important;right:8px!important;max-width:30vw}
+body.touch #obj{max-width:34vw!important}
+body.touch #stickHint{top:auto!important;bottom:30px!important}}`;document.head.appendChild(st);}
 
 
 }

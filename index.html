@@ -4989,7 +4989,7 @@ const MODS={sp:[['None',0],['Lip spoiler',15000],['GT wing',30000],['Big race wi
  horn:[['Stock',0],['Truck',5000],['Tune',8000],['Train',8000],['Clown',5000],['Air horn',10000]]};
 SAVE.mods??={};const modsOf=id=>SAVE.mods[id]||(SAVE.mods[id]={sp:0,rim:0,neon:0,horn:0});
 const M_TIRE=()=>typeof M!=='undefined'&&M.tire;
-const moddable=v=>v&&(!v.temp||(match&&v===match.myCar))&&['car','truck'].includes(v.type)&&!(v.vis&&(v.vis.yacht||v.vis.cruise));
+const moddable=v=>v&&(!v.temp||(match&&v===match.myCar))&&['car','truck','bike'].includes(v.type)&&!(v.vis&&(v.vis.yacht||v.vis.cruise));
 const CUST={v:null,hintT:0};const CG={x:465,z:-300,y:XSITES.shops.y,nx:472,nz:-305,nyaw:-.6,kx:459,kz:-306.5,fx:0,fz:.8,ry:0};function custVeh(){if(P.veh)return P.veh;let best=null,bd=6;for(const v of world.vehicles){if(v.driver&&v.driver!=='player')continue;const d=Math.hypot(v.pos.x-CG.x,v.pos.z-CG.z);if(d<bd&&Math.abs(v.pos.y-CG.y)<3){bd=d;best=v;}}return best;}
 function modBox(model){model.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(model.matrixWorld).invert(),b=new THREE.Box3(),t=new THREE.Box3(),m4=new THREE.Matrix4();
  const walk=o=>{if(o.name==='mods'||(P.char&&o===P.char.root)||o.isSprite||o.userData.wheel||o.userData.isCharRoot)return;if(o.isMesh&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();t.copy(o.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv,o.matrixWorld));b.union(t);}for(const c of o.children)walk(c);};walk(model);return b;}
@@ -7723,6 +7723,13 @@ function hugDecals(g,n0){const model=g.parent;if(!model)return;model.updateMatri
   for(let y=0;y<=SY;y++)for(let x=0;x<=SX;x++){const k=y*C+x;if(ok(k))continue;let best=-1,bd=1e9;for(const j of good){const dx=(j%C)-x,dy=Math.floor(j/C)-y,d=dx*dx*4+dy*dy;if(d<bd){bd=d;best=j;}}pos.setXYZ(k,pos.getX(best),pos.getY(best),pos.getZ(best));}
   pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();m.material.side=THREE.DoubleSide;}}
 {const _adH=applyDecals;applyDecals=function(g,B,M){const n0=g.children.length;_adH(g,B,M);try{hugDecals(g,n0);}catch(e){console.warn(e);}};}
+/* ---- motorcycles in the Custom Garage: designs go on the tank & fairing, no spoiler row ---- */
+{const _bb=buildBike;buildBike=function(s,color,rim){const o=_bb(s,color,rim);if(o&&o.model)o.model.userData.bike=1;return o;};}
+{const _adB=applyDecals;applyDecals=function(g,B,M){const md=g.parent;if(!md||!md.userData.bike)return _adB(g,B,M);const n0=g.children.length;
+ /* run the normal placement without hugging, then move the art up onto the tank before it hugs */const keep=hugDecals;hugDecals=()=>{};try{_adB(g,B,M);}finally{hugDecals=keep;}
+ const Hc=B.max.y-B.min.y,Lc=B.max.x-B.min.x;for(let i=n0;i<g.children.length;i++){const m=g.children[i];if(!m.isMesh||!m.geometry||m.geometry.type!=='PlaneGeometry'||!m.material||!m.material.map)continue;if(Math.abs(m.rotation.x)>.5)continue;m.position.y=B.min.y+Hc*.76;m.position.x=B.min.x+Lc*.56;m.scale.set(.5,.62,1);}
+ try{hugDecals(g,n0);}catch(e){console.warn(e);}};}
+{const _crB=custRender;custRender=function(){_crB();try{const v=CUST.v;if(!v||v.type!=='bike')return;$$('#custModalB h3').forEach(h=>{if(/Spoiler/.test(h.textContent)){const n=h.nextElementSibling;if(n&&n.classList.contains('opts'))n.remove();h.remove();}});const p=$('#custModalB .mpnote');if(p&&!p.dataset.bk){p.dataset.bk=1;p.insertAdjacentHTML('beforeend',' 🏍️ Bikes get rims, underglow, horns, wraps, words & logos on the tank, and full paint.');}}catch(e){}};}
 
 
 }

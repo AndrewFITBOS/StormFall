@@ -7996,6 +7996,84 @@ function styCampGuards(){const C=SM.camp,y=styY(C.x,C.z);[[-18,-4,1.2],[18,6,-1.
 {const _ss2=setupStory;setupStory=function(cfg){_ss2(cfg);try{STY.mates=[];stySquad();styCampGuards();}catch(e){console.warn(e);}};}
 {const _bs=styBeginStep;styBeginStep=function(i){_bs(i);try{if(STY.respawning){STY.respawning=false;stySquad();}}catch(e){}};}
 {const _pd2=playerDown;playerDown=function(src){if(match&&match.mode==='story'&&!P.dead)STY.respawning=true;return _pd2(src);};}
+/* ================= AIM ASSIST (a setting for everyone, like console games) + a secret full AIMBOT that only works against bots and in Story, never against real players ================= */
+const AIMBOT_CODE='deadeye';
+{const _nsdA=newSaveDefaults;newSaveDefaults=function(){_nsdA.apply(this,arguments);SAVE.aimAssist??='low';SAVE.aimbot??=false;};}
+const aimAssistLvl=()=>SAVE.aimAssist||'low';
+const aimbotOK=()=>!!SAVE.aimbot&&!!match&&!NET.inMatch;
+function aimTargets(withRemotes){const out=[];for(const b of bots)if(b.alive&&!b.pending&&b.team!==0&&b.char&&b.char.root.visible)out.push({pos:b.pos,big:b.big||1});
+ if(withRemotes&&NET.inMatch&&NET.remotes)for(const q of NET.remotes.values())if(q.alive&&q.pos&&(!match.cfg.vs||q.team!==PE.team))out.push({pos:q.pos,big:1});return out;}
+function camFwd(){const cp=Math.cos(camPitch);return new V3(Math.sin(camYaw)*cp,Math.sin(camPitch),Math.cos(camYaw)*cp);}
+/* best target near the crosshair: returns {pt,dir,ang} */
+function aimPick(maxAng,maxD,head,withRemotes){const cam=camera.position,f=new V3();camera.getWorldDirection(f);let best=null;const me={x:P.pos.x,y:P.pos.y,z:P.pos.z};
+ for(const t of aimTargets(withRemotes)){const pt=new V3(t.pos.x,t.pos.y+(head?1.72:1.2)*t.big,t.pos.z);const d=pt.distanceTo(cam);if(d>maxD)continue;const dir=pt.clone().sub(cam).normalize();const ang=Math.acos(Math.max(-1,Math.min(1,dir.dot(f))));if(ang>maxAng)continue;
+  try{if(!hasLOS(me,t.pos))continue;}catch(e){}const score=ang+d*.0006;if(!best||score<best.score)best={pt,dir,ang,score};}return best;}
+function aimAt(pt,k){const c=camera.position,dx=pt.x-c.x,dy=pt.y-c.y,dz=pt.z-c.z;const yaw=Math.atan2(dx,dz),pitch=Math.atan2(dy,Math.hypot(dx,dz));camYaw=lerpA(camYaw,yaw,k);camPitch=lerp(camPitch,pitch,k);}
+/* shots: aimbot sends them straight at the head; aim assist bends them a little toward a nearby enemy */
+{const _tfA=tryFire;tryFire=function(){if(!match||P.veh||P.build)return _tfA();let dir=null,noSpread=false;
+ try{if(aimbotOK()||fullbotOK()){const t=aimPick(1.2,300,true,false);if(t){dir=t.dir;noSpread=true;}}
+  else{const L=aimAssistLvl();if(L!=='off'){const t=aimPick(L==='high'?.11:.065,180,false,true);if(t){const f=new V3();camera.getWorldDirection(f);dir=f.lerp(t.dir,L==='high'?.85:.55).normalize();}}}}catch(e){}
+ if(!dir)return _tfA();const cam=camera,gw=cam.getWorldDirection,cw=curW;cam.getWorldDirection=v=>v.copy(dir);if(noSpread)curW=function(){return Object.assign(cw(),{spread:0,ads:0});};
+ try{return _tfA();}finally{cam.getWorldDirection=gw;curW=cw;}};}
+/* camera: aim assist gently sticks while aiming down sights */
+function aimTick(dt){if(!match||state!=='game'||paused||P.dead||P.veh||P.sky||P.build)return;if(aimbotOK()||fullbotOK())return;
+ const L=aimAssistLvl();if(L==='off'||!(rmb||P.ads))return;const t=aimPick(L==='high'?.14:.08,180,false,true);if(t)aimAt(t.pt,Math.min(1,dt*(L==='high'?3.2:1.6)));}
+{const _umA=updateMode;updateMode=function(dt){_umA(dt);try{aimTick(dt);botTick(dt);}catch(e){}};}
+/* settings: Aim assist Off / Low / High */
+(function(){const s=$('#sens');if(!s)return;const row=s.closest('.set');if(!row||$('#aimAssistSel'))return;row.insertAdjacentHTML('afterend','<div class="set">Aim assist <select id="aimAssistSel"><option value="off">Off</option><option value="low">Low</option><option value="high">High</option></select></div>');
+ const sel=$('#aimAssistSel');const sync=()=>{sel.value=aimAssistLvl();};sync();sel.onchange=()=>{SAVE.aimAssist=sel.value;persist();SND.ui&&SND.ui();};const _rl=renderLobbyUI;renderLobbyUI=function(){const r=_rl.apply(this,arguments);try{sync();}catch(e){}return r;};})();
+/* ---------- AIMBOT: finds enemies, aims and shoots for you · FULL BOT: plays the whole match for you. Bots & Story only — off in online matches. ---------- */
+{const _nsdB=newSaveDefaults;newSaveDefaults=function(){_nsdB.apply(this,arguments);SAVE.aimUnlocked??=false;SAVE.fullbot??=false;};}
+const fullbotOK=()=>!!SAVE.fullbot&&!!match&&!NET.inMatch;
+const FB={held:new Set(),fired:false,last:null,stuckT:0,unstick:0,side:1,sideT:0,jumpT:0,shipT:0};
+function fbKey(k,on){if(on){keys[k]=true;FB.held.add(k);}else if(FB.held.has(k)){keys[k]=false;FB.held.delete(k);}}
+function fbRelease(){for(const k of[...FB.held])fbKey(k,false);if(FB.fired){mouseDown=false;FB.fired=false;}}
+function fbEnemy(range){const me={x:P.pos.x,y:P.pos.y,z:P.pos.z};let best=null,bd=range;for(const b of bots){if(!b.alive||b.pending||b.team===0||!b.char.root.visible)continue;const d=Math.hypot(b.pos.x-P.pos.x,b.pos.z-P.pos.z);if(d>=bd)continue;try{if(!hasLOS(me,b.pos))continue;}catch(e){}bd=d;best=b;}return best;}
+function fbShootAt(pt,dt){aimAt(pt,Math.min(1,dt*16));const c=camera.position,dir=pt.clone().sub(c).normalize(),f=new V3();camera.getWorldDirection(f);if(f.angleTo(dir)<.09){mouseDown=true;FB.fired=true;}else if(FB.fired){mouseDown=false;}}
+/* where the full bot wants to go, and anything special to shoot */
+function fbGoal(){const m=match;let g=null,shoot=null,hold=false,stay=0;
+ if(m.mode==='story'&&STY.step&&!STY.done){const s=STY.step,st=s._st||{};
+  if(s.t==='go')g={x:s.x,z:s.z};else if(s.t==='hold'||s.t==='rescue'){const p=st.left&&st.left[0];if(p){g={x:p.x,z:p.z};hold=true;}}
+  else if(s.t==='defend'){g={x:s.x,z:s.z};stay=s.r*.5;}
+  else if(s.t==='collect'){let bd=1e9;for(const it of st.it||[]){if(it.got)continue;const d=Math.hypot(it.x-P.pos.x,it.z-P.pos.z);if(d<bd){bd=d;g={x:it.x,z:it.z};}}}
+  else if(s.t==='destroy'){let bd=1e9;for(const t of st.tg||[]){if(!t.alive)continue;const d=Math.hypot(t.x-P.pos.x,t.z-P.pos.z);if(d<bd){bd=d;g={x:t.x,z:t.z};shoot=new V3(t.g.position.x,t.g.position.y+(s.drones?0:t.hitY),t.g.position.z);}}if(g)stay=s.drones?10:14;}
+  else if(s.t==='boss'&&STY.boss){g={x:STY.boss.pos.x,z:STY.boss.pos.z};stay=14;}
+  else if(s.t==='kill'){const e=STY.ents.find(b=>b.alive);g=e?{x:e.pos.x,z:e.pos.z}:{x:s.x,z:s.z};stay=12;}}
+ else if(m.mode==='br'&&m.storm){const S=m.storm,d=Math.hypot(P.pos.x-S.tx,P.pos.z-S.tz);if(d>S.tr*.5)g={x:S.tx,z:S.tz};}
+ if(!g&&m.wps&&m.wps.length){const w=m.wps[0].pos;g={x:w.x,z:w.z};stay=3;}
+ if(!g){let bd=1e9;for(const b of bots){if(!b.alive||b.pending||b.team===0)continue;const d=Math.hypot(b.pos.x-P.pos.x,b.pos.z-P.pos.z);if(d<bd){bd=d;g={x:b.pos.x,z:b.pos.z};stay=15;}}}
+ return{g,shoot,hold,stay};}
+function botTick(dt){const AB=aimbotOK(),FU=fullbotOK();if(!(AB||FU)||!match||state!=='game'||paused||match.ended){fbRelease();return;}
+ if(P.dead){fbRelease();return;}
+ if(FU&&P.sky==='ship'){FB.shipT+=dt;if(FB.shipT>4)try{jumpFromShip();}catch(e){}return;}FB.shipT=0;
+ if(P.sky){fbKey('KeyW',FU);return;}
+ if(FU&&P.veh){try{exitVehicle();}catch(e){}return;}if(P.veh||P.build){fbRelease();return;}
+ const e=fbEnemy(FU?140:110);
+ if(!FU){if(e){fbShootAt(new V3(e.pos.x,e.pos.y+1.72*(e.big||1),e.pos.z),dt);}else if(FB.fired){mouseDown=false;FB.fired=false;}return;}
+ /* full bot */const G=fbGoal();let aimPt=null;if(e)aimPt=new V3(e.pos.x,e.pos.y+1.72*(e.big||1),e.pos.z);else if(G.shoot)aimPt=G.shoot;
+ if(aimPt)fbShootAt(aimPt,dt);else if(FB.fired){mouseDown=false;FB.fired=false;}
+ const it=curItem();if(it&&it.mag<=0&&!aimPt)try{reload();}catch(e){}
+ let move=false;if(G.g){const dx=G.g.x-P.pos.x,dz=G.g.z-P.pos.z,d=Math.hypot(dx,dz);const want=G.hold?1.6:G.stay||2;
+  if(d>want){move=true;if(!aimPt){camYaw=lerpA(camYaw,Math.atan2(dx,dz),Math.min(1,dt*6));camPitch=lerp(camPitch,-.1,dt*3);}}
+  if(G.hold&&d<=2.6){const ii=interactInfo();fbKey('KeyE',!!(ii&&ii.hold));if(ii&&!ii.hold&&ii.act)ii.act();}else fbKey('KeyE',false);}
+ /* with an enemy in sight: walk toward the goal if it's ahead, otherwise strafe while shooting */
+ let fwd=move,side=0;if(aimPt&&move&&G.g){const toG=Math.atan2(G.g.x-P.pos.x,G.g.z-P.pos.z);const diff=Math.abs(((toG-camYaw+Math.PI*3)%(Math.PI*2))-Math.PI);if(diff>1.2){fwd=false;FB.sideT-=dt;if(FB.sideT<=0){FB.sideT=1.2;FB.side*=-1;}side=FB.side;}}
+ else if(aimPt&&!move){FB.sideT-=dt;if(FB.sideT<=0){FB.sideT=1.4;FB.side*=-1;}side=FB.side;}
+ /* stuck? jump and sidestep */FB.stuckT+=dt;if(FB.stuckT>1){const lp=FB.last;if(lp&&(fwd||side)&&Math.hypot(P.pos.x-lp.x,P.pos.z-lp.z)<.6){FB.unstick=.8;FB.side*=-1;}FB.last={x:P.pos.x,z:P.pos.z};FB.stuckT=0;}
+ if(FB.unstick>0){FB.unstick-=dt;side=FB.side;fbKey('Space',FB.unstick>.6);}else fbKey('Space',false);
+ fbKey('KeyW',fwd);fbKey('KeyA',side<0);fbKey('KeyD',side>0);fbKey('ShiftLeft',fwd&&!aimPt);}
+/* little badge so you know it's on */
+function fbBadge(){let b=$('#fbBadge');if(!b){document.body.insertAdjacentHTML('beforeend','<div id="fbBadge" style="position:fixed;right:14px;top:228px;z-index:41;background:#1b1240dd;border:2px solid #b04fff;color:#fff;border-radius:10px;padding:5px 10px;font:800 13px system-ui;pointer-events:none;display:none"></div>');b=$('#fbBadge');}
+ const on=state==='game'&&match&&(fullbotOK()||aimbotOK());b.style.display=on?'block':'none';if(on)b.textContent=fullbotOK()?'🤖 FULL BOT ON':'🎯 AIMBOT ON';}
+setInterval(()=>{try{fbBadge();}catch(e){}},500);
+/* ---------- K screen: password unlocks two buttons ---------- */
+function fbPanel(outId){const out=$(outId);if(!out||!SAVE.aimUnlocked)return;const btn=(id,on,lab)=>`<button class="btn${on?' y':''}" id="${id}" style="margin:4px">${on?'Turn off '+lab:'Turn on '+lab}</button>`;
+ out.innerHTML=`<div class="pwok" style="text-align:center">🎯 <b>Bot controls</b><br>${btn('fbAimBtn',SAVE.aimbot,'aimbot')}${btn('fbFullBtn',SAVE.fullbot,'full bot')}<br><span style="font-size:13px;opacity:.85"><b>Aimbot</b>: finds enemies, aims and shoots for you.<br><b>Full bot</b>: walks, fights and does your missions for you.<br>Works against bots and in Story, Missions and Battle Royale vs bots — turns itself off in online matches with real players.</span></div>`;
+ $('#fbAimBtn').onclick=e=>{e.stopPropagation();SAVE.aimbot=!SAVE.aimbot;persist();SND.ui&&SND.ui();fbPanel(outId);};$('#fbFullBtn').onclick=e=>{e.stopPropagation();SAVE.fullbot=!SAVE.fullbot;if(!SAVE.fullbot)fbRelease();persist();SND.ui&&SND.ui();fbPanel(outId);};}
+(function(){const hit=(inId,outId)=>{const el=$(inId);if(!el)return false;const v=(el.value||'').trim().toLowerCase();if(v!==AIMBOT_CODE)return false;SAVE.aimUnlocked=true;persist();el.value='';SND.buy&&SND.buy();fbPanel(outId);return true;};
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pwGo2,#pwGo');if(!b)return;const ok=b.id==='pwGo2'?hit('#pwIn2','#pwOut2'):hit('#pwIn','#pwOut');if(ok){e.preventDefault();e.stopImmediatePropagation();}},true);
+ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(!t||!(t.id==='pwIn2'||t.id==='pwIn'))return;const ok=t.id==='pwIn2'?hit('#pwIn2','#pwOut2'):hit('#pwIn','#pwOut');if(ok){e.preventDefault();e.stopImmediatePropagation();}},true);
+ const _op=openPw;openPw=function(){_op.apply(this,arguments);try{fbPanel('#pwOut2');}catch(e){}};})();
 
 
 }

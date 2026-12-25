@@ -4890,7 +4890,7 @@ function jobs3Info(){const J=match&&match.mode==='career'&&match.job;if(!J||P.de
  return null;}
 const _interactInfoJ3=interactInfo;interactInfo=function(){const a=jobs3Info();if(a)return a;return _interactInfoJ3();};
 /* ---------- party messages for new features ---------- */
-const X2={fix(m){if(m.to!==myNetId())return;const v=P.veh;if(v){if(isMine(v))SAVE.carDmg[v.id]=0;v.dmg=0;if(typeof clearDents==='function')clearDents(v);persist();}toast(`🔧 ${cleanName(m.n)||'Your friend'} fixed your car!`,2600);SND.buy();}};
+const X2={fix(m){if(m.to!==myNetId())return;const v=P.veh;if(v){if(isMine(v)){SAVE.carDmg[v.id]=0;if(SAVE.carDents)delete SAVE.carDents[v.id];}v.dmg=0;if(typeof clearDents==='function')clearDents(v);persist();}toast(`🔧 ${cleanName(m.n)||'Your friend'} fixed your car!`,2600);SND.buy();}};
 const _friendMsgX2=friendMsg;friendMsg=function(m){if(m&&m.t==='x2'){if(state!=='game'||!match)return;const f=X2[m.k];if(f)try{f(m);}catch(e){console.warn(e);}return;}return _friendMsgX2(m);};
 /* ================= DRIFT MODE (J or the DRIFT button) ================= */
 const DR={on:false,pts:0,hold:0,best:0};
@@ -5625,7 +5625,7 @@ const BIZPLACES=[{id:'hotel',ic:'🏨',n:'Grand Storm Hotel',x:150,z:-385},{id:'
 function payOrFree(id,price,what,f){if(ownsBiz(id)){f();toast(`⭐ Free — you own this business!`,1600);return;}if(SAVE.volts<price){toast(`${what} costs ⚡${price}`,1800);return;}SAVE.volts-=price;persist();f();}
 const HOTEL={room:{x:150,z:-392,y:XSITES.bizA.y+9}};
 function hotelSleep(){P.hp=100;if(match.mode==='career'&&match.dayT!=null){const t=((match.dayT%DAY_LEN)+DAY_LEN)%DAY_LEN,wake=40;match.dayT+=((wake-t)+DAY_LEN)%DAY_LEN||DAY_LEN;}const f=$('#flash')||document.body;const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#000;z-index:80;transition:opacity 1.2s;opacity:1;pointer-events:none';document.body.appendChild(ov);setTimeout(()=>ov.style.opacity=0,900);setTimeout(()=>ov.remove(),2200);toast('☀️ Good morning! You’re fully rested',2400);}
-function carWash(){const v=P.veh;if(!v)return;if(isMine(v))SAVE.carDmg[v.id]=0;v.dmg=0;if(typeof clearDents==='function')clearDents(v);persist();for(let i=0;i<40;i++)puff(v.pos.x+rnd(-2,2),v.pos.y+rnd(.5,2.5),v.pos.z+rnd(-2,2),{life:1.4,size:.8,grow:1.5,vy:rnd(.5,2),color:i%3?0xffffff:0x9fe0ff,a:.8});SND.tone(300,.8,'sine',.06,600);toast('✨ Sparkling clean — dents fixed!',2000);}
+function carWash(){const v=P.veh;if(!v)return;if(isMine(v)){SAVE.carDmg[v.id]=0;if(SAVE.carDents)delete SAVE.carDents[v.id];}v.dmg=0;if(typeof clearDents==='function')clearDents(v);persist();for(let i=0;i<40;i++)puff(v.pos.x+rnd(-2,2),v.pos.y+rnd(.5,2.5),v.pos.z+rnd(-2,2),{life:1.4,size:.8,grow:1.5,vy:rnd(.5,2),color:i%3?0xffffff:0x9fe0ff,a:.8});SND.tone(300,.8,'sine',.06,600);toast('✨ Sparkling clean — dents fixed!',2000);}
 /* add businesses to the map + legend entry */
 const _mapPlacesB=mapPlaces;mapPlaces=function(){const L=_mapPlacesB().filter(p=>p.n!=='Pizza');for(const b of BIZPLACES){const own=ownsBiz(b.id);L.push({ic:b.ic,n:own?`${b.n} (yours)`:b.n,x:b.x,z:b.z,t:(b.id==='pizza'||b.id==='hotel'||b.id==='studio')?1:0,gold:own});}return L;};
 const _updateModeXP=updateMode;updateMode=function(dt){_updateModeXP(dt);try{xpadTick(dt);}catch(e){console.warn(e);}};

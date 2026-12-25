@@ -6471,7 +6471,7 @@ function buildHotel(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-25,X1=25,
  cB(C,.4,H,46,X0+.2,H/2,0,st,{col:1,cast:1});cB(C,.4,H,46,X1-.2,H/2,0,st,{col:1,cast:1});cB(C,50,H,.4,0,H/2,Z0+.2,st,{col:1,cast:1});
  cPl(C,46,H-6,X0-.02,6+(H-6)/2,0,fSide,-Math.PI/2);cPl(C,46,H-6,X1+.02,6+(H-6)/2,0,fSide,Math.PI/2);cPl(C,50,H-6,0,6+(H-6)/2,Z0-.02,fFront,Math.PI);
  cPl(C,50,H-6,0,6+(H-6)/2,Z1+.02,fFront);cB(C,50,H-6,.3,0,6+(H-6)/2,Z1-.15,st);cCol(C,X0,X1,Z1-.3,Z1+.3,6,H);
- const gold=csMat('gold',()=>stdMat(0xe8c060,.3,.8));cB(C,50.6,.6,46.6,0,H+.3,0,gold,{cast:1});cB(C,50.6,.4,.6,0,6.1,Z1+.3,gold);
+ const gold=csMat('gold',()=>stdMat(0xe8c060,.3,.8));for(const [w,d,x,z] of[[50.6,.6,0,Z1],[50.6,.6,0,Z0],[.6,46.6,X0,0],[.6,46.6,X1,0]])cB(C,w,.6,d,x,H+.3,z,gold,{cast:1});cB(C,50.6,.4,.6,0,6.1,Z1+.3,gold);
  // lobby front: stone base, glass, double door
  const stone=csMat('htl_stone',()=>litMat(0x8a7a62,.12,.8));for(const lx of[-25,-13,13,25])cB(C,1.4,6,.7,lx===-25?-24.3:lx===25?24.3:lx,3,Z1,stone,{cast:1});
  for(const [a,b] of[[-23.6,-13.7],[-12.3,-2],[2,12.3],[13.7,23.6]]){cB(C,b-a,5,.08,(a+b)/2,3,Z1,glassMat2());cB(C,b-a,.5,.35,(a+b)/2,.25,Z1,stone);cB(C,b-a,.3,.3,(a+b)/2,5.6,Z1,gold);}
@@ -6510,7 +6510,7 @@ function buildHotel(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),X0=-25,X1=25,
   cInt(C,-19.6,5.25,Y,2.6,()=>({key:'E',text:'😴 Sleep (heal up and wake up in the morning)',act:hotelSleep}));cZone(C,-25,2.2,-23,23,Y-.2,Y+3.7);}
  cZone(C,X0,X1,Z0,Z1,-.5,6);
  // ROOF terrace with a pool
- const RY=HTL.levels[6];cB(C,49,.06,45,0,RY+.04,0,csMat('deck',()=>litMat(0xb08a5a,.18,.8)));cB(C,16,.3,9,0,RY+.1,8,csMat('poolW',()=>glowMat(0x3ab8e8,.9)));cB(C,17,.4,10,0,RY+.05,8,csMat('poolE',()=>litMat(0xf4f4f4,.2,.6)));
+ const RY=HTL.levels[6];cB(C,49,.06,45,0,RY+.04,0,csMat('deck',()=>litMat(0xb08a5a,.18,.8)));cB(C,16,.3,9,0,RY+.13,8,csMat('poolW',()=>glowMat(0x3ab8e8,.9)));for(const [w,d,x,z] of[[17,.5,0,3.25],[17,.5,0,12.75],[.5,10,-8.25,8],[.5,10,8.25,8]])cB(C,w,.4,d,x,RY+.2,z,csMat('poolE',()=>litMat(0xf4f4f4,.2,.6)));
  for(const s of[-1,1])for(let k=0;k<3;k++)cB(C,.8,.4,2,s*12+k*1.4*s,RY+.3,8,csMat('lounge',()=>litMat(0xf4f4f4,.25,.7)),{cast:1});
  for(const [a,b,c,d] of[[X0,X1,Z1-.2,Z1],[X0,X1,Z0,Z0+.2],[X0,X0+.2,Z0,Z1],[X1-.2,X1,Z0,Z1]]){cB(C,b-a,1.1,d-c,(a+b)/2,RY+.55,(c+d)/2,glassMat2());cCol(C,a,b,c,d,RY,RY+1.2);}
  cB(C,10,3.4,4,0,RY+1.7,Z0+1.8,csMat('core',()=>litMat(0xd8ccb4,.3,.8)));

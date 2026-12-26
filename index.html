@@ -1513,6 +1513,7 @@ function setupMatch(cfg){clearMatch();
  else if(cfg.mode==='race')setupRace(cfg);
  else if(cfg.mode==='br'){setupBR(cfg);scatterPickups(18,0,0,260);scatterPickups(26,0,0,950);}
  else if(cfg.mode==='story'){setupStory(cfg);}
+ else if(cfg.mode==='blitz'){setupBlitz(cfg);}
  else if(cfg.mode==='mission'){at(SPOTS.show.x,SPOTS.show.z,Math.PI);setupMission(cfg);scatterPickups(6,SPOTS.show.x,SPOTS.show.z+10,25);}
  else if(world.MP.forest){at(WCLEAR().x,WCLEAR().z-8,Math.PI);scatterPickups(14,0,0,500);}
  else{at(SPOTS.show.x,SPOTS.show.z,Math.PI);spawnTraffic(22);spawnPeds(18);
@@ -1639,6 +1640,7 @@ function updateHUD(dt){const w=curW(),it=curItem(),m0race=match.mode==='race';re
  else if(m.mode==='mission'){const M2=MISSIONS[m.mission];ot=M2.name;if(m.mission==='dockside')tt=`Eliminate Syndicate at the Docks · ${m.count}/${m.total}`;else if(m.mission==='intel')tt=m.stage?'Extract at the City Helipad':'Grab the intel at the mountain outpost';else tt=m.inZone?`Hold the Plaza · ${Math.ceil(m.timer)}s left`:`Get back to the Plaza! · ${Math.ceil(m.timer)}s left`;}
  else if(m.mode==='career'){ot=m.cobj||'Career';tt=m.ctxt||'';}
  else if(m.mode==='story'){ot=m.sobj||'Story';tt=m.stxt||'';}
+ else if(m.mode==='blitz'){ot='BOT BLITZ';tt=m.bzTxt||'';}
  else if(m.mode==='gang'){ot=m.gobj||'Gangsta';tt=m.gtxt||'';}
  else if(m.mode==='race'&&m.race){const r=m.race,n=r.cps.length;ot='Race · '+r.T2.name;tt=r.state==='count'?'Get ready…':r.fin!=null?`Finished · ${fmtT(r.fin)}`:`Lap ${Math.min(r.lap+1,r.laps)}/${r.laps} · Checkpoint ${r.cp+1}/${n} · Position ${r.place||1}/${raceStandings().length} · ${fmtT(raceTime())}${IS_TOUCH?'':' · R = reset'}`;}
  else if(m.mode==='roam'&&world.MP.forest){ot='Free Roam · '+world.MP.name;tt=world.MP.desert?'Explore the old western town · climb to the rooftops':'Explore the abandoned buildings · climb the stairs to the roofs';}
@@ -8074,6 +8076,42 @@ function fbPanel(outId){const out=$(outId);if(!out||!SAVE.aimUnlocked)return;con
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pwGo2,#pwGo');if(!b)return;const ok=b.id==='pwGo2'?hit('#pwIn2','#pwOut2'):hit('#pwIn','#pwOut');if(ok){e.preventDefault();e.stopImmediatePropagation();}},true);
  document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(!t||!(t.id==='pwIn2'||t.id==='pwIn'))return;const ok=t.id==='pwIn2'?hit('#pwIn2','#pwOut2'):hit('#pwIn','#pwOut');if(ok){e.preventDefault();e.stopImmediatePropagation();}},true);
  const _op=openPw;openPw=function(){_op.apply(this,arguments);try{fbPanel('#pwOut2');}catch(e){}};})();
+/* ================= BOT BLITZ — take down 100 or 200 bots before the clock runs out. Infinite ammo, instant respawn, kill counter, best times. Aimbot / full bot work here. ================= */
+{const old=Object.entries(MODES);for(const [k] of old)delete MODES[k];for(const [k,v] of old){MODES[k]=v;if(k==='story')MODES.blitz={name:'Bot Blitz',desc:'100 or 200 bots. Beat the clock. Infinite ammo!',ui:'linear-gradient(160deg,#b0182a,#2a0a40)'};}if(!MODES.blitz)MODES.blitz={name:'Bot Blitz',desc:'100 or 200 bots. Beat the clock. Infinite ammo!',ui:'linear-gradient(160deg,#b0182a,#2a0a40)'};}
+{const _nsdZ=newSaveDefaults;newSaveDefaults=function(){_nsdZ.apply(this,arguments);SAVE.blitzBest??={};};}
+const BZ_A=['Turbo','Pixel','Neon','Rusty','Shadow','Blaze','Frosty','Crash','Bolt','Glitch','Rocket','Ninja','Sneaky','Mega','Tiny','Cosmic','Spicy','Lucky','Wobbly','Thunder','Static','Chrome','Laser','Bouncy','Sir','Captain','Doctor','Agent','Sergeant','Professor'];
+const BZ_N=['Bot','Byte','Tron','Gizmo','Sprocket','Widget','Droid','Unit','Circuit','Bolt','Chip','Servo','Cog','Spark','Rivet','Pixel','Beeper','Clank','Dynamo','Socket'];
+const BZ={on:false,total:100,time:300,left:0,spawned:0,list:[],cap:45,t0:0,ended:false,spawnT:0};
+function bzName(i){return BZ_A[i%BZ_A.length]+' '+BZ_N[Math.floor(i/BZ_A.length)%BZ_N.length]+(i>=BZ_A.length*BZ_N.length?' '+(i+1):'');}
+function bzKills(){return BZ.list.filter(b=>!b.alive).length;}
+function bzSpawnOne(){const i=BZ.spawned++;const a=rnd(0,TAU),d=rnd(28,95);const p=randLand(P.pos.x+Math.cos(a)*d,P.pos.z+Math.sin(a)*d,14,.5);const skins=SKINS.filter(s=>!s.pass);
+ const b=makeBot({role:'hostile',team:9,skin:pick(skins).id,name:bzName(i),x:p.x,z:p.z,hp:60,armor:0,acc:.12,dmg:3,range:70,engage:rnd(10,30),guard:{x:P.pos.x,z:P.pos.z,r:140}});b.target=PE;b.bz=1;BZ.list.push(b);}
+function setupBlitz(cfg){Object.assign(BZ,{on:true,total:cfg.bzN===200?200:100,time:(cfg.bzT||5)*60,spawned:0,list:[],ended:false,spawnT:0});BZ.left=BZ.time;BZ.cap=BZ.total===200?55:45;
+ const sp=world.MP.isles?{x:-40,z:22}:world.MP.forest?{x:WCLEAR().x,z:WCLEAR().z}:(typeof SPOTS!=='undefined'&&SPOTS.show)?SPOTS.show:{x:0,z:0};const p=randLand(sp.x,sp.z,10,.5);P.pos.set(p.x,Math.max(groundH(p.x,p.z),0)+.2,p.z);
+ P.inv[0]={w:'rifle',r:4,mag:WDEF.rifle.mag};P.inv[1]={w:'smg',r:3,mag:WDEF.smg?WDEF.smg.mag:30};P.inv[2]={w:'shotgun',r:3,mag:WDEF.shotgun.mag};P.weapon=0;P.armor=100;
+ for(let k=0;k<BZ.cap;k++)bzSpawnOne();bigMsg('🤖 BOT BLITZ',`Take down all ${BZ.total} bots in ${cfg.bzT||5}:00 · Infinite ammo!`,3);}
+function updBlitz(dt){if(!BZ.on||BZ.ended||!match||match.ended)return;const m=match;if(state!=='game'||paused)return;
+ /* infinite ammo */for(const it of P.inv)if(it&&WDEF[it.w]&&!WDEF[it.w].melee){it.mag=WDEF[it.w].mag;}P.reloading=0;
+ BZ.left-=dt;const kills=bzKills(),alive=BZ.list.filter(b=>b.alive).length;
+ BZ.spawnT-=dt;if(BZ.spawned<BZ.total&&alive<BZ.cap&&BZ.spawnT<=0){BZ.spawnT=.12;bzSpawnOne();}
+ BZ.seenT=(BZ.seenT||0)-dt;if(BZ.seenT<=0){BZ.seenT=.5;const me={x:P.pos.x,y:P.pos.y,z:P.pos.z},now=m.t;for(const b of BZ.list){if(!b.alive)continue;b.bzSeen??=now;let vis=false;try{vis=hasLOS(me,b.pos);}catch(e){}if(vis&&Math.hypot(b.pos.x-P.pos.x,b.pos.z-P.pos.z)<150)b.bzSeen=now;
+  if(now-b.bzSeen>6){for(let k=0;k<8;k++){const a=rnd(0,TAU),d=rnd(16,34);const p=randLand(P.pos.x+Math.cos(a)*d,P.pos.z+Math.sin(a)*d,6,.5);const q={x:p.x,y:Math.max(groundH(p.x,p.z),0),z:p.z};let ok=false;try{ok=hasLOS(me,q);}catch(e){}if(ok||k===7){b.pos.set(q.x,q.y,q.z);b.vel&&b.vel.set(0,0,0);b.target=PE;b.bzSeen=now;break;}}}}}
+ const mm=Math.max(0,Math.floor(BZ.left/60)),ss=Math.max(0,Math.floor(BZ.left%60));m.bzTxt=`Kills ${kills}/${BZ.total} · ⏱ ${mm}:${String(ss).padStart(2,'0')}`;
+ if(kills>=BZ.total){BZ.ended=true;SAVE.blitzBest??={};const used=BZ.time-BZ.left,key=String(BZ.total),best=SAVE.blitzBest[key];const nb=!best||used<best;if(nb)SAVE.blitzBest[key]=Math.round(used*10)/10;const rw=BZ.total*40;earn(rw);persist();
+  endMatch('win',`ALL ${BZ.total} BOTS DOWN!`,`Time ${bzFmt(used)}${nb?' · 🏆 New best!':' · Best '+bzFmt(best)} · +⚡${rw.toLocaleString()}`);return;}
+ if(BZ.left<=0){BZ.ended=true;const rw=kills*20;earn(rw);persist();endMatch('lose',"TIME'S UP!",`You took down ${kills} of ${BZ.total} bots · +⚡${rw.toLocaleString()}`);}}
+const bzFmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}.${Math.floor((s%1)*10)}`;
+/* going down just costs you a couple of seconds */
+{const _pdZ=playerDown;playerDown=function(src){if(!match||match.mode!=='blitz')return _pdZ(src);if(P.dead)return;P.dead=true;try{dissolve(P.pos);}catch(e){}P.char.root.visible=false;bigMsg('DOWN!','Back in 2 seconds — the clock keeps running',1.8);
+ setTimeout(()=>{if(!match||match.mode!=='blitz'||match.ended)return;P.dead=false;P.hp=100;P.armor=100;P.char.root.visible=true;P.vel.set(0,0,0);},2000);};}
+{const _umZ=updateMode;updateMode=function(dt){_umZ(dt);if(match&&match.mode==='blitz')try{updBlitz(dt);}catch(e){console.warn(e);}};}
+{const _mlZ=modeLabel;modeLabel=function(c){if(c.mode!=='blitz')return _mlZ(c);return{name:'Bot Blitz',sub:`${c.bzN===200?200:100} bots · ${c.bzT||5} min · ${(MAPS[c.map]||{}).name||''}`};};}
+{const _moZ=mapOK;mapOK=function(id,mode){if(mode==='blitz')return id!=='canyon'&&!(MAPS[id]&&MAPS[id].moon);return _moZ(id,mode);};}
+{const _rmZ=renderModeModal;renderModeModal=function(){const c=draftCfg;SAVE.blitzBest??={};if(c&&c.mode==='blitz'){c.bzN??=100;c.bzT??=5;if(!mapOK(c.map,'blitz'))c.map='harbor';}_rmZ();if(!c||c.mode!=='blitz')return;const B=SAVE.blitzBest||{};
+ const op=(k,v,l)=>`<button class="opt${c[k]===v?' on':''}" data-bz="${k}:${v}">${l}</button>`;
+ $('#modeOpts').innerHTML=`<p style="opacity:.85;margin:10px 0 4px;font-size:16px">🤖 Bots swarm you in waves. Take them all down before time runs out. <b>Infinite ammo</b> — never reload. Go down and you're back in 2 seconds.</p><h3>Bots</h3><div class="opts">${op('bzN',100,'100 bots')}${op('bzN',200,'200 bots')}</div><h3>Time limit</h3><div class="opts">${op('bzT',3,'3 min')}${op('bzT',5,'5 min')}${op('bzT',10,'10 min')}</div><p style="opacity:.75">🏆 Best times — 100 bots: <b>${B['100']?bzFmt(B['100']):'—'}</b> · 200 bots: <b>${B['200']?bzFmt(B['200']):'—'}</b></p>`;
+ $$('#modeOpts [data-bz]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.bz.split(':');c[k]=+v;renderModeModal();SND.ui();});};}
+{const _el2=enterLobby;enterLobby=function(){BZ.on=false;return _el2.apply(this,arguments);};}
 
 
 }

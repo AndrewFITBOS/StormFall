@@ -8131,10 +8131,8 @@ const CRM={};function crMats(){if(CRM.gold)return CRM;Object.assign(CRM,{
 NEWHEADS.creatorface=function(add,m){const sk=m.skin,hair=new THREE.MeshStandardMaterial({color:0x221710,roughness:.6}),lip=new THREE.MeshStandardMaterial({color:new THREE.Color(m.skin.color).lerp(new THREE.Color(0xa05a50),.45),roughness:.55}),dark=new THREE.MeshStandardMaterial({color:new THREE.Color(m.skin.color).multiplyScalar(.78),roughness:.75});
  const scl=new THREE.MeshStandardMaterial({color:0xf4f1ec,roughness:.3}),iris=new THREE.MeshStandardMaterial({color:0x4a2c18,roughness:.25}),pup=new THREE.MeshBasicMaterial({color:0x050505}),hl=new THREE.MeshBasicMaterial({color:0xffffff}),brow=new THREE.MeshStandardMaterial({color:0x2a1c14,roughness:.8});
  // one smooth head: skull + tapered jaw/chin
- add(new THREE.SphereGeometry(.125,40,30),sk,0,.03,0,.92,1.1,.95);
- add(new THREE.SphereGeometry(.1,36,26),sk,0,-.04,.012,.84,.86,.9);
- add(new THREE.SphereGeometry(.034,20,14),sk,0,-.092,.05,1.2,.7,.8);
- const st=new THREE.MeshStandardMaterial({color:0x2a1e18,transparent:true,opacity:.09,roughness:.9,depthWrite:false});add(new THREE.SphereGeometry(.1015,30,18,0,Math.PI*2,Math.PI*.5,Math.PI*.45),st,0,-.04,.012,.845,.865,.905);
+ const hp=[[0,-.118],[.03,-.116],[.058,-.1],[.08,-.07],[.096,-.03],[.108,.01],[.115,.05],[.112,.09],[.09,.13],[.055,.152],[0,.16]].map(([r,y])=>new THREE.Vector2(r,y));add(new THREE.LatheGeometry(hp,48),sk,0,0,0,.92,1,1.05);
+ 
  for(const s of[-1,1]){const x=s*.043;
   add(sph(.02,20,14),scl,x,.03,.106,1.15,.68,.5);
   add(sph(.0118,16,12),iris,x,.03,.1135,1,1,.35);add(sph(.0058,10,8),pup,x,.03,.117,1,1,.3);add(sph(.0022,6,6),hl,x-.004*s,.0345,.1195);
@@ -8144,12 +8142,19 @@ NEWHEADS.creatorface=function(add,m){const sk=m.skin,hair=new THREE.MeshStandard
  // nose: slim bridge + rounded tip + nostrils
  const nb=add(new THREE.CylinderGeometry(.005,.009,.042,3),sk,0,-.002,.112);nb.rotation.x=-.32;nb.rotation.y=Math.PI;add(sph(.0085,14,10),sk,0,-.021,.119,1.1,.85,.9);for(const s of[-1,1])add(sph(.006,10,8),sk,s*.0085,-.024,.114);add(box(.01,.003,.005),dark,0,-.029,.115);
  // mouth: thin natural lips
- add(sph(.018,18,10),lip,0,-.05,.104,1.3,.22,.42);add(sph(.017,18,10),lip,0,-.057,.102,1.2,.28,.42);add(box(.032,.0018,.006),dark,0,-.0532,.1085);
- // short clean haircut
- add(new THREE.SphereGeometry(.13,36,20,0,Math.PI*2,0,Math.PI*.38),hair,0,.035,-.006,.95,1.12,1);
- add(new THREE.SphereGeometry(.122,30,20),hair,0,.03,-.028,.95,1.06,.92);
- add(new THREE.SphereGeometry(.128,30,10,Math.PI*.15,Math.PI*.7,Math.PI*.12,Math.PI*.14),hair,0,.04,.004,.96,1.12,1.02);
- for(const s of[-1,1])add(sph(.026,12,10),hair,s*.106,.075,.03,.3,.7,.8);};
+ add(sph(.018,18,10),lip,0,-.05,.099,1.3,.22,.42);add(sph(.017,18,10),lip,0,-.057,.096,1.2,.28,.42);add(box(.032,.0018,.006),dark,0,-.0532,.1035);
+ // professional haircut: tight tapered sides and back, neat volume on top with a side part
+ const HP=[[0,-.118],[.03,-.116],[.058,-.1],[.08,-.07],[.096,-.03],[.108,.01],[.115,.05],[.112,.09],[.09,.13],[.055,.152],[0,.16]],hr=y=>{for(let i=1;i<HP.length;i++)if(y<=HP[i][1]){const a=HP[i-1],b=HP[i],t=(y-a[1])/(b[1]-a[1]);return a[0]+(b[0]-a[0])*t;}return 0;};
+ const hshell=(off,y0,y1,p0,pl,mat,n=12)=>{const pts=[];for(let i=0;i<=n;i++){const y=y0+(y1-y0)*i/n;pts.push(new THREE.Vector2(hr(y)+off(y),y));}const o=add(new THREE.LatheGeometry(pts,48,p0,pl),mat,0,0,0,.92,1,1.05);return o;};
+ hair.side=THREE.DoubleSide;hair.roughness=.7;
+ const hf=y=>{const t=Math.min(1,Math.max(0,(y+.01)/.17));return .003+t*t*(3-2*t)*.016;};
+ {const W=40,H=14,pos=[],idx=[],p0=.82,pl=Math.PI*2-1.64;for(let i=0;i<=W;i++){const ph=p0+pl*i/W,a=Math.abs(ph-Math.PI),t=Math.min(1,a/1.7),yb=-.068+(.068-.006)*t*t*(3-2*t);for(let k=0;k<=H;k++){const y=yb+(.1-yb)*k/H,R=hr(y)+hf(y);pos.push(Math.sin(ph)*R*.92,y,Math.cos(ph)*R*1.05);}}
+  for(let i=0;i<W;i++)for(let k=0;k<H;k++){const a=i*(H+1)+k,b=a+H+1;idx.push(a,b,a+1,b,b+1,a+1);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();add(g,hair,0,0,0);}
+ hshell(y=>hf(y)+Math.max(0,y-.09)*.3,.086,.165,0,Math.PI*2,hair,16);
+
+ // soft rounded lift at the front and crown so it reads as a styled cut, not a buzz
+ add(new THREE.SphereGeometry(.1,40,28),hair,.006,.106,.03,.97,.6,1.1);
+ add(new THREE.SphereGeometry(.09,32,24),hair,-.004,.112,-.02,1,.6,1.05);};
 NEWHEADS.creatormask=function(add,m){const M=crMats(),visor=new THREE.MeshStandardMaterial({color:0x080c18,emissive:0x1a3a90,emissiveIntensity:.5,metalness:.85,roughness:.06,side:THREE.DoubleSide});
  add(new THREE.SphereGeometry(.136,32,24),M.white,0,.02,0,.97,1.12,1.04);add(new THREE.SphereGeometry(.1,24,16),M.white,0,-.05,.03,.93,.85,.97);
  add(new THREE.SphereGeometry(.14,36,6,Math.PI*.06,Math.PI*.88,Math.PI*.4,Math.PI*.13),visor,0,.02,0,.97,1.12,1.04);
@@ -8159,7 +8164,7 @@ NEWHEADS.creatormask=function(add,m){const M=crMats(),visor=new THREE.MeshStanda
   const c=add(box(.045,.012,.01),M.gold,s*.07,-.065,.1);c.rotation.set(0,s*-.6,s*.35);}
  add(box(.03,.008,.01),M.gold,0,-.1,.105);};
 /* ---------- outfit variants (suit colour × face/mask); only "creator" is shown anywhere ---------- */
-const CR_BASE={skin:0xcf9a74,pants:0xf6f6f2,top:0xf6f6f2,vest:null,boots:0xe2b44a,gloves:0xcf9a74,hc:0x1e140e,accent:0xe2b44a};
+const CR_BASE={skin:0xd8a37f,pants:0xf6f6f2,top:0xf6f6f2,vest:null,boots:0xe2b44a,gloves:0xcf9a74,hc:0x1e140e,accent:0xe2b44a};
 SKINS.push({id:'creator',name:'The Creator',rar:'legendary',price:CREATOR_PRICE,pack:'creator',c:{...CR_BASE,head:'creatorface'}});
 const CR_VAR={creator_m:{head:'creatormask'},creator_b:{top:0x17181c,pants:0x17181c,head:'creatorface'},creator_bm:{top:0x17181c,pants:0x17181c,head:'creatormask'}};
 for(const [id,o] of Object.entries(CR_VAR))NPC[id]={c:{...CR_BASE,...o}};
@@ -8185,8 +8190,8 @@ function buildCreatorBody(id){const S=skinById(id).c,m=charMats(id,S),M=crMats()
  const root=new THREE.Group(),p={};const hips=new THREE.Group();hips.position.y=.95;root.add(hips);p.hips=hips;
  const pel=mesh(new THREE.SphereGeometry(.15,20,14),J);pel.scale.set(1.08,.62,.78);pel.position.y=.03;hips.add(pel);
  const legs=[];for(const side of[1,-1]){const L=new THREE.Group();L.position.set(.092*side,0,0);hips.add(L);
-  const th=mesh(crLathe([[0,0],[.068,.0],[.074,.12],[.086,.3],[.09,.44],[0,.46]],20),J);th.position.y=-.46;L.add(th);const cr=mesh(box(.006,.42,.006),J2,false);cr.position.set(0,-.23,.083);L.add(cr);
-  const kn=new THREE.Group();kn.position.y=-.46;L.add(kn);const sh=mesh(crLathe([[0,-.44],[.07,-.44],[.064,-.3],[.062,-.12],[.07,0],[0,0]],20),J);kn.add(sh);const cr2=mesh(box(.006,.4,.006),J2,false);cr2.position.set(0,-.22,.066);kn.add(cr2);
+  const th=mesh(crLathe([[0,0],[.068,.0],[.074,.12],[.086,.3],[.09,.44],[0,.46]],20),J);th.position.y=-.46;L.add(th);const cr=mesh(box(.006,.42,.006),J2,false);cr.position.set(0,-.23,.083);L.add(cr);const ls=mesh(box(.01,.44,.024),new THREE.MeshStandardMaterial({color:0x08080a,roughness:.18,metalness:.35}));ls.position.set(side*.087,-.23,0);L.add(ls);
+  const kn=new THREE.Group();kn.position.y=-.46;L.add(kn);const sh=mesh(crLathe([[0,-.44],[.07,-.44],[.064,-.3],[.062,-.12],[.07,0],[0,0]],20),J);kn.add(sh);const cr2=mesh(box(.006,.4,.006),J2,false);cr2.position.set(0,-.22,.066);kn.add(cr2);const ls2=mesh(box(.01,.42,.022),new THREE.MeshStandardMaterial({color:0x08080a,roughness:.18,metalness:.35}));ls2.position.set(side*.065,-.22,0);kn.add(ls2);
   const sg=new THREE.Group();sg.position.set(0,-.455,.04);kn.add(sg);const toe=mesh(new THREE.SphereGeometry(.07,18,12),shoe);toe.scale.set(.82,.55,1.75);toe.position.set(0,.02,.03);sg.add(toe);const so=mesh(box(.105,.018,.26),sole);so.position.set(0,-.012,.03);sg.add(so);const heel=mesh(box(.09,.03,.06),sole);heel.position.set(0,-.005,-.085);sg.add(heel);
   for(let i=0;i<3;i++){const l=mesh(box(.05,.006,.008),sole,false);l.position.set(0,.055-i*.004,.035+i*.025);sg.add(l);}legs.push({L,kn});}
  p.legL=legs[0];p.legR=legs[1];
@@ -8195,8 +8200,8 @@ function buildCreatorBody(id){const S=skinById(id).c,m=charMats(id,S),M=crMats()
  torso.add(crBand(.002,.3,.655,-.3,.6,M.shirt));
  torso.add(crBand(.004,.2,.48,-.24,.48,M.gold));
  const tie=crBand(.009,.33,.62,-.065,.13,M.gold2,12);torso.add(tie);const kt=mesh(new THREE.SphereGeometry(.018,12,8),M.gold2);kt.scale.set(1.1,.9,.6);kt.position.set(0,.612,crR(.612)*.66+.004);torso.add(kt);
- for(const s of[-1,1]){torso.add(crBand(.006,.27,.64,s>0?.24:-.5,.26,J2));}
- const skirt=mesh(new THREE.LatheGeometry([[.205,-.16],[.19,-.06],[.176,.02],[.172,.06]].map(([r,y])=>new THREE.Vector2(r,y)),28),J);skirt.scale.z=.7;J.side=THREE.DoubleSide;torso.add(skirt);
+ const satin=new THREE.MeshStandardMaterial({color:0x08080a,roughness:.18,metalness:.35});for(const s of[-1,1]){torso.add(crBand(.007,.2,.64,s>0?.22:-.56,.34,satin));}
+ const skirt=mesh(new THREE.LatheGeometry([[.158,-.07],[.168,-.02],[.172,.02],[.172,.06]].map(([r,y])=>new THREE.Vector2(r,y)),28,.25,Math.PI*2-.5),J);skirt.scale.z=.68;J.side=THREE.DoubleSide;torso.add(skirt);
  for(let i=0;i<2;i++){const b=mesh(new THREE.SphereGeometry(.011,10,8),M.gold);b.scale.z=.4;const y=.2-i*.07;b.position.set(.03,y,crR(y)*.66+.006);torso.add(b);}
  const ps=mesh(crShape([[-.03,0],[.03,0],[.022,.026],[0,.01],[-.018,.028]],.004),M.gold);ps.position.set(-.11,.5,crR(.5)*.66-.012);ps.rotation.y=-.5;torso.add(ps);
  const bkm=M.back.clone();bkm.side=THREE.DoubleSide;bkm.transparent=true;const bk=crBand(.004,.36,.52,Math.PI-.7,1.4,bkm,4);torso.add(bk);

@@ -6819,7 +6819,7 @@ function buildFunRow(bx,bz,y0){csReset();const C=CX(bx,bz,y0+.12,1),zf=24,dep=22
  cSign(C,'🚿 SPLASH CAR WASH',8.5,.9,wc,5.9,zf+.3,'#0b2a4a','#9fe0ff');cB(C,wx1-wx0-.6,.1,dep-.6,wc,.07,zf-dep/2,csMat('fl_wash',()=>litMat(0x5a6a7a,.2,.6)),{recv:1});cB(C,wx1-wx0-.6,.12,dep-.6,wc,wh-.3,zf-dep/2,csMat('ceil',()=>litMat(0xe8e0d0,.13,.9)));
  for(let i=0;i<4;i++){const lx=wc+(i%2?3.6:-3.6),lz=zf-dep/2+(i<2?-3:3);const br=mesh(new THREE.CylinderGeometry(.55,.55,3.6,10),csMat('brush'+i,()=>litMat([0x3a8aff,0xff5aa0,0xffd23f,0x5fe08a][i],.3,.9)),false);const [x,z]=C.w(lx,lz);br.position.set(x,C.y+2,z);world.scene.add(br);cCol(C,lx-.55,lx+.55,lz-.55,lz+.55,0,3.8);}
  const [rx,rz]=C.w(wc,zf-dep/2);const rg=mesh(new THREE.TorusGeometry(3.5,.15,6,30).rotateX(Math.PI/2),glowMat(0x3fd0ff,2),false);rg.position.set(rx,C.y+.15,rz);world.scene.add(rg);
- CSH.vints.push({x:rx,z:rz,y:C.y,r:5,info:()=>({key:'E',text:ownsBiz('wash')?'🚿 Wash my car (free — you own it)':'🚿 Wash my car · ⚡100 (fixes dents too)',act:()=>payOrFree('wash',100,'A car wash',carWash)})});cZone(C,wx0,wx1,wzb,zf,-.5,wh);
+ CSH.vints.push({x:rx,z:rz,y:C.y,r:5,info:()=>({key:'E',text:ownsBiz('wash')?'🚿 Wash my car (free — you own it)':'🚿 Wash my car · ⚡100 (fixes dents too)',act:()=>payOrFree('wash',100,'A car wash',carWash)})});cZone(C,wx0,wx1,wzb,zf,-.5,wh);try{WASHV.at={C,wx0,wx1,wzb,zf,wc,dep,world};}catch(e){}
  // LEMONADE
  shopFront(C,14,28,zf,dep,8,{key:'lem',name:'🍋 LEMONADE',wallMat:yel,trimC:0xffffff,pillar:0xd8a830,fac:{base:'#f4e08a',trim:'#ffffff',cols:3,rows:1,ww:1.2,wh:1.8,top:1},awning:0xff6a8a,signBg:'#fff7c0',signFg:'#a06a00',inside:0xfff4d0,floor:0xd8b880,counter:0xffe070,npc:0xffd23f,label:ownsBiz('lemon')?'🍋 Grab a lemonade (free)':'🍋 Buy a lemonade · ⚡5 (+25 health)',act:()=>payOrFree('lemon',5,'Lemonade',()=>{P.hp=Math.min(100,P.hp+25);SND.tone(880,.15,'sine',.1);toast('🍋 Refreshing! +25 health',1600);try{lemBuy();}catch(e){}})});
  {const [lx,lz]=C.w(21,zf-dep*.42);LEMV.at={x:lx,z:lz,y:C.y,world};}
@@ -8286,6 +8286,227 @@ function renderDrip(){const host=$('#lockerSkins');if(!host)return;let el=$('#lo
   setInterval(()=>{b.style.display=state==='lobby'?'block':'none';},500);}
  {const _el=enterLobby;enterLobby=function(){show(false);return _el.apply(this,arguments);};}
 })();
+/* ================= SECRET CAR WASH VAULT — inside Splash Car Wash, snipe the tiny scuff at the bottom-left of the back-left corner (3 chances).
+   A trapdoor opens under the wash bay; you (and your car) drop into a deep sniper range. Moving bullseye, far away, 3 shots.
+   Bullseye → ⚡200,000,000,000. Miss → back up, the corner locks for 5 minutes. Vault refills every 10 minutes. Career only. Not listed anywhere. ================= */
+var WASHV={at:null,world:null,shots:0,lock:0,open:0,pit:null,car:null,room:{x:-1400,y:1700,z:1400},TD:230,BR:.13,V:200000000000};
+const wvWin=()=>'w'+Math.floor(Date.now()/600000);
+const wvLeft=()=>{const ms=600000-(Date.now()%600000);return Math.floor(ms/60000)+':'+String(Math.floor(ms%60000/1000)).padStart(2,'0');};
+function wvState(){let s=SAVE.washv;if(!s||s.d!==wvWin())s=SAVE.washv={d:wvWin(),got:false};return s;}
+function wvLocal(x,z){const A=WASHV.at,C=A.C;return C.rot?[C.cx-x,C.cz-z]:[x-C.cx,z-C.cz];}
+function wvInside(x,y,z){const A=WASHV.at;if(!A)return false;const [lx,lz]=wvLocal(x,z);return lx>A.wx0&&lx<A.wx1&&lz>A.wzb&&lz<A.zf+1&&y>A.C.y-1&&y<A.C.y+7;}
+function buildWashVault(){const sc=world.scene,A=WASHV.at,C=A.C;
+ /* the scuff target: bottom-left of the back-left corner */const [tx,tz]=C.w(A.wx0+.55,A.wzb+.31);WASHV.tp=new V3(tx,C.y+.3,tz);
+ const sm=mesh(new THREE.CircleGeometry(.09,16),new THREE.MeshBasicMaterial({color:0x3a4048,transparent:true,opacity:.75}),false);sm.position.copy(WASHV.tp);sm.rotation.y=C.rot?Math.PI:0;sc.add(sm);
+ const dot=mesh(new THREE.CircleGeometry(.03,10),new THREE.MeshBasicMaterial({color:0x14181c}),false);dot.position.copy(WASHV.tp);dot.rotation.y=sm.rotation.y;dot.translateZ(.004);sc.add(dot);
+ /* trapdoor in the bay floor */const [cx,cz]=C.w(A.wc,A.zf-A.dep/2);WASHV.c=new V3(cx,C.y,cz);const steel=stdMat(0x6a7684,.5,.6);
+ const hole=mesh(new THREE.CircleGeometry(3,32),new THREE.MeshBasicMaterial({color:0x030303}),false);hole.rotation.x=-Math.PI/2;hole.position.set(cx,C.y+.06,cz);hole.visible=false;sc.add(hole);WASHV.hole=hole;
+ WASHV.doors=[];for(const s of[-1,1]){const g=new THREE.Group();g.position.set(cx+s*3,C.y+.135,cz);const d=mesh(box(3,.05,6),steel,false);d.position.x=-s*1.5;g.add(d);for(let k=-2;k<=2;k++){const l=mesh(box(2.8,.06,.05),stdMat(0x2a3038,.8),false);l.position.set(-s*1.5,.01,k*1.1);g.add(l);}sc.add(g);WASHV.doors.push({g,s});}
+ /* THE DEEP RANGE */const R=WASHV.room,X=R.x,Y=R.y,Z=R.z,TD=WASHV.TD,rock=stdMat(0x2c3440,.95),blue=stdMat(0x1c5a9a,.6),glow=c=>glowMat(c,1.8);
+ const pf=mesh(box(12,1,8),stdMat(0x5a6a7a,.6));pf.position.set(X,Y-.5,Z);sc.add(pf);addCollider(X-6,X+6,Z-4,Z+4,Y,{bot:Y-1});
+ for(const [x0,x1,z0,z1] of[[-6,6,3.9,4],[-6,-5.9,-4,4],[5.9,6,-4,4]]){const r=mesh(box(x1-x0+.02,.1,z1-z0+.02),steel);r.position.set(X+(x0+x1)/2,Y+1.05,Z+(z0+z1)/2);sc.add(r);addCollider(X+x0,X+x1,Z+z0,Z+z1,Y+1.1,{bot:Y-1});}
+ const bw=mesh(box(14,14,1),rock);bw.position.set(X,Y,Z-4.5);sc.add(bw);addCollider(X-7,X+7,Z-5,Z-4,Y+7,{bot:Y-1});
+ const L=TD+8,zc=Z+TD/2+2;for(const s of[-1,1]){const w=mesh(box(1,14,L),rock);w.position.set(X+s*7,Y,zc);sc.add(w);}
+ const ce=mesh(box(15,1,L),rock);ce.position.set(X,Y+6.5,zc);sc.add(ce);const pfl=mesh(box(13,1,L-6),stdMat(0x0a0e14,.9));pfl.position.set(X,Y-10,zc+3);sc.add(pfl);
+ const ew=mesh(box(14,14,1),rock);ew.position.set(X,Y,Z+TD+4);sc.add(ew);
+ for(let i=0;i<14;i++){const s=mesh(box(.3,.08,4),glow(0x5fd0ff),false);s.position.set(X,Y+5.95,Z+8+i*TD/14);sc.add(s);}
+ for(const f of[.04,.5,.98]){const l=new THREE.PointLight(0xbfe8ff,1.5,80);l.position.set(X,Y+5,Z+TD*f);sc.add(l);}
+ const tsg=signMesh('🚿 THE DEEP RANGE · 3 SHOTS · MOVING BULLSEYE',8,.9,'#0b2a4a','#9fe0ff',.4);tsg.position.set(X,Y+3.6,Z-3.95);sc.add(tsg);
+ const T=new THREE.Group();T.position.set(X,Y+1.8,Z+TD);T.rotation.y=Math.PI;sc.add(T);WASHV.tgt=T;WASHV.tc=new V3(X,Y+1.8,Z+TD);
+ const back=mesh(box(4.8,4.8,.3),blue);back.position.z=-.2;T.add(back);const lg=mesh(box(.3,4,.3),steel);lg.position.set(0,-2.6,-.25);T.add(lg);
+ [[2.1,0xffffff],[1.7,0x1c7ad8],[1.3,0xffffff],[.9,0x1c7ad8],[.5,0xffffff],[WASHV.BR,0xffd23f]].forEach(([r,c],i)=>{const d=mesh(new THREE.CircleGeometry(r,40),new THREE.MeshBasicMaterial({color:c}),false);d.position.z=.01+i*.01;T.add(d);});
+ WASHV.holes=[];}
+function wvTargetX(){return WASHV.room.x+Math.sin(match.t*.85)*1.9;}
+function wvDescend(){const R=WASHV.room;let v=P.veh;if(v)exitVehicle(true);if(!v){let best=null,bd=1e9;for(const q of world.vehicles){if(!isMine(q)||!wvInside(q.pos.x,q.pos.y,q.pos.z))continue;const d=q.pos.distanceTo(P.pos);if(d<bd){bd=d;best=q;}}v=best;}
+ WASHV.car=v||null;WASHV.open=0;WASHV.pit={shots:0,phase:'aim',t:0};for(const h of WASHV.holes)world.scene.remove(h);WASHV.holes=[];
+ P.pos.set(R.x-3,R.y+.1,R.z);P.vel.set(0,0,0);P.yaw=camYaw=0;
+ let si=P.inv.findIndex(i=>i&&i.w==='sniper');if(si<0){si=P.inv.indexOf(null);if(si<0)si=1;P.inv[si]={w:'sniper',r:0,mag:WDEF.sniper.mag};}P.weapon=si;P.reloading=0;
+ SND.tone(140,.6,'sawtooth',.07,50);bigMsg('🚿 THE DEEP RANGE','Moving bullseye · 3 shots · hit the gold',3);}
+function wvPinCar(){const v=WASHV.car;if(!v)return;const R=WASHV.room;v.pos.set(R.x+3,R.y,R.z);v.heading=Math.PI/2;v.speed=0;v.vel&&v.vel.set(0,0,0);v.vy=0;v.pitch=0;v.roll=0;}
+function wvUp(msg){const v=WASHV.car,A=WASHV.at;WASHV.pit=null;WASHV.car=null;if(v){v.pos.set(WASHV.c.x,A.C.y+.2,WASHV.c.z);v.speed=0;v.vel&&v.vel.set(0,0,0);v.vy=0;}
+ const [fx,fz]=A.C.w(A.wc-6.5,A.zf-A.dep/2);P.pos.set(fx,A.C.y+.3,fz);P.vel.set(0,6,0);if(msg)toast(msg,2600);}
+function wvHit(o,dir,r){if(!WASHV.at||!careerOn())return;const hp=o.clone().addScaledVector(dir,r.t);
+ const p=WASHV.pit;if(p){if(p.phase!=='aim'||dir.z<=0)return;const tz=WASHV.tc.z,t=(tz-o.z)/dir.z;if(t<=0||t>r.t+.01)return;const hx=o.x+dir.x*t,hy=o.y+dir.y*t;p.last={d:Math.hypot(hx-wvTargetX(),hy-WASHV.tc.y),x:hx,y:hy,ox:hx-wvTargetX()};return;}
+ if(wvInside(P.pos.x,P.pos.y,P.pos.z))WASHV.lastCorner=hp.distanceTo(WASHV.tp);}
+function wvCornerShot(){const d=WASHV.lastCorner;WASHV.lastCorner=null;if(d==null)return;const now=Date.now();if(now<WASHV.lock||WASHV.open>0)return;
+ if(d<=.11){if(wvState().got){toast(`🚿 The vault below is empty — refills in ${wvLeft()}`,2600);return;}WASHV.shots=0;WASHV.open=18;SND.tone(200,.5,'sawtooth',.08,70);bigMsg('🚿 A TRAPDOOR OPENS','Get on the bay floor — bring your car',2.4);return;}
+ if(d<1.6){WASHV.shots++;const left=3-WASHV.shots;SND.tone(160,.15,'square',.04);if(left>0)toast(`🎯 Not quite… ${left} chance${left>1?'s':''} left`,1600);else{WASHV.shots=0;WASHV.lock=now+300000;toast('🔒 The corner goes quiet. Come back in 5 minutes.',2600);}}}
+function wvPitShot(){const p=WASHV.pit;p.shots++;const h=p.last;p.last=null;
+ if(h&&h.d<2.3){const m=mesh(new THREE.CircleGeometry(.07,10),new THREE.MeshBasicMaterial({color:0x111111}),false);m.position.set(0,0,.08);WASHV.tgt.add(m);m.position.set(-h.ox,h.y-WASHV.tc.y,.08);WASHV.holes.push(m);}
+ if(h&&h.d<=WASHV.BR){p.phase='win';p.t=4.5;const st=wvState();st.got=true;earn(WASHV.V);persist();SND.buy();bigMsg(`🎯 BULLSEYE! +⚡${WASHV.V.toLocaleString()}`,'The Deep Range pays out · refills in '+wvLeft(),3.5);
+  for(let k=0;k<40;k++)puff(P.pos.x+rnd(-3,3),P.pos.y+rnd(1,5),P.pos.z+rnd(-2,4),{life:1.6,size:.5,vy:rnd(-1,2),color:k%2?0xffd23f:0x9fe0ff,add:1});return;}
+ const left=3-p.shots,ring=!h||h.d>2.1?'Missed the board':h.d>1.7?'Outer ring':h.d>1.3?'Ring 4':h.d>.9?'Ring 3':h.d>.5?'Ring 2':'SO close — just outside the gold';
+ SND.tone(180,.2,'square',.05);if(left>0){toast(`🎯 ${ring} · ${left} shot${left>1?'s':''} left`,2000);return;}
+ p.phase='out';p.t=1.6;WASHV.lock=Date.now()+300000;bigMsg('💨 OUT OF SHOTS',ring+' · back up you go',1.8);}
+function wvInfo(){if(!WASHV.world||P.veh||P.dead)return null;const p=WASHV.pit;if(p&&p.phase==='aim'){const l=3-p.shots;return{text:`🎯 Moving bullseye · ${l} shot${l!==1?'s':''} left`};}return null;}
+function updWashVault(dt){if(!world||!match)return;if(WASHV.world!==world){WASHV.world=null;WASHV.pit=null;WASHV.car=null;WASHV.open=0;WASHV.shots=0;if(WASHV.at&&WASHV.at.world===world)try{buildWashVault();WASHV.world=world;}catch(e){console.warn(e);}}if(!WASHV.world)return;
+ WASHV.open=Math.max(0,WASHV.open-dt);const op=WASHV.open>0;for(const d of WASHV.doors)d.g.rotation.z=lerp(d.g.rotation.z,op?d.s*1.6:0,Math.min(1,dt*3));WASHV.hole.visible=op||WASHV.doors[0].g.rotation.z!==0&&Math.abs(WASHV.doors[0].g.rotation.z)>.02;
+ if(!WASHV.pit&&WASHV.lastCorner!=null&&!careerOn())WASHV.lastCorner=null;
+ if(op&&!WASHV.pit&&careerOn()&&!P.dead){const q=P.veh?P.veh.pos:P.pos;if(Math.hypot(q.x-WASHV.c.x,q.z-WASHV.c.z)<3&&Math.abs(q.y-WASHV.c.y)<2.5)wvDescend();}
+ const p=WASHV.pit;if(!p)return;const R=WASHV.room;WASHV.tgt.position.x=wvTargetX();wvPinCar();
+ const inR=Math.abs(P.pos.x-R.x)<8&&P.pos.z>R.z-6&&P.pos.z<R.z+WASHV.TD+6&&P.pos.y>R.y-12&&P.pos.y<R.y+20;
+ if(p.phase==='aim'){if(P.dead||!careerOn()){WASHV.pit=null;WASHV.car=null;return;}if(!inR||P.pos.y<R.y-3){P.pos.set(R.x-3,R.y+.1,R.z);P.vel.set(0,0,0);toast('Stay on the platform!',1400);}}
+ else{p.t-=dt;if(p.t<=0)wvUp(p.phase==='win'?'🚿 Back up in the car wash — nice shot!':'🔒 The corner locks for 5 minutes');}}
+const _shootRayWv=shootRay;shootRay=function(o,dir,maxT){const r=_shootRayWv(o,dir,maxT);try{wvHit(o,dir,r);}catch(e){}return r;};
+const _tryFireWv=tryFire;tryFire=function(){const it=careerOn()&&WASHV.world?curItem():null,m0=it?it.mag:0,p=WASHV.pit;WASHV.lastCorner=null;if(p)p.last=null;_tryFireWv();
+ if(it&&it.mag<m0)try{if(p&&WASHV.pit===p&&p.phase==='aim')wvPitShot();else if(!p)wvCornerShot();}catch(e){console.warn(e);}};
+const _updateModeWv=updateMode;updateMode=function(dt){_updateModeWv(dt);try{updWashVault(dt);}catch(e){console.warn(e);}};
+const _interactInfoWv=interactInfo;interactInfo=function(){if(match&&!P.sky){const a=wvInfo();if(a)return a;}return _interactInfoWv();};
+/* ================= SKIN STUDIO — make your own skin. ⚡4,000,000,000 per new skin (editing your saved skins is free).
+   40 base characters, clothes colors + camo, hats & hair, shoes, gloves, skin tone, jewelry, cape / backpack / glasses,
+   a pixel logo on the chest and your own words. Custom skins live in SAVE.customSkins and are registered as NPC looks (never in SKINS,
+   so bots and shop lists never use them). The words "creator" / "the creator" are locked behind a password. ================= */
+const CS_PRICE=4000000000,CS_MAX=12;
+const CS_HEADS=[['none','Bald'],['slick','Slick hair'],['curls','Curls'],['braids','Braids'],['ponytail','Ponytail'],['beard','Beard'],['cap','Cap'],['capback','Backwards cap'],['boonie','Bucket hat'],['helmet','Helmet'],['visor','Visor helmet'],['moto','Moto helmet'],['shades','Shades'],['nvg','Night goggles'],['mask','Mask'],['hood','Hood'],['hoodmask','Hood + mask'],['police','Police cap'],['raider','Raider'],['helmhorn','Horned helm'],['crown','Crown'],['santa','Santa hat'],['skull','Skull mask'],['oni','Oni mask'],['ghillie','Ghillie']];
+const CS_PAL=[null,'#ffffff','#111111','#e8303a','#ff8a30','#ffd23f','#5fe08a','#1c9ad8','#2a3cff','#a060ff','#ff5aa0','#8a5a2b'];
+const CS_TONES=['#f6d2b8','#f0c8a8','#e0b090','#d9a07a','#c68e6a','#a8714f','#8d5a3c','#5e3a24'];
+const hx=n=>'#'+(n>>>0).toString(16).padStart(6,'0').slice(-6),nx=s=>parseInt(String(s).replace('#',''),16);
+const csBases=()=>SKINS.filter(s=>!s.pack&&s.id!=='creator').slice(0,40);
+function csSave(){SAVE.customSkins??=[];return SAVE.customSkins;}
+function csFind(id){return id==='cs_tmp'?CS.edit:csSave().find(s=>s.id===id);}
+function csColor(base,v){return v==null?base:v;}
+function csComputeC(cfg){const B=(SKINS.find(s=>s.id===cfg.base)||SKINS[0]).c,c={...B};
+ const one=x=>Array.isArray(x)?x[0]:x;
+ for(const k of['skin','boots','gloves','hc','accent'])if(cfg[k]!=null)c[k]=cfg[k];
+ for(const k of['top','pants']){if(cfg[k]!=null){const v=cfg[k];c[k]=cfg.camo?[v,new THREE.Color(v).multiplyScalar(.75).getHex(),new THREE.Color(v).multiplyScalar(.5).getHex(),new THREE.Color(v).lerp(new THREE.Color(0xffffff),.3).getHex()]:v;}}
+ if(cfg.vest===false)c.vest=null;else if(cfg.vest!=null)c.vest=cfg.vest;else c.vest=B.vest;
+ if(cfg.head)c.head=cfg.head;c.size=B.size;c.bulk=B.bulk;delete c.glow;if(cfg.glow)c.glow=cfg.accent??B.accent;return c;}
+function csRegister(cfg){NPC[cfg.id]={c:csComputeC(cfg),name:cfg.name};delete charMatCache[cfg.id];}
+function csNewCfg(base){const B=(SKINS.find(s=>s.id===base)||csBases()[0]).c,one=x=>Array.isArray(x)?x[0]:x;
+ return{id:'cs_tmp',name:'My Skin',base:base||csBases()[0].id,skin:B.skin,top:one(B.top),pants:one(B.pants),vest:B.vest==null?false:B.vest,boots:B.boots,gloves:B.gloves||B.skin,hc:B.hc,accent:B.accent||0x4a90d9,head:B.head,camo:false,glow:false,
+  logo:'0'.repeat(144),words:'',wordsAt:'back',wordC:0xffd23f,acc:{chain:'',watch:'',ring:false,grill:false},cape:false,capeC:0xc81e2a,pack:false,packC:0x2a3a4f,glasses:false};}
+var CS={edit:null,editId:null,thumbs:{},timer:0};
+/* ---------- textures ---------- */
+function csLogoTex(str){const n=12,cv=document.createElement('canvas');cv.width=cv.height=96;const g=cv.getContext('2d');for(let i=0;i<n*n;i++){const k=parseInt(str[i]||'0',16);if(!k||!CS_PAL[k])continue;g.fillStyle=CS_PAL[k];g.fillRect((i%n)*8,Math.floor(i/n)*8,8,8);}
+ const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;return t;}
+function csWordTex(txt,col){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');let fs=84;g.font=`900 ${fs}px Arial,sans-serif`;while(g.measureText(txt).width>480&&fs>20){fs-=4;g.font=`900 ${fs}px Arial,sans-serif`;}
+ g.textAlign='center';g.textBaseline='middle';g.lineWidth=Math.max(4,fs/9);g.strokeStyle='rgba(0,0,0,.75)';g.strokeText(txt,256,66);g.fillStyle=hx(col);g.fillText(txt,256,66);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t;}
+const csHasLogo=s=>/[1-9a-f]/.test(s||'');
+/* ---------- decorate a built character ---------- */
+function csDecorate(ch,cfg){const t=ch.p.torso,S=csComputeC(cfg),vest=S.vest!=null,fz=vest?.147:.13;
+ let backZ=vest?-.218:-.132,backY=.43;
+ if(cfg.cape){const cm=new THREE.MeshStandardMaterial({color:cfg.capeC,roughness:.7,side:THREE.DoubleSide});const g=new THREE.PlaneGeometry(.46,.82,1,6);const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i);pa.setZ(i,-(.41-y)*(.41-y)*.25);}g.computeVertexNormals();const c=mesh(g,cm);c.position.set(0,.22,backZ-.03);t.add(c);
+  const cl=mesh(box(.42,.04,.05),cm);cl.position.set(0,.62,backZ+.01);t.add(cl);backZ=backZ-.04;backY=.45;}
+ if(cfg.pack){const pm=stdMat(cfg.packC,.7);const b=mesh(box(.28,.32,.13),pm);b.position.set(0,.43,backZ-.065);t.add(b);const fl=mesh(box(.26,.08,.14),stdMat(new THREE.Color(cfg.packC).multiplyScalar(.7).getHex(),.7));fl.position.set(0,.56,backZ-.065);t.add(fl);
+  for(const s of[-1,1]){const st=mesh(box(.035,.36,.02),stdMat(0x1a1a1a,.8));st.position.set(s*.1,.45,fz);t.add(st);}backZ-=.132;backY=.41;}
+ if(csHasLogo(cfg.logo)){const l=mesh(new THREE.PlaneGeometry(.17,.17),new THREE.MeshStandardMaterial({map:csLogoTex(cfg.logo),transparent:true,alphaTest:.4,roughness:.6}),false);l.position.set(cfg.wordsAt==='chest'&&cfg.words?0:-.07,cfg.wordsAt==='chest'&&cfg.words?.5:.48,fz+.004);t.add(l);}
+ if(cfg.words){const w=mesh(new THREE.PlaneGeometry(cfg.wordsAt==='chest'?.3:.36,cfg.wordsAt==='chest'?.075:.09),new THREE.MeshStandardMaterial({map:csWordTex(cfg.words,cfg.wordC),transparent:true,alphaTest:.2,roughness:.6}),false);
+  if(cfg.wordsAt==='chest')w.position.set(0,.36,fz+.005);else{w.position.set(0,backY,backZ-.004);w.rotation.y=Math.PI;}t.add(w);}
+ if(cfg.glasses){const gm=new THREE.MeshStandardMaterial({color:0x0a0a0c,metalness:.6,roughness:.15});for(const s of[-1,1]){const l=mesh(box(.06,.035,.012),gm,false);l.position.set(s*.042,.025,.112);ch.p.head.add(l);}const br=mesh(box(.03,.008,.01),gm,false);br.position.set(0,.03,.113);ch.p.head.add(br);
+  for(const s of[-1,1]){const a=mesh(box(.006,.008,.11),gm,false);a.position.set(s*.075,.03,.06);ch.p.head.add(a);}}
+ ch.csCfg=cfg;return ch;}
+{const _bcS=buildCharacter;buildCharacter=function(skinId,civ){if(!civ&&typeof skinId==='string'&&skinId.startsWith('cs_')){const cfg=csFind(skinId);if(cfg){csRegister(cfg);const ch=_bcS(skinId,civ);try{csDecorate(ch,cfg);}catch(e){console.warn(e);}return ch;}return _bcS('ranger',civ);}return _bcS(skinId,civ);};}
+{const _aaS=addAcc;addAcc=function(ch){if(ch&&ch.csCfg){const A=accSave(),bak={chain:A.chain,watch:A.watch,ring:A.ring,grill:A.grill};Object.assign(A,ch.csCfg.acc||{});try{return _aaS(ch);}finally{Object.assign(A,bak);}}return _aaS(ch);};}
+{const _mbS=makeBot;makeBot=function(o){if(o&&typeof o.skin==='string'&&o.skin.startsWith('cs_'))o.skin=pick(SKINS.filter(s=>!s.pack&&!s.pass)).id;return _mbS(o);};}
+/* ---------- thumbnails ---------- */
+function csThumb(cfg,w=300,h=380,ry=.35){initThumbScene();if(cfg.id==='cs_tmp')delete charMatCache.cs_tmp;const c=buildCharacter(cfg.id);addAcc(c);c.root.rotation.y=ry;animChar(c,0,{speed:0});thumbScene.add(c.root);
+ thumbCam.position.set(0,1.1,3.3);thumbCam.lookAt(0,1.05,0);const u=snap(thumbScene,thumbCam,w,h,30);thumbScene.remove(c.root);restoreFrame();return u;}
+/* ---------- words check ---------- */
+const csLocked=t=>/creator/.test(String(t||'').toLowerCase().replace(/[^a-z]/g,''));
+function csWordsOK(){const e=CS.edit;if(!SAVE.csPw&&(csLocked(e.name)||csLocked(e.words)))return false;return true;}
+/* ---------- Studio modal ---------- */
+function csCss(){if($('#csCss'))return;const st=document.createElement('style');st.id='csCss';st.textContent=`
+#csModal{position:fixed;inset:0;z-index:70;background:rgba(4,8,16,.82);display:flex;align-items:center;justify-content:center}
+#csModal .csbox{width:min(1100px,96vw);height:min(720px,94vh);background:#101828;border-radius:18px;display:flex;overflow:hidden;border:2px solid #2a3a5a;color:#fff;font-family:system-ui}
+#csModal .csl{width:40%;min-width:250px;background:radial-gradient(circle at 50% 40%,#2a3a5a,#0a0e18);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:8px}
+#csModal .csl img{width:100%;max-height:72%;object-fit:contain}
+#csModal .csr{flex:1;overflow-y:auto;padding:16px 18px}
+#csModal h4{margin:14px 0 6px;font:800 15px system-ui;letter-spacing:1px;color:#9fd0ff;text-transform:uppercase}
+#csModal .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#csModal .ch{padding:6px 10px;border-radius:9px;background:#1e2840;border:2px solid transparent;cursor:pointer;font-size:13px;color:#fff}
+#csModal .ch.on{border-color:#ffd23f;background:#2e3a58}
+#csModal label.cl{display:flex;align-items:center;gap:6px;font-size:13px;background:#1a2236;padding:4px 8px;border-radius:8px}
+#csModal input[type=color]{width:34px;height:26px;border:0;background:none;padding:0;cursor:pointer}
+#csModal input[type=text]{background:#0a0e18;border:2px solid #2a3a5a;color:#fff;border-radius:8px;padding:7px 9px;font-size:15px;width:min(320px,100%)}
+#csModal .bases{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+#csModal .bases .ch{text-align:center;padding:6px 4px;font-size:11.5px}
+#csModal .bases img{width:100%;height:70px;object-fit:cover;border-radius:6px;display:block;background:#0a0e18}
+#csGrid{display:grid;grid-template-columns:repeat(12,22px);gap:1px;background:#2a3a5a;width:max-content;touch-action:none;user-select:none}
+#csGrid i{width:22px;height:22px;display:block;background:#0a0e18;cursor:crosshair}
+#csModal .tone{width:26px;height:26px;border-radius:50%;border:2px solid #fff3;cursor:pointer;display:inline-block}
+#csModal .tone.on{border-color:#ffd23f}
+#csModal .sw{width:24px;height:24px;border-radius:6px;cursor:pointer;border:2px solid #fff2;display:inline-block}
+#csModal .sw.on{border-color:#ffd23f}`;document.head.appendChild(st);}
+function csOpen(id){csCss();if(id){const s=csFind(id);if(!s)return;CS.edit=JSON.parse(JSON.stringify(s));CS.editId=id;CS.edit.id='cs_tmp';}else{if(csSave().length>=CS_MAX){toast(`You can have up to ${CS_MAX} custom skins — edit or delete one`);return;}CS.edit=csNewCfg();CS.editId=null;}
+ let m=$('#csModal');if(m)m.remove();m=document.createElement('div');m.id='csModal';document.body.appendChild(m);csRender();m.addEventListener('pointerdown',e=>{if(e.target===m)csClose();});}
+function csClose(){const m=$('#csModal');if(m)m.remove();CS.edit=null;delete NPC.cs_tmp;delete charMatCache.cs_tmp;}
+function csPreview(){clearTimeout(CS.timer);CS.timer=setTimeout(()=>{const im=$('#csPrev');if(!im||!CS.edit)return;try{im.src=csThumb(CS.edit,420,520,CS.rot||.35);}catch(e){console.warn(e);}},90);}
+function csRender(){const e=CS.edit,m=$('#csModal');if(!m||!e)return;const scroll=$('#csModal .csr')?$('#csModal .csr').scrollTop:0;
+ const ch=(on,attr,lab)=>`<button class="ch${on?' on':''}" ${attr}>${lab}</button>`;const col=(k,lab)=>`<label class="cl">${lab}<input type="color" data-col="${k}" value="${hx(e[k]??0)}"></label>`;
+ if(!CS.baseThumbs){CS.baseThumbs={};}const bases=csBases();
+ const A=e.acc,isNew=!CS.editId,blocked=!csWordsOK();
+ m.innerHTML=`<div class="csbox"><div class="csl"><div style="font:900 26px 'Barlow Condensed',Impact,sans-serif;letter-spacing:1px">🎨 SKIN STUDIO</div><img id="csPrev" alt="">
+  <div class="row" style="justify-content:center">${ch(0,'data-rot="-1"','⟲ Turn')}${ch(0,'data-rot="1"','Turn ⟳')}${ch(0,'data-rot="b"','🔙 Back view')}</div>
+  <div style="font-size:12.5px;opacity:.75;text-align:center">${isNew?`Creating a new skin costs ⚡${CS_PRICE.toLocaleString()}`:'Editing your skin is free'}</div>
+  <div class="row" style="justify-content:center"><button class="btn" id="csCancel">Cancel</button><button class="btn y" id="csSaveB" ${blocked?'disabled style="opacity:.5"':''}>${isNew?`Create · ⚡${(CS_PRICE/1e9)}B`:'Save changes'}</button></div></div>
+ <div class="csr">
+  <h4>Name</h4><input type="text" id="csName" maxlength="20" value="${String(e.name).replace(/"/g,'&quot;')}">
+  <h4>1 · Pick a character <small style="opacity:.6;text-transform:none">(${bases.length} to choose from)</small></h4><div class="bases">${bases.map(b=>`<div class="ch${e.base===b.id?' on':''}" data-base="${b.id}">${THUMB.skins&&THUMB.skins[b.id]?`<img src="${THUMB.skins[b.id]}">`:''}${b.name}</div>`).join('')}</div>
+  <h4>2 · Skin tone</h4><div class="row">${CS_TONES.map(t=>`<span class="tone${hx(e.skin)===t?' on':''}" data-tone="${t}" style="background:${t}"></span>`).join('')}${col('skin','Custom')}</div>
+  <h4>3 · Clothes</h4><div class="row">${col('top','👕 Top')}${col('pants','👖 Pants')}${col('gloves','🧤 Gloves')}${col('accent','✨ Accent')}</div>
+  <div class="row" style="margin-top:6px">${ch(!e.camo,'data-set="camo:0"','Solid')}${ch(e.camo,'data-set="camo:1"','Camo pattern')}${ch(e.vest!==false,'data-set="vest:1"','🦺 Vest on')}${ch(e.vest===false,'data-set="vest:0"','Vest off')}${e.vest!==false?col('vest','Vest color'):''}${ch(e.glow,'data-set="glow:1"','💡 Glow lines')}${ch(!e.glow,'data-set="glow:0"','No glow')}</div>
+  <h4>4 · Hats & hair</h4><div class="row">${CS_HEADS.map(([k,l])=>ch(e.head===k,`data-head="${k}"`,l)).join('')}</div><div class="row" style="margin-top:6px">${col('hc','Hat / hair color')}</div>
+  <h4>5 · Shoes</h4><div class="row">${col('boots','👟 Shoe color')}${['#111111','#ffffff','#8a5a2b','#e8303a','#1c9ad8','#ffd23f'].map(c=>`<span class="sw${hx(e.boots)===c?' on':''}" data-boots="${c}" style="background:${c}"></span>`).join('')}</div>
+  <h4>6 · Jewelry</h4><div class="row">${ch(!A.chain,'data-acc="chain:"','No chain')}${ch(A.chain==='gold_chain','data-acc="chain:gold_chain"','📿 Gold chain')}${ch(A.chain==='dia_chain','data-acc="chain:dia_chain"','💎 Diamond chain')}</div>
+  <div class="row" style="margin-top:6px">${ch(!A.watch,'data-acc="watch:"','No watch')}${ch(A.watch==='gold_watch','data-acc="watch:gold_watch"','⌚ Gold watch')}${ch(A.watch==='dia_watch','data-acc="watch:dia_watch"','💠 Diamond watch')}${ch(A.ring,'data-acc="ring:t"','💍 Ring '+(A.ring?'on':'off'))}${ch(A.grill,'data-acc="grill:t"','😁 Grill '+(A.grill?'on':'off'))}</div>
+  <h4>7 · Accessories</h4><div class="row">${ch(e.cape,'data-set="cape:t"','🦸 Cape '+(e.cape?'on':'off'))}${e.cape?col('capeC','Cape color'):''}${ch(e.pack,'data-set="pack:t"','🎒 Backpack '+(e.pack?'on':'off'))}${e.pack?col('packC','Backpack color'):''}${ch(e.glasses,'data-set="glasses:t"','🕶️ Glasses '+(e.glasses?'on':'off'))}</div>
+  <h4>8 · Your logo <small style="opacity:.6;text-transform:none">(goes on the chest — click or drag to paint)</small></h4>
+  <div class="row" style="align-items:flex-start;gap:12px"><div id="csGrid">${[...Array(144)].map((_,i)=>{const k=parseInt(e.logo[i]||'0',16);return`<i data-px="${i}" style="${k&&CS_PAL[k]?'background:'+CS_PAL[k]:''}"></i>`;}).join('')}</div>
+   <div><div class="row" style="max-width:220px">${CS_PAL.map((c,i)=>`<span class="sw${(CS.brush??1)===i?' on':''}" data-brush="${i}" style="background:${c||'repeating-conic-gradient(#555 0 25%,#222 0 50%) 0/10px 10px'}" title="${c?'':'Eraser'}"></span>`).join('')}</div>
+   <div class="row" style="margin-top:8px">${ch(0,'data-logo="clear"','🧽 Clear')}${ch(0,'data-logo="bolt"','⚡ Bolt')}${ch(0,'data-logo="star"','⭐ Star')}${ch(0,'data-logo="heart"','❤️ Heart')}</div></div></div>
+  <h4>9 · Your words</h4><input type="text" id="csWords" maxlength="18" placeholder="Type words for your skin" value="${String(e.words).replace(/"/g,'&quot;')}">
+  <div class="row" style="margin-top:6px">${ch(e.wordsAt==='back','data-set="wordsAt:back"','On the back')}${ch(e.wordsAt==='chest','data-set="wordsAt:chest"','On the chest')}${col('wordC','Word color')}</div>
+  ${blocked?`<div id="csLock" style="margin-top:10px;padding:10px;border-radius:10px;background:#3a1a1a;border:2px solid #e8303a">🔒 That word is locked. Enter the password to use it:<div class="row" style="margin-top:6px"><input type="text" id="csPwIn" autocomplete="off" style="width:180px"><button class="btn" id="csPwGo">Unlock</button></div></div>`:''}
+  <div style="height:30px"></div></div></div>`;
+ const r=$('#csModal .csr');r.scrollTop=scroll;csWire();csPreview();}
+const CS_STAMPS={bolt:'000000055000000000550000000005500000000055000000000550000000005555555500000000055000000000550000000005500000000055000000000550000000000000000000',
+ star:'000005500000000005500000000055550000555555555555055555555550005555555500000555555000000555555000005550055500005500005500055000000550000000000000',
+ heart:'000000000000033300003330333330033333333333333333333333333333333333333333033333333330003333333300000333333000000033330000000003300000000000000000'};
+function csWire(){const e=CS.edit,q=s=>$$('#csModal '+s);
+ $('#csCancel').onclick=csClose;$('#csSaveB').onclick=csCommit;
+ q('[data-rot]').forEach(b=>b.onclick=()=>{const v=b.dataset.rot;CS.rot=v==='b'?Math.PI+.2:(CS.rot||.35)+(+v)*.7;csPreview();});
+ $('#csName').oninput=ev=>{e.name=ev.target.value;const was=!!$('#csLock');if(was!==!csWordsOK())csRender();};
+ $('#csWords').oninput=ev=>{e.words=ev.target.value;const was=!!$('#csLock');if(was!==!csWordsOK()){csRender();const w=$('#csWords');w.focus();w.setSelectionRange(w.value.length,w.value.length);}else csPreview();};
+ q('[data-base]').forEach(b=>b.onclick=()=>{const keep={name:e.name,logo:e.logo,words:e.words,wordsAt:e.wordsAt,wordC:e.wordC,acc:e.acc,cape:e.cape,capeC:e.capeC,pack:e.pack,packC:e.packC,glasses:e.glasses};CS.edit=Object.assign(csNewCfg(b.dataset.base),keep);csRender();});
+ q('[data-tone]').forEach(b=>b.onclick=()=>{e.skin=nx(b.dataset.tone);csRender();});
+ q('[data-boots]').forEach(b=>b.onclick=()=>{e.boots=nx(b.dataset.boots);csRender();});
+ q('[data-col]').forEach(i=>i.oninput=()=>{const k=i.dataset.col;e[k]=nx(i.value);csPreview();});
+ q('[data-col]').forEach(i=>i.onchange=()=>csRender());
+ q('[data-head]').forEach(b=>b.onclick=()=>{e.head=b.dataset.head;csRender();});
+ q('[data-set]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.set.split(':');if(v==='t')e[k]=!e[k];else if(k==='vest'){if(v==='1'){if(e.vest===false)e.vest=e.vestC??0x2a2f38;}else{if(e.vest!==false)e.vestC=e.vest;e.vest=false;}}else if(k==='wordsAt')e.wordsAt=v;else e[k]=v==='1';csRender();});
+ q('[data-acc]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.acc.split(':');if(v==='t')e.acc[k]=!e.acc[k];else e.acc[k]=v;csRender();});
+ q('[data-brush]').forEach(b=>b.onclick=()=>{CS.brush=+b.dataset.brush;q('[data-brush]').forEach(x=>x.classList.toggle('on',x===b));});
+ q('[data-logo]').forEach(b=>b.onclick=()=>{const k=b.dataset.logo;if(k==='clear')e.logo='0'.repeat(144);else{const c=(CS.brush||5).toString(16);e.logo=CS_STAMPS[k].padEnd(144,'0').slice(0,144).replace(/[1-9a-f]/g,c);}csRender();});
+ const grid=$('#csGrid');let down=false;const paint=t=>{const i=t&&t.dataset?t.dataset.px:null;if(i==null)return;const k=CS.brush??1;const a=e.logo.split('');a[+i]=k.toString(16);e.logo=a.join('');t.style.background=k&&CS_PAL[k]?CS_PAL[k]:'';};
+ grid.onpointerdown=ev=>{down=true;grid.setPointerCapture(ev.pointerId);paint(ev.target);ev.preventDefault();};
+ grid.onpointermove=ev=>{if(!down)return;paint(document.elementFromPoint(ev.clientX,ev.clientY));};
+ grid.onpointerup=grid.onpointercancel=()=>{if(down){down=false;csPreview();}};
+ const pg=$('#csPwGo');if(pg){const go=()=>{const v=$('#csPwIn').value;if(v==='ibywgt'){SAVE.csPw=true;persist();SND.buy();toast('🔓 Unlocked');csRender();}else{SND.tone(150,.2,'square',.05);toast('Wrong password');}};pg.onclick=go;$('#csPwIn').onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter')go();};}
+ q('input[type=text]').forEach(i=>i.addEventListener('keydown',ev=>ev.stopPropagation()));}
+function csCommit(){const e=CS.edit;if(!e)return;if(!csWordsOK()){toast('🔒 That word needs the password');return;}
+ e.name=(cleanText(e.name).slice(0,20)||'My Skin');e.words=cleanText(e.words).slice(0,18);
+ const finish=id=>{const cfg=JSON.parse(JSON.stringify(e));cfg.id=id;const list=csSave(),i=list.findIndex(s=>s.id===id);if(i>=0)list[i]=cfg;else list.push(cfg);delete CS.thumbs[id];SAVE.skin=id;persist();csClose();SND.buy();try{refreshLobbyChar();}catch(x){}renderLobbyUI();lobby.emote='flex';lobby.emoteT=0;toast(`🎨 ${cfg.name} — saved & equipped!`);};
+ if(CS.editId){finish(CS.editId);return;}
+ if(SAVE.volts<CS_PRICE){toast(`Need ⚡${(CS_PRICE-SAVE.volts).toLocaleString()} more Volts`);return;}
+ let img='';try{img=csThumb(e,420,520);}catch(x){}
+ confirmBox('Create this skin?',`This costs ⚡${CS_PRICE.toLocaleString()} Volts. You have ⚡${SAVE.volts.toLocaleString()}.`,()=>{if(SAVE.volts<CS_PRICE)return;SAVE.volts-=CS_PRICE;finish('cs_'+Date.now().toString(36));},img);}
+/* ---------- shop card + locker list ---------- */
+function csShopCard(){const host=$('#shopSkins');if(!host)return;let el=$('#csShop');if(!el){const anchor=$('#creatorPack')||[...document.querySelectorAll('#tab-shop h3')].find(h=>/Outfits/.test(h.textContent))||host;anchor.insertAdjacentHTML('beforebegin','<div id="csShop"></div>');el=$('#csShop');}
+ el.innerHTML=`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0 4px;padding:16px 18px;border-radius:18px;background:linear-gradient(120deg,#1a1040 0%,#3a1a7a 45%,#ff5aa0 100%);border:3px solid #c8a0ff;box-shadow:0 8px 30px #a060ff55">
+  <div style="font-size:70px">🎨</div><div style="flex:1;min-width:220px"><div style="font:900 12px system-ui;letter-spacing:3px;opacity:.8">MAKE YOUR OWN</div><div style="font:900 34px 'Barlow Condensed',Impact,sans-serif;line-height:1">SKIN STUDIO</div>
+  <div style="font:600 14.5px system-ui;margin:6px 0 8px;opacity:.95">Pick from ${csBases().length} characters · clothes, camo, hats & hair, shoes, skin tone · jewelry · cape, backpack, glasses · paint your own logo · put your own words on it</div>
+  <button class="btn y" id="csOpenB" style="font-size:18px">Open Studio · ⚡${CS_PRICE.toLocaleString()} per skin</button>${csSave().length?` <button class="btn" id="csMineB">My skins (${csSave().length})</button>`:''}</div></div>`;
+ $('#csOpenB').onclick=ev=>{ev.stopPropagation();csOpen();};const mb=$('#csMineB');if(mb)mb.onclick=ev=>{ev.stopPropagation();setTab('locker');};}
+function csLocker(){const host=$('#lockerSkins');if(!host)return;let el=$('#csLocker');if(!el){host.insertAdjacentHTML('beforebegin','<div id="csLocker"></div>');el=$('#csLocker');}const list=csSave();
+ if(!list.length){el.innerHTML='';return;}
+ for(const s of list)if(!CS.thumbs[s.id])try{CS.thumbs[s.id]=csThumb(s,240,300);}catch(e){}
+ el.innerHTML=`<h3>🎨 My custom skins</h3><div class="grid">${list.map(s=>`<div class="item${SAVE.skin===s.id?' eq':''}" style="background:linear-gradient(160deg,#3a1a7a,#120a2a);padding:8px;border-radius:14px"><img src="${CS.thumbs[s.id]||''}" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px"><b>${s.name.replace(/</g,'')}</b>
+  <div class="row" style="gap:4px;justify-content:center;margin-top:4px"><button class="btn" data-cse="${s.id}" style="padding:4px 10px;font-size:13px">${SAVE.skin===s.id?'✓ On':'Wear'}</button><button class="btn" data-csx="${s.id}" style="padding:4px 10px;font-size:13px">✏️ Edit</button><button class="btn" data-csd="${s.id}" style="padding:4px 8px;font-size:13px">🗑️</button></div></div>`).join('')}</div>`;
+ $$('#csLocker [data-cse]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();SAVE.skin=b.dataset.cse;persist();SND.ui();refreshLobbyChar();renderLobbyUI();});
+ $$('#csLocker [data-csx]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();csOpen(b.dataset.csx);});
+ $$('#csLocker [data-csd]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.csd,s=csFind(id);confirmBox('Delete '+s.name+'?','This custom skin will be gone for good. No refund.',()=>{SAVE.customSkins=csSave().filter(x=>x.id!==id);if(SAVE.skin===id){SAVE.skin='ranger';}persist();refreshLobbyChar();renderLobbyUI();toast('Deleted');});});}
+{const _rlS=renderLobbyUI;renderLobbyUI=function(){const r=_rlS.apply(this,arguments);try{if(SAVE.skin&&SAVE.skin.startsWith('cs_')&&!csFind(SAVE.skin))SAVE.skin='ranger';csShopCard();csLocker();}catch(e){console.warn(e);}return r;};}
+addEventListener('keydown',e=>{if($('#csModal')&&e.code==='Escape')csClose();},true);
 
 
 }

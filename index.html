@@ -8521,6 +8521,85 @@ function csIngest(pid,id,c){if(typeof id!=='string'||!/^cs_[a-z0-9]{1,16}$/.test
   acc:{chain:okA(acc.chain,['gold_chain','dia_chain']),watch:okA(acc.watch,['gold_watch','dia_watch']),ring:b(acc.ring),grill:b(acc.grill)},cape:b(c.cape),capeC:num(c.capeC,0xc81e2a),pack:b(c.pack),packC:num(c.packC,0x2a3a4f),glasses:b(c.glasses)};
  const old=CS.remote[id],sig=JSON.stringify(s);if(old&&old._sig===sig)return;s._sig=sig;CS.remote[id]=s;delete charMatCache[id];
  const r=NET.remotes&&NET.remotes.get(pid);if(r&&old)r.skin='_';}
+/* ================= FRIENDS LIST — permanent friend codes, friend requests, online dots, invite / join party.
+   Peer-to-peer through the same PeerJS service the parties use (no accounts, no server). Both players must be online for a request.
+   The list lives on this device (SAVE.friends). ================= */
+const FRPFX='stormfall-fr1-';
+var FRS={peer:null,ready:false,err:'',incoming:[],invites:[],status:{},probeT:0,starting:false};
+function frSave(){SAVE.friends??=[];if(!SAVE.fcode){let s='';for(let i=0;i<6;i++)s+=CODECH[Math.floor(Math.random()*CODECH.length)];SAVE.fcode=s;persist();}return SAVE.friends;}
+const frName=()=>cleanName(SAVE.name)||'Player';
+const frCodeFmt=c=>'STORM-'+c;
+const frParse=t=>String(t||'').toUpperCase().replace(/^STORM-?/,'').replace(/[^A-Z0-9]/g,'').slice(0,6);
+function frMyInfo(){return{code:SAVE.fcode,name:frName(),skin:SAVE.skin,party:(NET.active&&NET.code&&!NET.inMatch&&(NET.host||NET.client))?NET.code:null,playing:!!(NET.inMatch||state==='game')};}
+async function frStart(){if(FRS.peer||FRS.starting)return;FRS.starting=true;FRS.lastTry=Date.now();frSave();try{await loadPeerLib();}catch(e){FRS.err='Friends need an internet connection';FRS.starting=false;frRender();return;}
+ const PC=PeerCtor();let peer;try{peer=new PC(FRPFX+SAVE.fcode,Object.assign({debug:0},window.__PEER_OPTS||{}));}catch(e){FRS.err='Friends can’t start in this browser';FRS.starting=false;return;}
+ FRS.peer=peer;FRS.starting=false;
+ peer.on('open',()=>{FRS.ready=true;FRS.err='';frRender();frProbeAll();});
+ peer.on('connection',c=>{c.on('data',d=>frGot(c,d));c.on('error',()=>{});});
+ peer.on('error',e=>{const t=e&&e.type;if(t==='unavailable-id'){FRS.err='Friends only work in one game tab at a time';FRS.ready=false;frRender();}else if(t==='network'||t==='server-error'||t==='socket-error'){FRS.err='Can’t reach the friends service right now';FRS.ready=false;frRender();}});
+ peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});}
+/* send one message to a friend code; resolves with their reply (or null after a timeout) */
+function frSend(code,msg,wait=4500){return new Promise(res=>{if(!FRS.peer||!FRS.ready){res(null);return;}let done=false,c;const fin=v=>{if(done)return;done=true;try{c&&c.close();}catch(e){}res(v);};
+ try{c=FRS.peer.connect(FRPFX+code,{reliable:true});}catch(e){fin(null);return;}
+ c.on('open',()=>safeSend(c,Object.assign({from:frMyInfo()},msg)));c.on('data',d=>fin(d));c.on('error',()=>fin(null));setTimeout(()=>fin(null),wait);});}
+function frReply(c,d){safeSend(c,Object.assign({from:frMyInfo()},d));setTimeout(()=>{try{c.close();}catch(e){}},400);}
+function frUpdate(info){if(!info||!info.code)return;const f=frSave().find(x=>x.code===info.code);if(f){f.name=cleanName(info.name)||f.name;f.skin=info.skin;}FRS.status[info.code]={on:true,t:Date.now(),party:info.party||null,playing:!!info.playing};}
+function frGot(c,d){if(!d||typeof d!=='object')return;const fr=d.from||{},code=frParse(fr.code);if(!code||code===SAVE.fcode)return;fr.code=code;const isF=frSave().some(x=>x.code===code);
+ switch(d.t){
+  case 'ping':if(isF)frUpdate(fr);frReply(c,{t:'pong',friend:isF});break;
+  case 'req':if(isF){frReply(c,{t:'acc'});frUpdate(fr);break;}if((SAVE.frOut||[]).includes(code)){frAdd(fr);frReply(c,{t:'acc'});toast(`👥 You and ${cleanName(fr.name)} are now friends!`,2600);break;}
+   if(!FRS.incoming.some(x=>x.code===code))FRS.incoming.push({code,name:cleanName(fr.name)||'Player',skin:fr.skin});frReply(c,{t:'got'});SND.tone(660,.15,'sine',.08,880);frPop();frRender();break;
+  case 'acc':if((SAVE.frOut||[]).includes(code)||isF){frAdd(fr);toast(`👥 ${cleanName(fr.name)} accepted your friend request!`,2600);}frReply(c,{t:'ok'});break;
+  case 'rem':if(isF){SAVE.friends=frSave().filter(x=>x.code!==code);persist();frRender();}frReply(c,{t:'ok'});break;
+  case 'inv':if(!isF){frReply(c,{t:'no'});break;}frUpdate(fr);if(d.party&&/^[A-Z0-9]{5}$/.test(d.party)&&!FRS.invites.some(x=>x.code===code)){FRS.invites.push({code,name:cleanName(fr.name)||'Player',party:d.party});SND.tone(700,.15,'sine',.08,1000);frPop();}frReply(c,{t:'ok'});break;
+  default:frReply(c,{t:'?'});}}
+function frAdd(fr){const L=frSave();if(!L.some(x=>x.code===fr.code))L.push({code:fr.code,name:cleanName(fr.name)||'Player',skin:fr.skin,added:Date.now()});SAVE.frOut=(SAVE.frOut||[]).filter(x=>x!==fr.code);FRS.incoming=FRS.incoming.filter(x=>x.code!==fr.code);frUpdate(fr);persist();frRender();}
+async function frRequest(raw){const code=frParse(raw);if(code.length!==6){toast('Friend codes look like STORM-ABC123');return;}if(code===SAVE.fcode){toast('That’s your own code 🙂');return;}if(frSave().some(x=>x.code===code)){toast('Already on your friends list');return;}
+ if(!FRS.ready){toast(FRS.err||'Friends are still connecting — try again in a moment');return;}
+ SAVE.frOut=[...new Set([...(SAVE.frOut||[]),code])];persist();toast('📨 Sending…',1200);const r=await frSend(code,{t:'req'});
+ if(!r){toast('That player isn’t online right now — they need to have STORMFALL open',3200);frRender();return;}
+ if(r.t==='acc'){frAdd(r.from?Object.assign(r.from,{code}):{code,name:'Player'});toast(`👥 You and ${cleanName(r.from&&r.from.name)||'they'} are now friends!`,2600);}
+ else{toast(`📨 Friend request sent to ${cleanName(r.from&&r.from.name)||'them'}!`,2600);}frRender();}
+async function frAccept(code,yes){const q=FRS.incoming.find(x=>x.code===code);FRS.incoming=FRS.incoming.filter(x=>x.code!==code);if(yes&&q){frAdd(q);toast(`👥 You and ${q.name} are now friends!`,2400);frSend(code,{t:'acc'});}frRender();frPop();}
+async function frRemove(code){const f=frSave().find(x=>x.code===code);if(!f)return;confirmBox('Remove '+f.name+'?','They’ll be taken off your friends list.',()=>{SAVE.friends=frSave().filter(x=>x.code!==code);persist();frRender();frSend(code,{t:'rem'});});}
+async function frInvite(code){const f=frSave().find(x=>x.code===code);if(!f)return;if(NET.inMatch){toast('Finish your match first');return;}
+ if(!(NET.active&&NET.host&&NET.code)){if(!cleanName(SAVE.name)){toast('Pick a username first (Play with friends)');openMP();return;}openMP();netHost();let n=0;while(!(NET.host&&NET.code&&NET.peer&&NET.peer.open!==false)&&n++<30)await new Promise(r=>setTimeout(r,250));if(!NET.code){toast('Couldn’t open a party');return;}await new Promise(r=>setTimeout(r,500));}
+ const r=await frSend(code,{t:'inv',party:NET.code});toast(r?`📨 Invite sent to ${f.name}`:`${f.name} isn’t online right now`,2400);}
+function frJoin(party){if(!party)return;if(NET.inMatch){toast('Finish your match first');return;}if(!cleanName(SAVE.name)){toast('Pick a username first');openMP();return;}FRS.invites=FRS.invites.filter(x=>x.party!==party);frPop();$('#frModal')&&$('#frModal').classList.add('hidden');openMP();netJoin(party);}
+async function frProbeAll(){if(!FRS.ready)return;const L=frSave();await Promise.all(L.map(async f=>{const r=await frSend(f.code,{t:'ping'},4000);if(r&&r.from){frUpdate(Object.assign(r.from,{code:f.code}));if(r.friend===false){/* they removed us */}}else{const s=FRS.status[f.code];if(s)s.on=false;}}));frRender();}
+setInterval(()=>{if(!FRS.peer){if(SAVE.fcode&&(state==='lobby'||state==='game')&&Date.now()-(FRS.lastTry||0)>30000)frStart();return;}const open=$('#frModal')&&!$('#frModal').classList.contains('hidden');const now=Date.now();if(now-FRS.probeT>(open?8000:20000)){FRS.probeT=now;frProbeAll();}},2000);
+/* ---------- popups for requests / invites ---------- */
+function frPop(){let el=$('#frPop');if(!el){el=document.createElement('div');el.id='frPop';el.style.cssText='position:fixed;right:14px;top:74px;z-index:96;display:flex;flex-direction:column;gap:8px;max-width:320px';document.body.appendChild(el);}
+ const card=(h,btns)=>`<div style="background:#101828;border:2px solid #5fd0ff;border-radius:14px;padding:12px 14px;color:#fff;font:600 15px system-ui;box-shadow:0 8px 24px #0008">${h}<div style="display:flex;gap:8px;margin-top:8px">${btns}</div></div>`;
+ el.innerHTML=FRS.incoming.map(q=>card(`👥 <b>${esc(q.name)}</b> sent you a friend request`,`<button class="btn y" data-fa="${q.code}">Accept</button><button class="btn" data-fd="${q.code}">Decline</button>`)).join('')+
+  FRS.invites.map(q=>card(`🎮 <b>${esc(q.name)}</b> invited you to their party`,`<button class="btn y" data-fj="${q.party}">Join</button><button class="btn" data-fx="${q.party}">Not now</button>`)).join('');
+ el.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>frAccept(b.dataset.fa,true));el.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>frAccept(b.dataset.fd,false));
+ el.querySelectorAll('[data-fj]').forEach(b=>b.onclick=()=>frJoin(b.dataset.fj));el.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{FRS.invites=FRS.invites.filter(x=>x.party!==b.dataset.fx);frPop();});}
+/* ---------- the Friends window ---------- */
+function frOpen(){frSave();let m=$('#frModal');if(!m){document.body.insertAdjacentHTML('beforeend',`<div id="frModal" class="modal hidden" style="z-index:45"><div class="mbox" style="width:min(560px,94vw);max-height:90vh;overflow-y:auto"><h2>👥 Friends</h2><div id="frBody"></div><div class="row"><button class="btn" id="frClose">Close</button></div></div></div>`);m=$('#frModal');$('#frClose').onclick=()=>m.classList.add('hidden');m.addEventListener('pointerdown',e=>{if(e.target===m)m.classList.add('hidden');});}
+ m.classList.remove('hidden');SND.ui();frStart();frRender();FRS.probeT=Date.now();frProbeAll();}
+function frRender(){const box=$('#frBody');if(!box)return;const L=frSave(),focus=document.activeElement&&document.activeElement.id==='frIn',val=$('#frIn')?$('#frIn').value:'';
+ const st=f=>{const s=FRS.status[f.code];if(!s||!s.on)return['#666','Offline'];if(s.party)return['#3fdc6a','Online · in a party'];if(s.playing)return['#ffd23f','Online · playing'];return['#3fdc6a','Online · in the lobby'];};
+ const rows=L.slice().sort((a,b)=>((FRS.status[b.code]||{}).on?1:0)-((FRS.status[a.code]||{}).on?1:0)).map(f=>{const [c,t]=st(f),s=FRS.status[f.code]||{};return`<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#151e30;margin:6px 0">
+  <span style="width:12px;height:12px;border-radius:50%;background:${c};box-shadow:0 0 8px ${c};flex:none"></span><div style="flex:1;min-width:0"><b style="font-size:17px">${esc(f.name)}</b><div style="font-size:12.5px;opacity:.7">${t} · ${frCodeFmt(f.code)}</div></div>
+  ${s.on&&s.party&&s.party!==NET.code?`<button class="btn y" data-fj="${s.party}" style="padding:6px 10px">Join</button>`:''}${s.on?`<button class="btn" data-fi="${f.code}" style="padding:6px 10px">Invite</button>`:''}<button class="btn" data-fr="${f.code}" style="padding:6px 9px" title="Remove">✕</button></div>`;}).join('');
+ box.innerHTML=`<div style="padding:12px;border-radius:12px;background:linear-gradient(120deg,#16304e,#2a1a5a);margin:8px 0 12px"><div style="font-size:13px;opacity:.75">YOUR FRIEND CODE — share it with friends</div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font:900 30px 'Barlow Condensed',Impact,sans-serif;letter-spacing:2px">${frCodeFmt(SAVE.fcode)}</b><button class="btn" id="frCopy" style="padding:6px 12px">Copy</button></div>
+  <div style="font-size:12.5px;opacity:.75;margin-top:2px">${FRS.err?'⚠️ '+esc(FRS.err):FRS.ready?'🟢 Connected as '+esc(frName()):'Connecting…'}</div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="frIn" maxlength="14" placeholder="Friend's code (STORM-ABC123)" style="flex:1;min-width:180px;background:#0a0e18;border:2px solid #2a3a5a;color:#fff;border-radius:10px;padding:9px 11px;font-size:16px" value="${esc(val)}" autocomplete="off"><button class="btn y" id="frAdd">Send request</button></div>
+  <div style="font-size:12px;opacity:.6;margin:4px 0 10px">Both of you need STORMFALL open for a request to go through.</div>
+  ${FRS.incoming.length?`<h3 style="margin:10px 0 4px">Requests</h3>`+FRS.incoming.map(q=>`<div style="display:flex;align-items:center;gap:8px;padding:9px;border-radius:12px;background:#1e2a18;margin:5px 0"><b style="flex:1">${esc(q.name)}</b><button class="btn y" data-fa="${q.code}" style="padding:6px 10px">Accept</button><button class="btn" data-fd="${q.code}" style="padding:6px 10px">Decline</button></div>`).join(''):''}
+  ${(SAVE.frOut||[]).length?`<div style="font-size:12.5px;opacity:.65;margin:6px 0">Waiting on: ${(SAVE.frOut||[]).map(frCodeFmt).join(', ')}</div>`:''}
+  <h3 style="margin:12px 0 4px">My friends (${L.length})</h3>${rows||'<p style="opacity:.65">No friends yet — send your code to someone!</p>'}`;
+ const inp=$('#frIn');inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#frAdd').click();});if(focus){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
+ $('#frAdd').onclick=()=>{frRequest(inp.value);inp.value='';};
+ $('#frCopy').onclick=()=>{try{navigator.clipboard.writeText(frCodeFmt(SAVE.fcode));toast('Copied!');}catch(e){toast(frCodeFmt(SAVE.fcode));}};
+ box.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>frAccept(b.dataset.fa,true));box.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>frAccept(b.dataset.fd,false));
+ box.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>frInvite(b.dataset.fi));box.querySelectorAll('[data-fj]').forEach(b=>b.onclick=()=>frJoin(b.dataset.fj));box.querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>frRemove(b.dataset.fr));}
+/* ---------- Friends button next to "Play with friends" ---------- */
+(()=>{const mp=$('#mpBtn');if(!mp)return;mp.insertAdjacentHTML('afterend','<button id="frBtn" class="btn" style="font-size:18px;padding:8px;margin-top:6px">👥 Friends <span id="frBadge" style="display:none;background:#e8303a;border-radius:10px;padding:0 7px;font-size:14px;margin-left:4px"></span></button>');
+ $('#frBtn').onclick=()=>{SND.resume&&SND.resume();frOpen();};
+ setInterval(()=>{const b=$('#frBadge');if(!b)return;const n=FRS.incoming.length+FRS.invites.length;b.style.display=n?'inline':'none';b.textContent=n;},1000);})();
 
 
 }

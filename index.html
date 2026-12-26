@@ -2012,7 +2012,7 @@ function netLeaveMatch(){if(!NET.inMatch)return;if(NET.host)netBroadcast({t:'hos
 function makeRemote(m){const r={id:m.id,isRemote:true,team:match&&match.cfg.vs?vsTeam(m.id):0,name:cleanName(m.n)||'Friend',skin:csKnown(m.k)?m.k:'_',char:buildCharacter(csKnown(m.k)?m.k:'ranger'),pos:new V3(...m.p),tp:new V3(...m.p),yaw:m.y||0,s:m,alive:true,shown:false,staticV:null,vehVis:null,vehKey:'',last:performance.now(),emT:0,em:null,glider:null,pending:false};
  world.dyn.add(r.char.root);NET.remotes.set(m.id,r);return r;}
 function dropRemoteVisual(r){if(r.char&&r.char.root.parent)r.char.root.parent.remove(r.char.root);if(r.vehVis&&r.vehVis.root.parent)r.vehVis.root.parent.remove(r.vehVis.root);if(r.staticV&&r.staticV.driver==='remote')r.staticV.driver=null;r.vehVis=null;r.staticV=null;}
-function applyRemote(m){if(!NET.inMatch||state!=='game'||!world||!Array.isArray(m.p))return;if(m.cs)try{csIngest(m.id,m.k,m.cs);}catch(e){}let r=NET.remotes.get(m.id);if(!r)r=makeRemote(m);
+function applyRemote(m){if(!NET.inMatch||state!=='game'||!world||!Array.isArray(m.p))return;if(m.cs)try{csIngest(m.id,m.k,m.cs);}catch(e){}if(m.ce)try{ceIngest(m.ce);}catch(e){}let r=NET.remotes.get(m.id);if(!r)r=makeRemote(m);
  if(m.k!==r.skin&&csKnown(m.k)){if(r.char.root.parent)r.char.root.parent.remove(r.char.root);r.char=buildCharacter(m.k);r.skin=m.k;world.dyn.add(r.char.root);r.glider=null;}
  r.s=m;r.name=cleanName(m.n)||r.name;const _now=performance.now();r.tp.set(+m.p[0]||0,+m.p[1]||0,+m.p[2]||0);if(r.lastP){const ddt=(_now-r.last)/1000;if(ddt>.005&&ddt<.6){r.tv=r.tv||new V3();r.tv.lerp(new V3().subVectors(r.tp,r.lastP).divideScalar(ddt),.5);if(r.tv.length()>150)r.tv.set(0,0,0);}}r.lastP=(r.lastP||new V3()).copy(r.tp);r.last=_now;if(r.pos.distanceTo(r.tp)>60)r.pos.copy(r.tp);}
 function gotTime(m,fromFriend){if(state!=='game'||!match||match.mode!=='career')return;const d=+m.d||0;if(fromFriend){netBroadcast(m);}if(Math.abs((match.dayT||0)-d)>2||m.sl){match.dayT=d;if(typeof cycAcc!=='undefined')cycAcc=1;}if(m.sl&&m.sl!==cleanName(SAVE.name))toast(`☀️ ${cleanName(m.sl)} slept — good morning, everyone!`,3000);}
@@ -2054,7 +2054,7 @@ function netUpdate(dt){NET.acc+=dt;if(NET.acc>=1/20){NET.acc=0;sendState();}
 function sendState(){const v=P.veh;const m={t:'st',n:cleanName(SAVE.name),k:SAVE.skin,p:[+P.pos.x.toFixed(2),+P.pos.y.toFixed(2),+P.pos.z.toFixed(2)],y:+P.yaw.toFixed(3),pi:+camPitch.toFixed(2),sp:+Math.hypot(P.vel.x,P.vel.z).toFixed(1),
  ...(match&&match.race?{rp:+(match.race.fin!=null?1e6-match.race.fin:racerProgress(match.race.cp,match.race.lap,PE.pos)).toFixed(3),rf:match.race.fin}:{}),air:P.sky&&P.sky!=='ship'?P.sky:(!P.onGround&&!P.swim&&!P.veh?'jump':null),sw:P.swim?1:0,em:P.emote||null,dead:P.dead?1:0,ship:P.sky==='ship'?1:0,rd:typeof RIDE!=='undefined'&&RIDE.ride?[RIDE.ride.id,RIDE.ride.seat]:null,
  v:v?{si:v.si??-1,id:v.id,c:v.home.color,p:[+v.pos.x.toFixed(2),+v.pos.y.toFixed(2),+v.pos.z.toFixed(2)],h:+v.heading.toFixed(3),pt:+v.pitch.toFixed(3),r:+v.roll.toFixed(3),sp:+v.speed.toFixed(1),st:+v.steerVis.toFixed(2),ro:+(v.rotor||0).toFixed(2),th:+(v.throttle||0).toFixed(2)}:null};
- try{if(typeof csNetCfg==='function'){const c=csNetCfg();if(c)m.cs=c;}}catch(e){}
+ try{if(typeof csNetCfg==='function'){const c=csNetCfg();if(c)m.cs=c;}}catch(e){}try{if(typeof ceNetCfg==='function'&&P.emote){const c=ceNetCfg(P.emote);if(c)m.ce=c;}}catch(e){}
  if(NET.host){m.id='host';netBroadcast(m);}else netSendHost(m);}
 function applyBots(m){if(!NET.inMatch||state!=='game'||!world||!match)return;
  if(m.s&&match.storm){const s=match.storm;[s.cx,s.cz,s.r,s.tx,s.tz,s.tr]=m.s;s.state=['wait','shrink','done'][m.s[6]]||'wait';s.timer=m.s[7];s.dmg=m.s[8];}
@@ -8605,6 +8605,125 @@ function frRender(){const box=$('#frBody');if(!box)return;const L=frSave(),focus
 function frPartyBtn(p){const fc=p&&p.fc;if(!fc||fc===SAVE.fcode)return'';if(frSave().some(x=>x.code===fc))return'<span style="font-size:12px;opacity:.7;margin-right:6px">👥 Friend</span>';
  if((SAVE.frOut||[]).includes(fc))return'<span style="font-size:12px;opacity:.7;margin-right:6px">Request sent</span>';return`<button class="mute" data-fadd="${esc(fc)}" style="margin-right:6px">➕ Add friend</button>`;}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fadd]');if(!b)return;e.stopPropagation();frStart();const go=async()=>{let n=0;while(!FRS.ready&&n++<20)await new Promise(r=>setTimeout(r,250));await frRequest(b.dataset.fadd);mpRender();};go();},true);
+/* ================= EMOTE STUDIO — make your own emote. ⚡8,000,000,000 per new emote (editing is free).
+   Build up to 8 moves (arms + legs + body + head), pick a speed, bounce and an effect. Saved in SAVE.customEmotes,
+   added to the emote wheel (lobby + matches). Other players online see it too (the design rides along with your state). ================= */
+const CE_PRICE=8000000000,CE_MAX=12,CE_MOVES=8;
+const CE_ARMS=[['down','Arms down'],['up','Both up'],['t','T-pose'],['point','Point'],['flex','Flex'],['hips','Hands on hips'],['clap','Clap'],['wave','Wave'],['dab','Dab'],['cross','Cross arms'],['head','Hands on head'],['punch','Punch'],['rock','Rock on'],['swim','Swim']];
+const CE_LEGS=[['stand','Stand'],['wide','Wide stance'],['kickR','Kick right'],['kickL','Kick left'],['crouch','Crouch'],['kneeR','Knee up R'],['kneeL','Knee up L'],['split','Split step']];
+const CE_BODY=[['straight','Straight'],['leanL','Lean left'],['leanR','Lean right'],['back','Lean back'],['bow','Bow'],['turnL','Turn left'],['turnR','Turn right'],['jump','Jump'],['spin','Spin'],['shake','Shimmy']];
+const CE_HEAD=[['fwd','Forward'],['up','Look up'],['down','Look down'],['left','Look left'],['right','Look right'],['nod','Nod'],['no','Head shake']];
+const CE_SPEED=[['slow','Slow',.9],['normal','Normal',.6],['fast','Fast',.38],['hyper','Hyper',.24]];
+const CE_FX=[['none','None'],['sparkle','✨ Sparkles'],['lightning','⚡ Lightning'],['confetti','🎉 Confetti'],['hearts','💖 Hearts'],['fire','🔥 Fire'],['smoke','💨 Smoke'],['money','💵 Volts rain']];
+/* arm poses: [shX,shY,shZ,elX,elZ] for the RIGHT arm; left arm mirrors Y/Z unless given */
+const CE_ARM={down:{r:[0,0,-.08,0,0]},up:{r:[0,0,-2.9,0,-.1]},t:{r:[0,0,-1.5,0,0]},point:{r:[-1.55,0,-.15,0,0],l:[0,0,.08,0,0]},flex:{r:[0,0,-1.45,-1.9,0]},hips:{r:[0,0,-.65,-1.3,0]},
+ clap:{r:[-1.35,0,.32,-.35,0]},wave:{r:[0,0,-2.6,0,-.5],l:[0,0,.08,0,0],wig:1},dab:{r:[-.4,0,-2.1,0,0],l:[-1.2,0,-.9,-1.9,0]},cross:{r:[-.9,0,.55,-1.6,0]},head:{r:[0,0,-2.5,-2.2,0]},
+ punch:{r:[-1.57,0,-.05,0,0],l:[-.4,0,.2,-1.9,0],jab:1},rock:{r:[0,0,-2.7,-.4,0],l:[0,0,2.7,-.4,0]},swim:{r:[-1.6,0,-.3,-.2,0],sw:1}};
+const CE_LEG={stand:[0,0,0,0,0,0],wide:[0,.35,0,0,-.35,0],kickR:[-1.25,.05,0,0,0,.05],kickL:[0,0,0,-1.25,-.05,0],crouch:[-.9,.15,1.5,-.9,-.15,1.5],kneeR:[-1.4,0,1.8,0,0,0],kneeL:[0,0,0,-1.4,0,1.8],split:[-.5,0,.3,.45,0,.2]};
+function ceSave(){SAVE.customEmotes??=[];return SAVE.customEmotes;}
+function ceNewCfg(){return{id:'ce_tmp',name:'My Emote',speed:'normal',bounce:true,fx:'sparkle',moves:[{a:'up',l:'stand',b:'jump',h:'up'},{a:'flex',l:'wide',b:'straight',h:'fwd'},{a:'dab',l:'stand',b:'leanR',h:'down'},{a:'t',l:'kickR',b:'spin',h:'fwd'}]};}
+const ceEase=u=>u*u*(3-2*u);
+function ceArmVals(name,side){const P=CE_ARM[name]||CE_ARM.down;if(side<0&&P.l)return P.l;const v=P.r;return side>0?v:[v[0],-v[1],-v[2],v[3],-v[4]];}
+const ceLerp=(a,b,u)=>a.map((x,i)=>x+(b[i]-x)*u);
+function ceMakeFn(cfg){const mv=(cfg.moves||[]).slice(0,CE_MOVES);if(!mv.length)mv.push({a:'down',l:'stand',b:'straight',h:'fwd'});const d=(CE_SPEED.find(s=>s[0]===cfg.speed)||CE_SPEED[1])[2];
+ const bodyV=b=>({leanL:[0,0,.32],leanR:[0,0,-.32],back:[-.35,0,0],bow:[.75,0,0],turnL:[0,.8,0],turnR:[0,-.8,0]}[b]||[0,0,0]);
+ const headV=h=>({up:[-.45,0],down:[.45,0],left:[0,.7],right:[0,-.7]}[h]||[0,0]);
+ return function(p,t,c){const n=mv.length,tot=n*d,tt=t%tot,i=Math.floor(tt/d),u=ceEase(Math.min(1,(tt-i*d)/(d*.7))),A=mv[(i+n-1)%n],B=mv[i];
+  const ar=ceLerp(ceArmVals(A.a,1),ceArmVals(B.a,1),u),al=ceLerp(ceArmVals(A.a,-1),ceArmVals(B.a,-1),u),wig=CE_ARM[B.a]||{};
+  if(wig.wig)ar[4]+=Math.sin(t*9)*.45;if(wig.jab){const j=Math.sin(t*10);ar[0]=-1.57*(j>0?1:.5);al[0]=j>0?-.4:-1.5;al[3]=j>0?-1.9:-.2;}if(wig.sw){ar[0]=-1.6+Math.sin(t*5)*.9;al[0]=-1.6-Math.sin(t*5)*.9;al[2]=.3;}
+  p.armR.sh.rotation.set(ar[0],ar[1],ar[2]);p.armR.el.rotation.set(ar[3],0,ar[4]);p.armL.sh.rotation.set(al[0],al[1],al[2]);p.armL.el.rotation.set(al[3],0,al[4]);
+  const lg=ceLerp(CE_LEG[A.l]||CE_LEG.stand,CE_LEG[B.l]||CE_LEG.stand,u);p.legR.L.rotation.set(lg[0],0,-lg[1]);p.legR.kn.rotation.x=lg[2];p.legL.L.rotation.set(lg[3],0,-lg[4]);p.legL.kn.rotation.x=lg[5];
+  const crouch=(A.l==='crouch'?1-u:0)+(B.l==='crouch'?u:0);
+  const bv=ceLerp(bodyV(A.b),bodyV(B.b),u);p.torso.rotation.set(bv[0],bv[1],bv[2]);if(B.b==='shake')p.torso.rotation.y=Math.sin(t*14)*.25;
+  let hy=.95-crouch*.32;if(cfg.bounce)hy+=Math.abs(Math.sin(t*Math.PI/d))*.05;const lu=Math.min(1,(tt-i*d)/d);if(B.b==='jump')hy+=Math.sin(Math.PI*lu)*.45;p.hips.position.y=hy;p.hips.position.x=0;
+  p.hips.rotation.set(0,B.b==='spin'?Math.PI*2*ceEase(lu):0,0);
+  const hv=ceLerp(headV(A.h),headV(B.h),u);p.head.rotation.set(hv[0]+(B.h==='nod'?Math.sin(t*10)*.3:0),hv[1]+(B.h==='no'?Math.sin(t*10)*.45:0),0);
+  if(p.gun)p.gun.visible=false;ceFx(cfg.fx,c,t);};}
+/* effects only in a live match world */
+function ceFx(fx,c,t){if(!fx||fx==='none'||!c||!c.root||state!=='game'||!world||!c.root.parent)return;c._fxT=c._fxT||0;if(t<c._fxT-.05||t-c._fxT>2)c._fxT=t;if(t<c._fxT)return;c._fxT=t+(fx==='lightning'?1.2:.12);
+ const o=c.root.position,R=(a,b)=>a+Math.random()*(b-a);
+ if(fx==='lightning'){const top=new V3(o.x+R(-1,1),o.y+14,o.z+R(-1,1)),bot=new V3(o.x,o.y+.2,o.z);tracer(top,bot,0x9fe0ff);puff(o.x,o.y+.3,o.z,{life:.4,size:2,color:0xbfe8ff,add:1});if(c===P.char)SND.tone(90,.25,'sawtooth',.05,40);return;}
+ const col={sparkle:()=>Math.random()<.5?0xffe680:0xffffff,confetti:()=>[0xe8303a,0x5fe08a,0x1c9ad8,0xffd23f,0xa060ff][Math.floor(Math.random()*5)],hearts:()=>Math.random()<.5?0xff5aa0:0xff2a6a,fire:()=>Math.random()<.5?0xff7a20:0xffc040,smoke:()=>0x9aa0a8,money:()=>Math.random()<.6?0xffd23f:0x5fe08a}[fx];if(!col)return;
+ const n=fx==='confetti'||fx==='money'?3:2;for(let k=0;k<n;k++){if(fx==='confetti'||fx==='money')puff(o.x+R(-1,1),o.y+R(2.2,3),o.z+R(-1,1),{life:1.2,size:.18,vy:-1.2,color:col(),add:1});
+  else if(fx==='fire'||fx==='smoke')puff(o.x+R(-.35,.35),o.y+R(0,.4),o.z+R(-.35,.35),{life:.8,size:fx==='smoke'?.5:.3,vy:1.6,color:col(),add:fx==='fire'?1:0});
+  else puff(o.x+R(-.7,.7),o.y+R(.5,2.1),o.z+R(-.7,.7),{life:.7,size:fx==='hearts'?.22:.14,vy:.8,color:col(),add:1});}}
+function ceRegister(cfg){NEW_EMOTES[cfg.id]=ceMakeFn(cfg);if(cfg.id==='ce_tmp')return;let e=EMOTES.find(x=>x.id===cfg.id);if(!e){e={id:cfg.id,name:cfg.name,rar:'legendary',price:0,pack:'custom'};EMOTES.push(e);}e.name=cfg.name;}
+function ceInit(){for(const c of ceSave()){ceRegister(c);if(!SAVE.emotes.includes(c.id))SAVE.emotes.push(c.id);}}
+var CE={edit:null,editId:null,timer:0,t:0,sel:0,remote:{},sentT:0};
+/* ---------- the Emote Studio window ---------- */
+function ceCss(){if($('#ceCss'))return;const st=document.createElement('style');st.id='ceCss';st.textContent=`
+#ceModal{position:fixed;inset:0;z-index:70;background:rgba(4,8,16,.82);display:flex;align-items:center;justify-content:center}
+#ceModal .cebox{width:min(1100px,96vw);height:min(720px,94vh);background:#101828;border-radius:18px;display:flex;overflow:hidden;border:2px solid #2a3a5a;color:#fff;font-family:system-ui}
+#ceModal .cel{width:38%;min-width:240px;background:radial-gradient(circle at 50% 40%,#3a2a5a,#0a0e18);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:8px}
+#ceModal .cel img{width:100%;max-height:70%;object-fit:contain}
+#ceModal .cer{flex:1;overflow-y:auto;padding:16px 18px}
+#ceModal h4{margin:14px 0 6px;font:800 15px system-ui;letter-spacing:1px;color:#ffb0e0;text-transform:uppercase}
+#ceModal .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#ceModal .ch{padding:6px 10px;border-radius:9px;background:#1e2840;border:2px solid transparent;cursor:pointer;font-size:13px;color:#fff}
+#ceModal .ch.on{border-color:#ffd23f;background:#2e3a58}
+#ceModal .mv{padding:8px 10px;border-radius:10px;background:#1e2840;border:2px solid transparent;cursor:pointer;font-size:12px;color:#fff;min-width:70px;text-align:center}
+#ceModal .mv.on{border-color:#ff5aa0;background:#3a2250}
+#ceModal input[type=text]{background:#0a0e18;border:2px solid #2a3a5a;color:#fff;border-radius:8px;padding:7px 9px;font-size:15px;width:min(320px,100%)}`;document.head.appendChild(st);}
+function ceOpen(id){ceCss();if(id){const s=ceSave().find(x=>x.id===id);if(!s)return;CE.edit=JSON.parse(JSON.stringify(s));CE.editId=id;CE.edit.id='ce_tmp';}else{if(ceSave().length>=CE_MAX){toast(`You can have up to ${CE_MAX} custom emotes — edit or delete one`);return;}CE.edit=ceNewCfg();CE.editId=null;}
+ CE.sel=0;CE.t=0;let m=$('#ceModal');if(m)m.remove();m=document.createElement('div');m.id='ceModal';document.body.appendChild(m);ceRender();m.addEventListener('pointerdown',e=>{if(e.target===m)ceClose();});
+ clearInterval(CE.timer);CE.timer=setInterval(ceTick,85);}
+function ceClose(){clearInterval(CE.timer);const m=$('#ceModal');if(m)m.remove();CE.edit=null;delete NEW_EMOTES.ce_tmp;}
+function ceTick(){const im=$('#cePrev');if(!im||!CE.edit){clearInterval(CE.timer);return;}CE.t+=.085;try{if(!CE.pc||CE.pcSkin!==SAVE.skin){CE.pc=buildCharacter(SAVE.skin);addAcc(CE.pc);CE.pcSkin=SAVE.skin;}initThumbScene();const c=CE.pc;c.root.rotation.y=.35;animChar(c,0,{speed:0,emote:'ce_tmp',emoteT:CE.t});thumbScene.add(c.root);
+ thumbCam.position.set(0,1.15,3.6);thumbCam.lookAt(0,1.1,0);im.src=snap(thumbScene,thumbCam,360,440,30);thumbScene.remove(c.root);restoreFrame();}catch(e){}}
+function ceRender(){const e=CE.edit,m=$('#ceModal');if(!m||!e)return;ceRegister(e);const scroll=$('#ceModal .cer')?$('#ceModal .cer').scrollTop:0;const mv=e.moves[CE.sel]||e.moves[0],isNew=!CE.editId;
+ const ch=(on,attr,lab)=>`<button class="ch${on?' on':''}" ${attr}>${lab}</button>`,lab=(L,k)=>(L.find(x=>x[0]===k)||['',k])[1];
+ m.innerHTML=`<div class="cebox"><div class="cel"><div style="font:900 26px 'Barlow Condensed',Impact,sans-serif;letter-spacing:1px">💃 EMOTE STUDIO</div><img id="cePrev" alt="">
+  <div style="font-size:12.5px;opacity:.75;text-align:center">${isNew?`Creating a new emote costs ⚡${CE_PRICE.toLocaleString()}`:'Editing your emote is free'}</div>
+  ${isNew&&SAVE.volts<CE_PRICE?`<div style="font-size:13px;color:#ff8a8a;text-align:center;font-weight:700">You have ⚡${SAVE.volts.toLocaleString()} — you need ⚡${(CE_PRICE-SAVE.volts).toLocaleString()} more</div>`:''}
+  <div class="row" style="justify-content:center"><button class="btn" id="ceCancel">Cancel</button><button class="btn y" id="ceSaveB">${isNew?`Create · ⚡${CE_PRICE/1e9}B`:'Save changes'}</button></div></div>
+ <div class="cer"><h4>Name</h4><input type="text" id="ceName" maxlength="20" value="${esc(e.name)}">
+  <h4>Moves <small style="opacity:.6;text-transform:none">(your emote plays these in order, then loops)</small></h4>
+  <div class="row">${e.moves.map((x,i)=>`<div class="mv${i===CE.sel?' on':''}" data-sel="${i}"><b>Move ${i+1}</b><br>${lab(CE_ARMS,x.a)}</div>`).join('')}${e.moves.length<CE_MOVES?`<button class="ch" data-mvadd="1">➕ Add move</button>`:''}</div>
+  <div class="row" style="margin-top:6px">${e.moves.length>1?ch(0,'data-mvdel="1"','🗑️ Remove move '+(CE.sel+1)):''}${ch(0,'data-mvdup="1"','📄 Copy move')}${CE.sel>0?ch(0,'data-mvl="1"','◀ Move earlier'):''}${CE.sel<e.moves.length-1?ch(0,'data-mvr="1"','Move later ▶'):''}</div>
+  <h4>Move ${CE.sel+1} · Arms</h4><div class="row">${CE_ARMS.map(([k,l])=>ch(mv.a===k,`data-p="a:${k}"`,l)).join('')}</div>
+  <h4>Move ${CE.sel+1} · Legs</h4><div class="row">${CE_LEGS.map(([k,l])=>ch(mv.l===k,`data-p="l:${k}"`,l)).join('')}</div>
+  <h4>Move ${CE.sel+1} · Body</h4><div class="row">${CE_BODY.map(([k,l])=>ch(mv.b===k,`data-p="b:${k}"`,l)).join('')}</div>
+  <h4>Move ${CE.sel+1} · Head</h4><div class="row">${CE_HEAD.map(([k,l])=>ch(mv.h===k,`data-p="h:${k}"`,l)).join('')}</div>
+  <h4>Speed</h4><div class="row">${CE_SPEED.map(([k,l])=>ch(e.speed===k,`data-g="speed:${k}"`,l)).join('')}${ch(e.bounce,'data-g="bounce:t"','🎵 Bounce '+(e.bounce?'on':'off'))}</div>
+  <h4>Effect <small style="opacity:.6;text-transform:none">(shows in matches)</small></h4><div class="row">${CE_FX.map(([k,l])=>ch(e.fx===k,`data-g="fx:${k}"`,l)).join('')}</div>
+  <div style="height:30px"></div></div></div>`;
+ $('#ceModal .cer').scrollTop=scroll;ceWire();}
+function ceWire(){const e=CE.edit,q=s=>$$('#ceModal '+s),re=()=>{CE.t=0;ceRender();};
+ $('#ceCancel').onclick=ceClose;$('#ceSaveB').onclick=ceCommit;const nm=$('#ceName');nm.oninput=()=>{e.name=nm.value;};nm.addEventListener('keydown',ev=>ev.stopPropagation());
+ q('[data-sel]').forEach(b=>b.onclick=()=>{CE.sel=+b.dataset.sel;ceRender();});
+ q('[data-mvadd]').forEach(b=>b.onclick=()=>{e.moves.push({a:'down',l:'stand',b:'straight',h:'fwd'});CE.sel=e.moves.length-1;re();});
+ q('[data-mvdup]').forEach(b=>b.onclick=()=>{if(e.moves.length>=CE_MOVES){toast(`Up to ${CE_MOVES} moves`);return;}e.moves.splice(CE.sel+1,0,{...e.moves[CE.sel]});CE.sel++;re();});
+ q('[data-mvdel]').forEach(b=>b.onclick=()=>{e.moves.splice(CE.sel,1);CE.sel=Math.max(0,CE.sel-1);re();});
+ q('[data-mvl]').forEach(b=>b.onclick=()=>{const i=CE.sel;[e.moves[i-1],e.moves[i]]=[e.moves[i],e.moves[i-1]];CE.sel--;re();});
+ q('[data-mvr]').forEach(b=>b.onclick=()=>{const i=CE.sel;[e.moves[i+1],e.moves[i]]=[e.moves[i],e.moves[i+1]];CE.sel++;re();});
+ q('[data-p]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.p.split(':');e.moves[CE.sel][k]=v;re();});
+ q('[data-g]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.g.split(':');if(v==='t')e[k]=!e[k];else e[k]=v;re();});}
+function ceCommit(){const e=CE.edit;if(!e)return;e.name=(cleanText(e.name).slice(0,20)||'My Emote');if(typeof csLocked==='function'&&csLocked(e.name)&&!SAVE.csPw){toast('🔒 That word needs the password (set it in the Skin Studio)');return;}
+ const finish=id=>{const cfg=JSON.parse(JSON.stringify(e));cfg.id=id;const L=ceSave(),i=L.findIndex(s=>s.id===id);if(i>=0)L[i]=cfg;else L.push(cfg);ceRegister(cfg);if(!SAVE.emotes.includes(id))SAVE.emotes.push(id);
+  try{THUMB.emotes[id]=charThumb(SAVE.skin,id,.9,'legendary');}catch(x){}persist();ceClose();SND.buy();lobby.emote=id;lobby.emoteT=0;renderLobbyUI();toast(`💃 ${cfg.name} — saved! Find it in your emote wheel (B)`,3000);};
+ if(CE.editId){finish(CE.editId);return;}
+ if(SAVE.volts<CE_PRICE){toast(`Need ⚡${(CE_PRICE-SAVE.volts).toLocaleString()} more Volts`);return;}
+ confirmBox('Create this emote?',`This costs ⚡${CE_PRICE.toLocaleString()} Volts. You have ⚡${SAVE.volts.toLocaleString()}.`,()=>{if(SAVE.volts<CE_PRICE)return;SAVE.volts-=CE_PRICE;finish('ce_'+Date.now().toString(36));});}
+/* ---------- shop card + locker list ---------- */
+function ceShopCard(){const host=$('#shopSkins');if(!host)return;let el=$('#ceShop');if(!el){const a=$('#csShop')||host;a.insertAdjacentHTML('afterend','<div id="ceShop"></div>');el=$('#ceShop');}
+ el.innerHTML=`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0 4px;padding:16px 18px;border-radius:18px;background:linear-gradient(120deg,#2a0a30 0%,#7a1a5a 50%,#ffb020 100%);border:3px solid #ffb0e0;box-shadow:0 8px 30px #ff5aa055">
+  <div style="font-size:70px">💃</div><div style="flex:1;min-width:220px"><div style="font:900 12px system-ui;letter-spacing:3px;opacity:.8">MAKE YOUR OWN</div><div style="font:900 34px 'Barlow Condensed',Impact,sans-serif;line-height:1">EMOTE STUDIO</div>
+  <div style="font:600 14.5px system-ui;margin:6px 0 8px;opacity:.95">Build up to ${CE_MOVES} moves — arms, legs, body, head · spins, jumps, kicks · pick the speed · add sparkles, lightning, confetti, fire & more · friends see it online</div>
+  <button class="btn y" id="ceOpenB" style="font-size:18px">Open Studio · ⚡${CE_PRICE.toLocaleString()} per emote</button></div></div>`;
+ $('#ceOpenB').onclick=ev=>{ev.stopPropagation();ceOpen();};}
+function ceLocker(){const host=$('#lockerEmotes');if(!host)return;let el=$('#ceLocker');if(!el){host.insertAdjacentHTML('beforebegin','<div id="ceLocker"></div>');el=$('#ceLocker');}const L=ceSave();
+ el.innerHTML=L.length?`<div style="margin:6px 0 10px;padding:10px;border-radius:12px;background:#2a1240"><b>💃 My custom emotes</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${L.map(s=>`<span style="display:inline-flex;gap:4px;align-items:center;background:#1e2840;border-radius:10px;padding:4px 6px"><b style="font-size:14px;padding:0 4px">${esc(s.name)}</b><button class="btn" data-cep="${s.id}" style="padding:3px 8px;font-size:12px">▶ Play</button><button class="btn" data-cex="${s.id}" style="padding:3px 8px;font-size:12px">✏️ Edit</button><button class="btn" data-ced="${s.id}" style="padding:3px 7px;font-size:12px">🗑️</button></span>`).join('')}</div></div>`:'';
+ $$('#ceLocker [data-cep]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();lobby.emote=b.dataset.cep;lobby.emoteT=0;});
+ $$('#ceLocker [data-cex]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();ceOpen(b.dataset.cex);});
+ $$('#ceLocker [data-ced]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.ced,s=ceSave().find(x=>x.id===id);confirmBox('Delete '+s.name+'?','This custom emote will be gone for good. No refund.',()=>{SAVE.customEmotes=ceSave().filter(x=>x.id!==id);SAVE.emotes=SAVE.emotes.filter(x=>x!==id);const i=EMOTES.findIndex(x=>x.id===id);if(i>=0)EMOTES.splice(i,1);persist();renderLobbyUI();toast('Deleted');});});}
+{const _rlE=renderLobbyUI;renderLobbyUI=function(){const r=_rlE.apply(this,arguments);try{ceShopCard();ceLocker();}catch(e){console.warn(e);}return r;};}
+addEventListener('keydown',e=>{if($('#ceModal')&&e.code==='Escape')ceClose();},true);
+/* ---------- online: other players see your custom emote ---------- */
+function ceNetCfg(id){if(!id||!id.startsWith('ce_'))return null;const now=Date.now();if(now-CE.sentT<1500)return null;const c=ceSave().find(s=>s.id===id);if(!c)return null;CE.sentT=now;return c;}
+function ceIngest(c){if(!c||typeof c!=='object'||typeof c.id!=='string'||!/^ce_[a-z0-9]{1,16}$/.test(c.id)||ceSave().some(s=>s.id===c.id))return;const k=L=>L.map(x=>x[0]),ok=(v,L,d)=>k(L).includes(v)?v:d;
+ const s={id:c.id,name:cleanText(String(c.name||'')).slice(0,20),speed:ok(c.speed,CE_SPEED,'normal'),bounce:!!c.bounce,fx:ok(c.fx,CE_FX,'none'),moves:(Array.isArray(c.moves)?c.moves:[]).slice(0,CE_MOVES).map(m=>({a:ok(m&&m.a,CE_ARMS,'down'),l:ok(m&&m.l,CE_LEGS,'stand'),b:ok(m&&m.b,CE_BODY,'straight'),h:ok(m&&m.h,CE_HEAD,'fwd')}))};
+ const sig=JSON.stringify(s);if(CE.remote[s.id]===sig)return;CE.remote[s.id]=sig;NEW_EMOTES[s.id]=ceMakeFn(s);}
+ceInit();
 
 
 }

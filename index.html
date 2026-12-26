@@ -1732,7 +1732,7 @@ function renderLobbyUI(){$('#volts').textContent=SAVE.volts;makeThumbs();
  $('#lockerEmotes').innerHTML=EMOTES.filter(e=>SAVE.emotes.includes(e.id)).map(e=>itemCard(e,{owned:1,kind:'emote'})).join('');
  $('#lockerPets').innerHTML=`<div class="item${!SAVE.pet?' eq':''}" data-id="" data-kind="pet" style="background:#111"><div class="sw" style="background:radial-gradient(circle at 50% 35%,#55555555,#121828 70%)"></div><b>No pet</b><span>${!SAVE.pet?'Equipped':'Tap to equip'}</span></div>`+Object.entries(PETS).filter(([k])=>SAVE.pets.includes(k)).map(([k,p])=>petCard(k,p,{eq:SAVE.pet===k})).join('');
  const sp2=Object.entries(PETS).filter(([k,p])=>!SAVE.pets.includes(k)&&!p.pass);$('#shopPets').innerHTML=sp2.length?sp2.map(([k,p])=>petCard(k,p,{price:1})).join(''):'<p style="opacity:.7">You own every shop pet!</p>';
- const ss=SKINS.filter(s=>!SAVE.skins.includes(s.id)&&!s.pass),se=EMOTES.filter(e=>!SAVE.emotes.includes(e.id)&&!e.pass);
+ const ss=SKINS.filter(s=>!SAVE.skins.includes(s.id)&&!s.pass&&!s.pack),se=EMOTES.filter(e=>!SAVE.emotes.includes(e.id)&&!e.pass&&!e.pack);
  renderChallenges();renderPass();renderStats();
  $('#shopSkins').innerHTML=ss.length?ss.map(s=>itemCard(s,{price:1,kind:'skin'})).join(''):'<p style="opacity:.7">You own every outfit!</p>';
  $('#shopEmotes').innerHTML=se.length?se.map(e=>itemCard(e,{price:1,kind:'emote'})).join(''):'<p style="opacity:.7">You own every emote!</p>';
@@ -8112,6 +8112,56 @@ const bzFmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}.
  $('#modeOpts').innerHTML=`<p style="opacity:.85;margin:10px 0 4px;font-size:16px">🤖 Bots swarm you in waves. Take them all down before time runs out. <b>Infinite ammo</b> — never reload. Go down and you're back in 2 seconds.</p><h3>Bots</h3><div class="opts">${op('bzN',100,'100 bots')}${op('bzN',200,'200 bots')}</div><h3>Time limit</h3><div class="opts">${op('bzT',3,'3 min')}${op('bzT',5,'5 min')}${op('bzT',10,'10 min')}</div><p style="opacity:.75">🏆 Best times — 100 bots: <b>${B['100']?bzFmt(B['100']):'—'}</b> · 200 bots: <b>${B['200']?bzFmt(B['200']):'—'}</b></p>`;
  $$('#modeOpts [data-bz]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.bz.split(':');c[k]=+v;renderModeModal();SND.ui();});};}
 {const _el2=enterLobby;enterLobby=function(){BZ.on=false;return _el2.apply(this,arguments);};}
+/* ================= THE CREATOR — white suit, gold vest/tie/shoes, white-and-gold mask, diamond STORMFALL chain, diamond STORMFALL watch, "THE CREATOR · ANDREW SANFORD" on the back. Sold only in the CREATOR PACK (outfit + emote) for ⚡20,000,000. Original design. ================= */
+const CREATOR_PRICE=20000000;
+function crTex(draw,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
+const CRM={};function crMats(){if(CRM.gold)return CRM;Object.assign(CRM,{gold:new THREE.MeshStandardMaterial({color:0xf0c255,metalness:.55,roughness:.3,emissive:0x6a4510,emissiveIntensity:.6}),white:new THREE.MeshStandardMaterial({color:0xf6f6f2,roughness:.45,metalness:.05}),
+ dia:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x9fdfff,emissiveIntensity:.55,metalness:.9,roughness:.05}),eye:new THREE.MeshStandardMaterial({color:0x0a1030,emissive:0x2040a0,emissiveIntensity:.5,roughness:.05,metalness:.6}),
+ pend:new THREE.MeshStandardMaterial({map:crTex((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff6c8');gr.addColorStop(1,'#d9a832');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#ffffff';for(let i=0;i<46;i++){g.beginPath();g.arc(8+((i*37)%(w-16)),6+((i*23)%(h-12)),2.2,0,7);g.fill();}g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#2a1a04';g.font='900 50px Arial Black,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('STORMFALL',w/2,h/2+2);},320,90),metalness:.6,roughness:.25,emissive:0x302010,emissiveIntensity:.4}),
+ face:new THREE.MeshStandardMaterial({map:crTex((g,w,h)=>{const cx=w/2,cy=h/2;g.fillStyle='#0b1a3a';g.beginPath();g.arc(cx,cy,w/2,0,7);g.fill();g.fillStyle='#fff';for(let i=0;i<24;i++){const a=i/24*6.283;g.beginPath();g.arc(cx+Math.cos(a)*w*.45,cy+Math.sin(a)*w*.45,5,0,7);g.fill();}g.strokeStyle='#ffd23f';g.lineWidth=5;g.beginPath();g.arc(cx,cy,w*.4,0,7);g.stroke();
+   g.fillStyle='#ffd23f';g.font='900 30px Arial Black,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('STORMFALL',cx,cy+4);g.lineWidth=4;g.strokeStyle='#ffd23f';g.beginPath();g.moveTo(cx,cy-12);g.lineTo(cx,cy-46);g.moveTo(cx,cy-12);g.lineTo(cx+30,cy-22);g.stroke();},200,200),metalness:.3,roughness:.15,emissive:0x101830,emissiveIntensity:.5}),
+ back:new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:crTex((g,w,h)=>{g.textAlign='center';g.textBaseline='middle';g.font='900 64px Arial Black,Impact,sans-serif';g.lineWidth=7;g.strokeStyle='#5a3a08';g.strokeText('THE CREATOR',w/2,h*.36);g.fillStyle='#e8b23a';g.fillText('THE CREATOR',w/2,h*.36);g.fillStyle='#b8902c';g.fillRect(w*.18,h*.56,w*.64,4);g.font='800 34px Arial,sans-serif';g.lineWidth=5;g.strokeText('ANDREW SANFORD',w/2,h*.72);g.fillStyle='#e8b23a';g.fillText('ANDREW SANFORD',w/2,h*.72);
+   g.font='26px Arial';g.fillText('⚡ made STORMFALL ⚡',w/2,h*.9);},512,256)})});return CRM;}
+/* mask: white full mask, gold right half split by a lightning edge, glossy dark eyes, gold rivets */
+NEWHEADS.creatormask=function(add,m){const M=crMats();add(sph(.135,22,16),M.white,0,.015,0,.98,1.12,1.04);
+ add(new THREE.SphereGeometry(.1375,22,16,Math.PI/2+.06,Math.PI-.06),M.gold,0,.015,0,.98,1.12,1.04);
+ const seam=add(box(.012,.27,.02),M.gold,.0,.015,.142);seam.rotation.x=-.05;
+ for(const s of[-1,1]){const e=add(sph(.034,12,10),M.eye,s*.052,.035,.121,1.4,.62,.55);e.rotation.z=s*-.25;const rim=add(new THREE.TorusGeometry(.036,.005,6,16),s>0?M.white:M.gold,s*.052,.035,.128,1.4,.65,1);rim.rotation.z=s*-.25;}
+ for(const [x,y] of[[-.1,.1],[-.12,.02],[-.1,-.07]]){add(sph(.011,6,6),M.white,x,y,.085);}add(box(.06,.012,.02),M.white,-.01,-.088,.13);};
+SKINS.push({id:'creator',name:'The Creator',rar:'legendary',price:CREATOR_PRICE,pack:'creator',c:{skin:0xe8b896,top:0xf6f6f2,pants:0xf6f6f2,vest:null,boots:0xe2b44a,gloves:0xe8b896,head:'creatormask',hc:0xf6f6f2,accent:0xe2b44a}});
+/* the suit: lapels, open jacket, gold tie, pocket square, cufflinks, diamond chain + STORMFALL pendant, STORMFALL watch, back lettering */
+{const _bcC=buildCharacter;buildCharacter=function(skinId,civ){const ch=_bcC(skinId,civ);if(skinId!=='creator'||!ch||!ch.p)return ch;try{const M=crMats(),t=ch.p.torso;
+ const jk=mesh(cyl(.2,.165,.36,16),M.white);jk.scale.z=.7;jk.position.y=.45;t.add(jk);for(const s of[-1,1]){const lap=mesh(box(.1,.3,.03),M.white);lap.position.set(s*.085,.47,.145);lap.rotation.z=s*.32;lap.rotation.y=s*.25;t.add(lap);const flap=mesh(box(.15,.16,.04),M.white);flap.position.set(s*.1,.22,.11);flap.rotation.z=s*.12;t.add(flap);}
+ const vf=mesh(box(.13,.3,.03),CRM.gold);vf.position.set(0,.45,.135);t.add(vf);for(const y of[.4,.33]){const vb=mesh(sph(.01,6,6),CRM.white);vb.position.set(.035,y,.152);t.add(vb);}const knot=mesh(box(.05,.045,.03),new THREE.MeshStandardMaterial({color:0xe0a830,metalness:.5,roughness:.3,emissive:0x5a3a08,emissiveIntensity:.6}));knot.position.set(0,.6,.152);t.add(knot);const tie=mesh(box(.045,.24,.018),knot.material);tie.position.set(0,.47,.158);t.add(tie);const tip=mesh(new THREE.ConeGeometry(.028,.05,4),knot.material);tip.position.set(0,.33,.158);tip.rotation.z=Math.PI;t.add(tip);
+ const ps=mesh(box(.07,.025,.02),M.gold);ps.position.set(-.11,.53,.15);t.add(ps);for(const y of[.4,.32]){const b=mesh(sph(.012,6,6),M.gold);b.position.set(.06,y,.15);t.add(b);}
+ /* diamond chain (not too big) */const chain=mesh(new THREE.TorusGeometry(.1,.011,6,36,Math.PI*1.1),M.dia);chain.position.set(0,.6,.115);chain.rotation.set(-.35,0,Math.PI+(Math.PI*1.1-Math.PI)/2*-1+Math.PI*-.05);t.add(chain);
+ for(let i=0;i<14;i++){const a=Math.PI+.05+i/13*(Math.PI-.1);const d=mesh(new THREE.OctahedronGeometry(.016,0),M.dia,false);d.position.set(Math.cos(a)*.1,.6+Math.sin(a)*.1*.94-.0,.118-Math.sin(a)*.035);t.add(d);}
+ const pend=mesh(box(.13,.037,.008),[M.dia,M.dia,M.dia,M.dia,M.pend,M.dia]);pend.position.set(0,.485,.172);pend.rotation.x=-.12;t.add(pend);
+ /* watch on the left wrist */const el=ch.p.armL.el;const band=mesh(new THREE.TorusGeometry(.05,.013,8,20),M.gold);band.position.y=-.24;band.rotation.x=Math.PI/2;el.add(band);const bez=mesh(cyl(.042,.042,.016,20),M.dia);bez.position.set(.052,-.24,0);bez.rotation.z=Math.PI/2;el.add(bez);
+ const face=mesh(new THREE.CircleGeometry(.036,24),M.face,false);face.position.set(.061,-.24,0);face.rotation.y=Math.PI/2;el.add(face);
+ for(const a of[ch.p.armL.el,ch.p.armR.el]){const cuf=mesh(cyl(.055,.055,.035,12),M.white);cuf.position.y=-.24;a.add(cuf);const cl=mesh(box(.02,.02,.02),M.gold);cl.position.set(0,-.24,.055);a.add(cl);}
+ /* back lettering */const bk=mesh(new THREE.PlaneGeometry(.36,.18),M.back,false);bk.position.set(0,.46,-.142);bk.rotation.y=Math.PI;t.add(bk);
+ /* a little sparkle that follows the outfit */const sp=new THREE.PointLight(0xfff0c0,.35,1.4);sp.position.set(0,.55,.35);t.add(sp);}catch(e){console.warn(e);}return ch;};}
+/* emote: The Creator — arms crossed, a cool nod, then he checks the STORMFALL watch */
+EMOTES.push({id:'creator_flex',name:'The Creator',rar:'legendary',price:CREATOR_PRICE,pack:'creator'});
+NEW_EMOTES.creator_flex=function(p,t){const c=t%4,look=c>2.6&&c<3.8;const s=Math.sin(t*2);
+ if(!look){p.armL.sh.rotation.set(-1.15,0,-.85);p.armR.sh.rotation.set(-1.05,0,.85);p.armL.el.rotation.set(-1.45,0,0);p.armR.el.rotation.set(-1.55,0,0);p.head.rotation.set(-.08+(c<1?Math.max(0,Math.sin(t*6))*.14:0),s*.2,0);}
+ else{const k=Math.min(1,(c-2.6)*4);p.armL.sh.rotation.set(-1.3*k,0,-.5*k);p.armL.el.rotation.set(-1.6*k,0,0);p.armR.sh.rotation.set(-.15,0,.1);p.armR.el.rotation.set(-.3,0,0);p.head.rotation.set(.4*k,-.25*k,0);}
+ p.hips.position.y=.95;p.torso.rotation.y=Math.sin(t*1.2)*.06;p.legL.L.rotation.z=.07;p.legR.L.rotation.z=-.07;};
+/* ---------- CREATOR PACK in the Item Shop ---------- */
+function creatorOwned(){return SAVE.skins.includes('creator')&&SAVE.emotes.includes('creator_flex');}
+function renderCreatorPack(){const host=$('#shopSkins');if(!host)return;let el=$('#creatorPack');if(!el){host.insertAdjacentHTML('beforebegin','<div id="creatorPack"></div>');el=$('#creatorPack');const h3=el.previousElementSibling;if(h3&&h3.tagName==='H3'&&/Outfits/.test(h3.textContent))h3.before(el);}
+ const own=creatorOwned(),img=THUMB.skins&&THUMB.skins.creator;
+ el.innerHTML=`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0 18px;padding:16px 18px;border-radius:18px;background:linear-gradient(120deg,#fffdf4 0%,#f1e2b4 45%,#d9a832 100%);color:#2a1a04;border:3px solid #ffe9a0;box-shadow:0 8px 30px #d9a83255,inset 0 0 30px #fff8">
+  ${img?`<img src="${img}" style="width:150px;height:150px;object-fit:cover;border-radius:14px;background:radial-gradient(#fff,#e8d6a0)">`:''}<div style="flex:1;min-width:220px"><div style="font:900 12px system-ui;letter-spacing:3px;opacity:.7">👑 LEGENDARY PACK</div><div style="font:900 34px 'Barlow Condensed',Impact,sans-serif;line-height:1">THE CREATOR PACK</div>
+  <div style="font:600 15px system-ui;margin:6px 0 8px">Includes: <b>The Creator</b> outfit (white suit, gold tie & shoes, white-and-gold mask, diamond STORMFALL chain, diamond STORMFALL watch, "THE CREATOR · ANDREW SANFORD" on the back) + <b>The Creator</b> emote.</div>
+  ${own?'<button class="btn" disabled style="opacity:.8">✓ Owned</button>':`<button class="btn y" id="creatorBuy" style="font-size:18px">Buy pack · ⚡${CREATOR_PRICE.toLocaleString()}</button>`}</div></div>`;
+ const b=$('#creatorBuy');if(b)b.onclick=e=>{e.stopPropagation();SND.resume&&SND.resume();if(SAVE.volts<CREATOR_PRICE){toast(`Need ⚡${(CREATOR_PRICE-SAVE.volts).toLocaleString()} more Volts`);return;}
+  confirmBox('Buy The Creator Pack?',`This costs ⚡${CREATOR_PRICE.toLocaleString()} Volts. You have ⚡${SAVE.volts.toLocaleString()}.`,()=>{SAVE.volts-=CREATOR_PRICE;if(!SAVE.skins.includes('creator'))SAVE.skins.push('creator');if(!SAVE.emotes.includes('creator_flex'))SAVE.emotes.push('creator_flex');SAVE.skin='creator';persist();SND.buy();refreshLobbyChar();renderLobbyUI();lobby.emote='creator_flex';lobby.emoteT=0;toast('👑 The Creator Pack unlocked!');},img);};}
+{const _rlC=renderLobbyUI;renderLobbyUI=function(){const r=_rlC.apply(this,arguments);try{renderCreatorPack();}catch(e){console.warn(e);}return r;};}
+{const _rfC=refundSkin;refundSkin=function(id){if(id==='creator'){toast('Packs can’t be refunded');return;}return _rfC(id);};}
+/* the Creator look is yours alone: bots never wear it */
+{const _mbC=makeBot;makeBot=function(o){if(o&&o.skin==='creator'){const ok=SKINS.filter(s=>!s.pack&&!s.pass);o.skin=pick(ok).id;}return _mbC(o);};}
 
 
 }

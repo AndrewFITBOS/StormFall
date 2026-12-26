@@ -8264,6 +8264,28 @@ function renderDrip(){const host=$('#lockerSkins');if(!host)return;let el=$('#lo
 {const _rlC=renderLobbyUI;renderLobbyUI=function(){const r=_rlC.apply(this,arguments);try{if(SAVE.skins.includes('creator'))grantPack();renderCreatorPack();renderDrip();}catch(e){console.warn(e);}return r;};}
 {const _rfC=refundSkin;refundSkin=function(id){if(id==='creator'){toast('Packs can’t be refunded');return;}return _rfC(id);};}
 {const _mbC=makeBot;makeBot=function(o){if(o&&(o.skin==='creator'||CR_VAR[o.skin])){const ok=SKINS.filter(s=>!s.pack&&!s.pass);o.skin=pick(ok).id;}return _mbC(o);};}
+/* ---------- Lobby emotes: press B in the lobby to open the emote wheel and dance there ---------- */
+(()=>{
+ const w=document.createElement('div');w.id='lbEmoteWheel';w.className='hidden';
+ w.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(8,12,22,.92);border-radius:16px;padding:16px;display:grid;grid-template-columns:repeat(4,'+(IS_TOUCH?92:120)+'px);gap:8px;z-index:60;pointer-events:auto';
+ document.body.appendChild(w);
+ let open=false,page=0;
+ const own=()=>EMOTES.filter(x=>SAVE.emotes.includes(x.id));
+ const draw=()=>{const o=own(),pages=Math.ceil(o.length/8)||1;w.innerHTML=o.slice(page*8,page*8+8).map((x,i)=>`<div data-k="${i+1}" style="background:#1e2840;border-radius:10px;padding:12px 6px;text-align:center;font-size:16px;cursor:pointer"><b style="display:block;color:var(--a);font-size:22px">${i+1}</b>${x.name}</div>`).join('')+(pages>1?`<div data-k="9" style="grid-column:1/-1;background:#1e2840;border-radius:10px;padding:10px;text-align:center;cursor:pointer"><b style="color:var(--a)">9</b> ▶ More emotes (page ${page+1}/${pages})</div>`:'')+`<div data-k="x" style="grid-column:1/-1;opacity:.7;text-align:center;padding:8px;cursor:pointer">${IS_TOUCH?'Tap an emote · tap here to close':'Press a number · B to close'}</div>`;};
+ const show=on=>{open=on;if(on){page=0;draw();}w.classList.toggle('hidden',!on);};
+ const choose=k=>{if(k==='x'){show(false);return;}if(k==='9'){const n=Math.ceil(own().length/8);if(n>1){page=(page+1)%n;draw();}return;}const em=own()[page*8+(+k)-1];if(em&&lobby.char){lobby.emote=em.id;lobby.emoteT=0;}show(false);};
+ const modalOpen=()=>[...document.querySelectorAll('.modal')].some(m=>!m.classList.contains('hidden'));
+ addEventListener('keydown',e=>{if(state!=='lobby'){if(open)show(false);return;}if(e.repeat||(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)))return;
+  if(e.code==='KeyB'){if(!open&&modalOpen())return;show(!open);e.preventDefault();return;}
+  if(open&&/^Digit[1-9]$/.test(e.code)){choose(e.code.slice(5));e.preventDefault();}
+  else if(open&&e.code==='Escape')show(false);});
+ w.addEventListener('pointerdown',e=>{const d=e.target.closest('[data-k]');if(!d)return;e.preventDefault();e.stopPropagation();choose(d.dataset.k);});
+ // phones have no B key: a small emote button in the lobby
+ if(IS_TOUCH){const b=document.createElement('button');b.id='lbEmoteBtn';b.textContent='🕺';b.title='Emotes';b.style.cssText='position:fixed;right:14px;bottom:110px;z-index:55;width:54px;height:54px;border-radius:50%;border:0;background:rgba(20,28,48,.85);color:#fff;font-size:26px;display:none';document.body.appendChild(b);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();show(!open);});
+  setInterval(()=>{b.style.display=state==='lobby'?'block':'none';},500);}
+ {const _el=enterLobby;enterLobby=function(){show(false);return _el.apply(this,arguments);};}
+})();
 
 
 }

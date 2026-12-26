@@ -2009,11 +2009,11 @@ function clientRecv(m){if(!m||typeof m!=='object')return;
 function enterLobbyQuiet(){const keep=NET.inMatch;NET.inMatch=false;enterLobby();NET.inMatch=keep;}
 function netLeaveMatch(){if(!NET.inMatch)return;if(NET.host)netBroadcast({t:'hostlobby'});NET.inMatch=false;clearRemotes();if(NET.active)setTimeout(openMP,80);}
 /* ---------- remote players ---------- */
-function makeRemote(m){const r={id:m.id,isRemote:true,team:match&&match.cfg.vs?vsTeam(m.id):0,name:cleanName(m.n)||'Friend',skin:m.k,char:buildCharacter(SKINS.some(s=>s.id===m.k)?m.k:'ranger'),pos:new V3(...m.p),tp:new V3(...m.p),yaw:m.y||0,s:m,alive:true,shown:false,staticV:null,vehVis:null,vehKey:'',last:performance.now(),emT:0,em:null,glider:null,pending:false};
+function makeRemote(m){const r={id:m.id,isRemote:true,team:match&&match.cfg.vs?vsTeam(m.id):0,name:cleanName(m.n)||'Friend',skin:csKnown(m.k)?m.k:'_',char:buildCharacter(csKnown(m.k)?m.k:'ranger'),pos:new V3(...m.p),tp:new V3(...m.p),yaw:m.y||0,s:m,alive:true,shown:false,staticV:null,vehVis:null,vehKey:'',last:performance.now(),emT:0,em:null,glider:null,pending:false};
  world.dyn.add(r.char.root);NET.remotes.set(m.id,r);return r;}
 function dropRemoteVisual(r){if(r.char&&r.char.root.parent)r.char.root.parent.remove(r.char.root);if(r.vehVis&&r.vehVis.root.parent)r.vehVis.root.parent.remove(r.vehVis.root);if(r.staticV&&r.staticV.driver==='remote')r.staticV.driver=null;r.vehVis=null;r.staticV=null;}
-function applyRemote(m){if(!NET.inMatch||state!=='game'||!world||!Array.isArray(m.p))return;let r=NET.remotes.get(m.id);if(!r)r=makeRemote(m);
- if(m.k!==r.skin&&SKINS.some(s=>s.id===m.k)){if(r.char.root.parent)r.char.root.parent.remove(r.char.root);r.char=buildCharacter(m.k);r.skin=m.k;world.dyn.add(r.char.root);r.glider=null;}
+function applyRemote(m){if(!NET.inMatch||state!=='game'||!world||!Array.isArray(m.p))return;if(m.cs)try{csIngest(m.id,m.k,m.cs);}catch(e){}let r=NET.remotes.get(m.id);if(!r)r=makeRemote(m);
+ if(m.k!==r.skin&&csKnown(m.k)){if(r.char.root.parent)r.char.root.parent.remove(r.char.root);r.char=buildCharacter(m.k);r.skin=m.k;world.dyn.add(r.char.root);r.glider=null;}
  r.s=m;r.name=cleanName(m.n)||r.name;const _now=performance.now();r.tp.set(+m.p[0]||0,+m.p[1]||0,+m.p[2]||0);if(r.lastP){const ddt=(_now-r.last)/1000;if(ddt>.005&&ddt<.6){r.tv=r.tv||new V3();r.tv.lerp(new V3().subVectors(r.tp,r.lastP).divideScalar(ddt),.5);if(r.tv.length()>150)r.tv.set(0,0,0);}}r.lastP=(r.lastP||new V3()).copy(r.tp);r.last=_now;if(r.pos.distanceTo(r.tp)>60)r.pos.copy(r.tp);}
 function gotTime(m,fromFriend){if(state!=='game'||!match||match.mode!=='career')return;const d=+m.d||0;if(fromFriend){netBroadcast(m);}if(Math.abs((match.dayT||0)-d)>2||m.sl){match.dayT=d;if(typeof cycAcc!=='undefined')cycAcc=1;}if(m.sl&&m.sl!==cleanName(SAVE.name))toast(`☀️ ${cleanName(m.sl)} slept — good morning, everyone!`,3000);}
 function netTimeSleep(){if(NET.inMatch&&match&&match.mode==='career')netRelay({t:'tm',d:0,sl:cleanName(SAVE.name)});}
@@ -2054,6 +2054,7 @@ function netUpdate(dt){NET.acc+=dt;if(NET.acc>=1/20){NET.acc=0;sendState();}
 function sendState(){const v=P.veh;const m={t:'st',n:cleanName(SAVE.name),k:SAVE.skin,p:[+P.pos.x.toFixed(2),+P.pos.y.toFixed(2),+P.pos.z.toFixed(2)],y:+P.yaw.toFixed(3),pi:+camPitch.toFixed(2),sp:+Math.hypot(P.vel.x,P.vel.z).toFixed(1),
  ...(match&&match.race?{rp:+(match.race.fin!=null?1e6-match.race.fin:racerProgress(match.race.cp,match.race.lap,PE.pos)).toFixed(3),rf:match.race.fin}:{}),air:P.sky&&P.sky!=='ship'?P.sky:(!P.onGround&&!P.swim&&!P.veh?'jump':null),sw:P.swim?1:0,em:P.emote||null,dead:P.dead?1:0,ship:P.sky==='ship'?1:0,rd:typeof RIDE!=='undefined'&&RIDE.ride?[RIDE.ride.id,RIDE.ride.seat]:null,
  v:v?{si:v.si??-1,id:v.id,c:v.home.color,p:[+v.pos.x.toFixed(2),+v.pos.y.toFixed(2),+v.pos.z.toFixed(2)],h:+v.heading.toFixed(3),pt:+v.pitch.toFixed(3),r:+v.roll.toFixed(3),sp:+v.speed.toFixed(1),st:+v.steerVis.toFixed(2),ro:+(v.rotor||0).toFixed(2),th:+(v.throttle||0).toFixed(2)}:null};
+ try{if(typeof csNetCfg==='function'){const c=csNetCfg();if(c)m.cs=c;}}catch(e){}
  if(NET.host){m.id='host';netBroadcast(m);}else netSendHost(m);}
 function applyBots(m){if(!NET.inMatch||state!=='game'||!world||!match)return;
  if(m.s&&match.storm){const s=match.storm;[s.cx,s.cz,s.r,s.tx,s.tz,s.tr]=m.s;s.state=['wait','shrink','done'][m.s[6]]||'wait';s.timer=m.s[7];s.dmg=m.s[8];}
@@ -8363,7 +8364,7 @@ const CS_TONES=['#f6d2b8','#f0c8a8','#e0b090','#d9a07a','#c68e6a','#a8714f','#8d
 const hx=n=>'#'+(n>>>0).toString(16).padStart(6,'0').slice(-6),nx=s=>parseInt(String(s).replace('#',''),16);
 const csBases=()=>SKINS.filter(s=>!s.pack&&s.id!=='creator').slice(0,40);
 function csSave(){SAVE.customSkins??=[];return SAVE.customSkins;}
-function csFind(id){return id==='cs_tmp'?CS.edit:csSave().find(s=>s.id===id);}
+function csFind(id){return id==='cs_tmp'?CS.edit:(csSave().find(s=>s.id===id)||CS.remote[id]);}
 function csColor(base,v){return v==null?base:v;}
 function csComputeC(cfg){const B=(SKINS.find(s=>s.id===cfg.base)||SKINS[0]).c,c={...B};
  const one=x=>Array.isArray(x)?x[0]:x;
@@ -8375,7 +8376,7 @@ function csRegister(cfg){NPC[cfg.id]={c:csComputeC(cfg),name:cfg.name};delete ch
 function csNewCfg(base){const B=(SKINS.find(s=>s.id===base)||csBases()[0]).c,one=x=>Array.isArray(x)?x[0]:x;
  return{id:'cs_tmp',name:'My Skin',base:base||csBases()[0].id,skin:B.skin,top:one(B.top),pants:one(B.pants),vest:B.vest==null?false:B.vest,boots:B.boots,gloves:B.gloves||B.skin,hc:B.hc,accent:B.accent||0x4a90d9,head:B.head,camo:false,glow:false,
   logo:'0'.repeat(144),words:'',wordsAt:'back',wordC:0xffd23f,acc:{chain:'',watch:'',ring:false,grill:false},cape:false,capeC:0xc81e2a,pack:false,packC:0x2a3a4f,glasses:false};}
-var CS={edit:null,editId:null,thumbs:{},timer:0};
+var CS={edit:null,editId:null,thumbs:{},timer:0,remote:{},sentT:0};
 /* ---------- textures ---------- */
 function csLogoTex(str){const n=12,cv=document.createElement('canvas');cv.width=cv.height=96;const g=cv.getContext('2d');for(let i=0;i<n*n;i++){const k=parseInt(str[i]||'0',16);if(!k||!CS_PAL[k])continue;g.fillStyle=CS_PAL[k];g.fillRect((i%n)*8,Math.floor(i/n)*8,8,8);}
  const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;return t;}
@@ -8507,6 +8508,18 @@ function csLocker(){const host=$('#lockerSkins');if(!host)return;let el=$('#csLo
  $$('#csLocker [data-csd]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.csd,s=csFind(id);confirmBox('Delete '+s.name+'?','This custom skin will be gone for good. No refund.',()=>{SAVE.customSkins=csSave().filter(x=>x.id!==id);if(SAVE.skin===id){SAVE.skin='ranger';}persist();refreshLobbyChar();renderLobbyUI();toast('Deleted');});});}
 {const _rlS=renderLobbyUI;renderLobbyUI=function(){const r=_rlS.apply(this,arguments);try{if(SAVE.skin&&SAVE.skin.startsWith('cs_')&&!csFind(SAVE.skin))SAVE.skin='ranger';csShopCard();csLocker();}catch(e){console.warn(e);}return r;};}
 addEventListener('keydown',e=>{if($('#csModal')&&e.code==='Escape')csClose();},true);
+
+/* ---------- online: other players see your custom skin ---------- */
+function csKnown(id){return typeof id==='string'&&(SKINS.some(s=>s.id===id)||(id.startsWith('cs_')&&!!csFind(id)));}
+function csNetCfg(){if(!SAVE.skin||!SAVE.skin.startsWith('cs_'))return null;const now=Date.now();if(now-CS.sentT<2000)return null;const c=csSave().find(s=>s.id===SAVE.skin);if(!c)return null;CS.sentT=now;return c;}
+function csIngest(pid,id,c){if(typeof id!=='string'||!/^cs_[a-z0-9]{1,16}$/.test(id)||!c||typeof c!=='object')return;if(csSave().some(s=>s.id===id))return;
+ const num=(v,d)=>typeof v==='number'&&isFinite(v)?(v>>>0)&0xffffff:d,b=v=>!!v,base=SKINS.some(s=>s.id===c.base&&!s.pack)?c.base:'ranger';
+ const heads=CS_HEADS.map(h=>h[0]),acc=c.acc||{};const okA=(v,l)=>l.includes(v)?v:'';
+ const s={id,name:cleanText(String(c.name||'')).slice(0,20),base,skin:num(c.skin,0xc68e6a),top:num(c.top,0x2b3a4f),pants:num(c.pants,0x3d434b),vest:c.vest===false?false:num(c.vest,0x2a2f38),boots:num(c.boots,0x1a1a1a),gloves:num(c.gloves,0x222222),hc:num(c.hc,0x1f2a38),accent:num(c.accent,0x4a90d9),
+  head:heads.includes(c.head)?c.head:'cap',camo:b(c.camo),glow:b(c.glow),logo:/^[0-9a-b]{144}$/.test(c.logo||'')?c.logo:'0'.repeat(144),words:cleanText(String(c.words||'')).slice(0,18),wordsAt:c.wordsAt==='chest'?'chest':'back',wordC:num(c.wordC,0xffd23f),
+  acc:{chain:okA(acc.chain,['gold_chain','dia_chain']),watch:okA(acc.watch,['gold_watch','dia_watch']),ring:b(acc.ring),grill:b(acc.grill)},cape:b(c.cape),capeC:num(c.capeC,0xc81e2a),pack:b(c.pack),packC:num(c.packC,0x2a3a4f),glasses:b(c.glasses)};
+ const old=CS.remote[id],sig=JSON.stringify(s);if(old&&old._sig===sig)return;s._sig=sig;CS.remote[id]=s;delete charMatCache[id];
+ const r=NET.remotes&&NET.remotes.get(pid);if(r&&old)r.skin='_';}
 
 
 }

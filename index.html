@@ -8540,9 +8540,10 @@ function frMyInfo(){return{code:SAVE.fcode,name:frName(),skin:SAVE.skin,party:(N
 async function frStart(){if(FRS.peer||FRS.starting)return;FRS.starting=true;FRS.lastTry=Date.now();frSave();try{await loadPeerLib();}catch(e){FRS.err='Friends need an internet connection';FRS.starting=false;frRender();return;}
  const PC=PeerCtor();let peer;try{peer=new PC(FRPFX+SAVE.fcode,Object.assign({debug:0},window.__PEER_OPTS||{}));}catch(e){FRS.err='Friends can’t start in this browser';FRS.starting=false;return;}
  FRS.peer=peer;FRS.starting=false;
- peer.on('open',()=>{FRS.ready=true;FRS.err='';frRender();frProbeAll();});
+ peer.on('open',()=>{if(FRS.peer!==peer)return;const had=!!FRS.err;FRS.ready=true;FRS.err='';frRender();frProbeAll();if(had)toast('👥 Friends connected!',1800);});
  peer.on('connection',c=>{c.on('data',d=>frGot(c,d));c.on('error',()=>{});});
- peer.on('error',e=>{const t=e&&e.type;if(t==='unavailable-id'){FRS.err='Friends only work in one game tab at a time';FRS.ready=false;frRender();}else if(t==='network'||t==='server-error'||t==='socket-error'){FRS.err='Can’t reach the friends service right now';FRS.ready=false;frRender();}});
+ peer.on('error',e=>{if(FRS.peer!==peer)return;const t=e&&e.type,dup=t==='unavailable-id';if(dup||t==='network'||t==='server-error'||t==='socket-error'){FRS.err=dup?'STORMFALL is open in another tab or window — close it and Friends will connect by itself':'Can’t reach the friends service right now — trying again…';FRS.ready=false;
+  try{peer.destroy();}catch(x){}FRS.peer=null;FRS.lastTry=Date.now()-(dup?20000:15000);frRender();}});
  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});}
 /* send one message to a friend code; resolves with their reply (or null after a timeout) */
 function frSend(code,msg,wait=4500){return new Promise(res=>{if(!FRS.peer||!FRS.ready){res(null);return;}let done=false,c;const fin=v=>{if(done)return;done=true;try{c&&c.close();}catch(e){}res(v);};

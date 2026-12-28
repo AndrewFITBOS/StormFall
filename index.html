@@ -8369,7 +8369,7 @@ function csColor(base,v){return v==null?base:v;}
 function csComputeC(cfg){const B=(SKINS.find(s=>s.id===cfg.base)||SKINS[0]).c,c={...B};
  const one=x=>Array.isArray(x)?x[0]:x;
  for(const k of['skin','boots','gloves','hc','accent'])if(cfg[k]!=null)c[k]=cfg[k];
- for(const k of['top','pants']){if(cfg[k]!=null){const v=cfg[k];c[k]=cfg.camo?[v,new THREE.Color(v).multiplyScalar(.75).getHex(),new THREE.Color(v).multiplyScalar(.5).getHex(),new THREE.Color(v).lerp(new THREE.Color(0xffffff),.3).getHex()]:v;}}
+ for(const k of['top','pants']){if(cfg[k]!=null){const v=cfg[k];c[k]=Array.isArray(v)?v.slice():cfg.camo?[v,new THREE.Color(v).multiplyScalar(.75).getHex(),new THREE.Color(v).multiplyScalar(.5).getHex(),new THREE.Color(v).lerp(new THREE.Color(0xffffff),.3).getHex()]:v;}}
  if(cfg.vest===false)c.vest=null;else if(cfg.vest!=null)c.vest=cfg.vest;else c.vest=B.vest;
  if(cfg.head)c.head=cfg.head;c.size=B.size;c.bulk=B.bulk;delete c.glow;if(cfg.glow)c.glow=cfg.accent??B.accent;return c;}
 function csRegister(cfg){NPC[cfg.id]={c:csComputeC(cfg),name:cfg.name};delete charMatCache[cfg.id];}
@@ -8434,7 +8434,7 @@ function csOpen(id){csCss();if(id){const s=csFind(id);if(!s)return;CS.edit=JSON.
 function csClose(){const m=$('#csModal');if(m)m.remove();CS.edit=null;delete NPC.cs_tmp;delete charMatCache.cs_tmp;}
 function csPreview(){clearTimeout(CS.timer);CS.timer=setTimeout(()=>{const im=$('#csPrev');if(!im||!CS.edit)return;try{im.src=csThumb(CS.edit,420,520,CS.rot||.35);}catch(e){console.warn(e);}},90);}
 function csRender(){const e=CS.edit,m=$('#csModal');if(!m||!e)return;const scroll=$('#csModal .csr')?$('#csModal .csr').scrollTop:0;
- const ch=(on,attr,lab)=>`<button class="ch${on?' on':''}" ${attr}>${lab}</button>`;const col=(k,lab)=>`<label class="cl">${lab}<input type="color" data-col="${k}" value="${hx(e[k]??0)}"></label>`;
+ const ch=(on,attr,lab)=>`<button class="ch${on?' on':''}" ${attr}>${lab}</button>`;const col=(k,lab)=>`<label class="cl">${lab}<input type="color" data-col="${k}" value="${hx((Array.isArray(e[k])?e[k][0]:e[k])??0)}"></label>`;
  if(!CS.baseThumbs){CS.baseThumbs={};}const bases=csBases();
  const A=e.acc,isNew=!CS.editId,blocked=!csWordsOK();
  m.innerHTML=`<div class="csbox"><div class="csl"><div style="font:900 26px 'Barlow Condensed',Impact,sans-serif;letter-spacing:1px">🎨 SKIN STUDIO</div><img id="csPrev" alt="">
@@ -8443,7 +8443,8 @@ function csRender(){const e=CS.edit,m=$('#csModal');if(!m||!e)return;const scrol
   <div class="row" style="justify-content:center"><button class="btn" id="csCancel">Cancel</button><button class="btn y" id="csSaveB" ${blocked?'disabled style="opacity:.5"':''}>${isNew?`Create · ⚡${(CS_PRICE/1e9)}B`:'Save changes'}</button></div></div>
  <div class="csr">
   <h4>Name</h4><input type="text" id="csName" maxlength="20" value="${String(e.name).replace(/"/g,'&quot;')}">
-  <h4>1 · Pick a character <small style="opacity:.6;text-transform:none">(${bases.length} to choose from)</small></h4><div class="bases">${bases.map(b=>`<div class="ch${e.base===b.id?' on':''}" data-base="${b.id}">${THUMB.skins&&THUMB.skins[b.id]?`<img src="${THUMB.skins[b.id]}">`:''}${b.name}</div>`).join('')}</div>
+  <h4>1 · Start from a skin — or from scratch <small style="opacity:.6;text-transform:none">(${bases.length} skins to choose from)</small></h4><div class="bases"><div class="ch${e.scratch?' on':''}" data-scratch="1"><div style="height:70px;display:flex;align-items:center;justify-content:center;font-size:40px;background:#0a0e18;border-radius:6px">⬜</div>Start from scratch</div>${bases.map(b=>`<div class="ch${e.base===b.id&&!e.scratch?' on':''}" data-base="${b.id}">${THUMB.skins&&THUMB.skins[b.id]?`<img src="${THUMB.skins[b.id]}">`:''}${b.name}</div>`).join('')}</div>
+  <h4>Mix & match <small style="opacity:.6;text-transform:none">(grab any part from any skin)</small></h4><div class="row">${[['top','👕 Top'],['pants','👖 Pants'],['vest','🦺 Vest'],['head','🎩 Hat / hair'],['boots','👟 Shoes'],['gloves','🧤 Gloves'],['accent','✨ Accent']].map(([k,l])=>`<label class="cl">${l} from <select data-mix="${k}" style="background:#0a0e18;color:#fff;border:1px solid #2a3a5a;border-radius:6px;padding:3px;max-width:130px"><option value="">—</option>${bases.map(b=>`<option value="${b.id}">${b.name}</option>`).join('')}</select></label>`).join('')}</div>
   <h4>2 · Skin tone</h4><div class="row">${CS_TONES.map(t=>`<span class="tone${hx(e.skin)===t?' on':''}" data-tone="${t}" style="background:${t}"></span>`).join('')}${col('skin','Custom')}</div>
   <h4>3 · Clothes</h4><div class="row">${col('top','👕 Top')}${col('pants','👖 Pants')}${col('gloves','🧤 Gloves')}${col('accent','✨ Accent')}</div>
   <div class="row" style="margin-top:6px">${ch(!e.camo,'data-set="camo:0"','Solid')}${ch(e.camo,'data-set="camo:1"','Camo pattern')}${ch(e.vest!==false,'data-set="vest:1"','🦺 Vest on')}${ch(e.vest===false,'data-set="vest:0"','Vest off')}${e.vest!==false?col('vest','Vest color'):''}${ch(e.glow,'data-set="glow:1"','💡 Glow lines')}${ch(!e.glow,'data-set="glow:0"','No glow')}</div>
@@ -8470,6 +8471,11 @@ function csWire(){const e=CS.edit,q=s=>$$('#csModal '+s);
  $('#csName').oninput=ev=>{e.name=ev.target.value;const was=!!$('#csLock');if(was!==!csWordsOK())csRender();};
  $('#csWords').oninput=ev=>{e.words=ev.target.value;const was=!!$('#csLock');if(was!==!csWordsOK()){csRender();const w=$('#csWords');w.focus();w.setSelectionRange(w.value.length,w.value.length);}else csPreview();};
  q('[data-base]').forEach(b=>b.onclick=()=>{const keep={name:e.name,logo:e.logo,words:e.words,wordsAt:e.wordsAt,wordC:e.wordC,acc:e.acc,cape:e.cape,capeC:e.capeC,pack:e.pack,packC:e.packC,glasses:e.glasses};CS.edit=Object.assign(csNewCfg(b.dataset.base),keep);csRender();});
+ q('[data-scratch]').forEach(b=>b.onclick=()=>{const keep={name:e.name,logo:e.logo,words:e.words,wordsAt:e.wordsAt,wordC:e.wordC,acc:e.acc,cape:e.cape,capeC:e.capeC,pack:e.pack,packC:e.packC,glasses:e.glasses};
+  CS.edit=Object.assign(csNewCfg('ranger'),{scratch:true,skin:0xd9a07a,top:0x9aa0a8,pants:0x6a7078,vest:false,boots:0x2a2a2a,gloves:0xd9a07a,hc:0x2a2a2a,accent:0xffffff,head:'none',camo:false,glow:false},keep);csRender();});
+ q('[data-mix]').forEach(sel=>sel.onchange=()=>{const S=(SKINS.find(x=>x.id===sel.value)||{}).c;if(!S)return;const k=sel.dataset.mix,cl=v=>Array.isArray(v)?v.slice():v;
+  if(k==='top'||k==='pants'){e[k]=cl(S[k]);e.camo=false;}else if(k==='vest')e.vest=S.vest==null?false:S.vest;else if(k==='head'){e.head=S.head;e.hc=S.hc;}else if(k==='boots')e.boots=S.boots;else if(k==='gloves')e.gloves=S.gloves??S.skin;else if(k==='accent'){e.accent=S.accent??0xffffff;e.glow=!!S.glow;}
+  csRender();});
  q('[data-tone]').forEach(b=>b.onclick=()=>{e.skin=nx(b.dataset.tone);csRender();});
  q('[data-boots]').forEach(b=>b.onclick=()=>{e.boots=nx(b.dataset.boots);csRender();});
  q('[data-col]').forEach(i=>i.oninput=()=>{const k=i.dataset.col;e[k]=nx(i.value);csPreview();});
@@ -8516,7 +8522,7 @@ function csNetCfg(){if(!SAVE.skin||!SAVE.skin.startsWith('cs_'))return null;cons
 function csIngest(pid,id,c){if(typeof id!=='string'||!/^cs_[a-z0-9]{1,16}$/.test(id)||!c||typeof c!=='object')return;if(csSave().some(s=>s.id===id))return;
  const num=(v,d)=>typeof v==='number'&&isFinite(v)?(v>>>0)&0xffffff:d,b=v=>!!v,base=SKINS.some(s=>s.id===c.base&&!s.pack)?c.base:'ranger';
  const heads=CS_HEADS.map(h=>h[0]),acc=c.acc||{};const okA=(v,l)=>l.includes(v)?v:'';
- const s={id,name:cleanText(String(c.name||'')).slice(0,20),base,skin:num(c.skin,0xc68e6a),top:num(c.top,0x2b3a4f),pants:num(c.pants,0x3d434b),vest:c.vest===false?false:num(c.vest,0x2a2f38),boots:num(c.boots,0x1a1a1a),gloves:num(c.gloves,0x222222),hc:num(c.hc,0x1f2a38),accent:num(c.accent,0x4a90d9),
+ const s={id,name:cleanText(String(c.name||'')).slice(0,20),base,skin:num(c.skin,0xc68e6a),top:Array.isArray(c.top)?c.top.slice(0,6).map(x=>num(x,0x2b3a4f)):num(c.top,0x2b3a4f),pants:Array.isArray(c.pants)?c.pants.slice(0,6).map(x=>num(x,0x3d434b)):num(c.pants,0x3d434b),vest:c.vest===false?false:num(c.vest,0x2a2f38),boots:num(c.boots,0x1a1a1a),gloves:num(c.gloves,0x222222),hc:num(c.hc,0x1f2a38),accent:num(c.accent,0x4a90d9),
   head:heads.includes(c.head)?c.head:'cap',camo:b(c.camo),glow:b(c.glow),logo:/^[0-9a-b]{144}$/.test(c.logo||'')?c.logo:'0'.repeat(144),words:cleanText(String(c.words||'')).slice(0,18),wordsAt:c.wordsAt==='chest'?'chest':'back',wordC:num(c.wordC,0xffd23f),
   acc:{chain:okA(acc.chain,['gold_chain','dia_chain']),watch:okA(acc.watch,['gold_watch','dia_watch']),ring:b(acc.ring),grill:b(acc.grill)},cape:b(c.cape),capeC:num(c.capeC,0xc81e2a),pack:b(c.pack),packC:num(c.packC,0x2a3a4f),glasses:b(c.glasses)};
  const old=CS.remote[id],sig=JSON.stringify(s);if(old&&old._sig===sig)return;s._sig=sig;CS.remote[id]=s;delete charMatCache[id];
@@ -8724,6 +8730,77 @@ function ceIngest(c){if(!c||typeof c!=='object'||typeof c.id!=='string'||!/^ce_[
  const s={id:c.id,name:cleanText(String(c.name||'')).slice(0,20),speed:ok(c.speed,CE_SPEED,'normal'),bounce:!!c.bounce,fx:ok(c.fx,CE_FX,'none'),moves:(Array.isArray(c.moves)?c.moves:[]).slice(0,CE_MOVES).map(m=>({a:ok(m&&m.a,CE_ARMS,'down'),l:ok(m&&m.l,CE_LEGS,'stand'),b:ok(m&&m.b,CE_BODY,'straight'),h:ok(m&&m.h,CE_HEAD,'fwd')}))};
  const sig=JSON.stringify(s);if(CE.remote[s.id]===sig)return;CE.remote[s.id]=sig;NEW_EMOTES[s.id]=ceMakeFn(s);}
 ceInit();
+/* ================= BOT BLITZ · THE BOWL — 1,000 bots packed in a giant bowl. You're up on a tall sniper post where they can't see you.
+   Snipe them one by one… or hit the bullseye in the middle of the bowl and the whole bowl blows up. Every bot counts as a kill. ================= */
+var BOWL={on:false,C:{x:1800,y:900,z:1800},N:1000,FR:66,boom:-1,bots:[],built:null};
+function bowlBuild(){const sc=world.scene,C=BOWL.C,X=C.x,Y=C.y,Z=C.z;
+ const prof=[[0,0],[BOWL.FR+4,0],[BOWL.FR+16,2.5],[BOWL.FR+34,10],[BOWL.FR+48,21],[BOWL.FR+54,25],[BOWL.FR+60,25.4]].map(([r,y])=>new THREE.Vector2(r,y));
+ const bw=mesh(new THREE.LatheGeometry(prof,72),new THREE.MeshStandardMaterial({color:0x6a7a5a,roughness:.95,side:THREE.DoubleSide}));bw.position.set(X,Y,Z);sc.add(bw);
+ const fl=mesh(new THREE.CircleGeometry(BOWL.FR+4,64),stdMat(0x5a6a4a,.95));fl.rotation.x=-Math.PI/2;fl.position.set(X,Y+.02,Z);sc.add(fl);
+ for(let i=0;i<24;i++){const a=i/24*TAU,l=new THREE.PointLight(0xffd9a0,.0,1);void l;const p=mesh(cyl(.4,.5,8,8),stdMat(0x3a3f48,.6));p.position.set(X+Math.cos(a)*(BOWL.FR+57),Y+29,Z+Math.sin(a)*(BOWL.FR+57));sc.add(p);const lamp=mesh(box(1.4,.6,1.4),glowMat(0xfff0c0,2));lamp.position.set(p.position.x,Y+33.2,p.position.z);sc.add(lamp);}
+ for(const f of[0,.33,.66]){const l=new THREE.PointLight(0xfff0d0,1.4,260);l.position.set(X+Math.cos(f*TAU)*40,Y+60,Z+Math.sin(f*TAU)*40);sc.add(l);}
+ /* the sniper post: tall tower on the rim, the bots never look up */
+ const TX=X,TZ=Z+BOWL.FR+78,TY=Y+52;BOWL.post={x:TX,y:TY,z:TZ};const steel=stdMat(0x5a6470,.5,.6);
+ const col=mesh(cyl(2.2,3.2,TY-Y+30,14),stdMat(0x48505a,.8));col.position.set(TX,(TY+Y-30)/2,TZ);sc.add(col);
+ const pf=mesh(box(10,1,10),stdMat(0x6a7684,.6));pf.position.set(TX,TY-.5,TZ);sc.add(pf);addCollider(TX-5,TX+5,TZ-5,TZ+5,TY,{bot:TY-1});
+ for(const [x0,x1,z0,z1] of[[-5,5,4.9,5],[-5,-4.9,-5,5],[4.9,5,-5,5]]){const r=mesh(box(x1-x0+.02,.12,z1-z0+.02),steel);r.position.set(TX+(x0+x1)/2,TY+1.05,TZ+(z0+z1)/2);sc.add(r);addCollider(TX+x0,TX+x1,TZ+z0,TZ+z1,TY+1.1,{bot:TY-1});}
+ {const fr=mesh(box(10,.1,.1),steel);fr.position.set(TX,TY+.35,TZ-4.95);sc.add(fr);}
+ const roof=mesh(box(11,.4,11),stdMat(0x2a2f38,.7));roof.position.set(TX,TY+4.2,TZ);sc.add(roof);for(const [sx,sz] of[[-1,-1],[1,-1],[-1,1],[1,1]]){const p=mesh(box(.3,4.2,.3),steel);p.position.set(TX+sx*4.8,TY+2.1,TZ+sz*4.8);sc.add(p);}
+ const sg=signMesh('🎯 HIT THE BULLSEYE · BOOM',7,.9,'#4a1010','#ffd23f',.4);sg.position.set(TX,TY+3.4,TZ-4.9);sg.rotation.y=Math.PI;sc.add(sg);
+ /* the target in the middle, tilted up toward the post */
+ const T=new THREE.Group();T.position.set(X,Y+4.2,Z);sc.add(T);T.lookAt(TX,TY+1.6,TZ);BOWL.tgt=T;
+ const base=mesh(cyl(3,4,4,16),stdMat(0x3a3f48,.7));base.position.set(X,Y+1.8,Z);sc.add(base);
+ [[9,0xffffff],[7.4,0xe8303a],[5.8,0xffffff],[4.2,0xe8303a],[2.4,0xffd23f]].forEach(([r,c],i)=>{const d=mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}),false);d.position.z=.02+i*.02;T.add(d);});
+ const bk=mesh(new THREE.CylinderGeometry(9.3,9.3,.6,48).rotateX(Math.PI/2),stdMat(0x2a2f38,.7));bk.position.z=-.32;T.add(bk);
+ BOWL.tN=new V3(0,0,1).applyQuaternion(T.quaternion);BOWL.tP=T.position.clone();BOWL.BR=2.4;
+ /* 1,000 bots as one crowd (two instanced meshes) */
+ const N=BOWL.N,body=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,1.05,.4),new THREE.MeshStandardMaterial({roughness:.7}),N),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshStandardMaterial({roughness:.5}),N),eye=new THREE.InstancedMesh(new THREE.BoxGeometry(.3,.07,.05),new THREE.MeshBasicMaterial({color:0xff3030}),N);
+ const cols=[0xe8303a,0x1c9ad8,0x5fe08a,0xffd23f,0xa060ff,0xff8a30,0x8a9aa8,0x30c8c0],c=new THREE.Color();BOWL.bots=[];
+ for(let i=0;i<N;i++){let x,z;do{const a=rnd(0,TAU),r=Math.sqrt(Math.random())*BOWL.FR;x=Math.cos(a)*r;z=Math.sin(a)*r;}while(Math.hypot(x,z)<11);BOWL.bots.push({x,z,h:rnd(0,TAU),s:rnd(.8,2),ph:rnd(0,TAU),alive:true,die:-1});
+  body.setColorAt(i,c.setHex(cols[i%cols.length]));head.setColorAt(i,c.setHex(0x3a404a));}
+ body.instanceColor.needsUpdate=true;head.instanceColor.needsUpdate=true;for(const im of[body,head,eye]){im.frustumCulled=false;sc.add(im);}BOWL.im={body,head,eye};BOWL.built=world;}
+const _bwM=new THREE.Matrix4(),_bwQ=new THREE.Quaternion(),_bwS=new V3(),_bwP=new V3(),_bwE=new THREE.Euler();
+function bowlDraw(dt){const B=BOWL,C=B.C,{body,head,eye}=B.im,t=match.t;
+ for(let i=0;i<B.bots.length;i++){const b=B.bots[i];if(b.alive&&B.boom<0){b.h+=rnd(-1,1)*dt;b.x+=Math.cos(b.h)*b.s*dt;b.z+=Math.sin(b.h)*b.s*dt;const r=Math.hypot(b.x,b.z);if(r>B.FR-1||r<11){b.h+=Math.PI;const k=(r>B.FR-1?B.FR-1:11)/r;b.x*=k;b.z*=k;}}
+  const sc=b.alive?1:0,bob=b.alive?Math.abs(Math.sin(t*6*b.s+b.ph))*.12:0;_bwQ.setFromEuler(_bwE.set(0,-b.h+Math.PI/2,0));_bwS.set(sc,sc,sc);
+  _bwP.set(C.x+b.x,C.y+.55+bob,C.z+b.z);body.setMatrixAt(i,_bwM.compose(_bwP,_bwQ,_bwS));_bwP.y=C.y+1.33+bob;head.setMatrixAt(i,_bwM.compose(_bwP,_bwQ,_bwS));
+  _bwP.set(C.x+b.x+Math.cos(b.h)*.21,C.y+1.36+bob,C.z+b.z+Math.sin(b.h)*.21);eye.setMatrixAt(i,_bwM.compose(_bwP,_bwQ,_bwS));}
+ body.instanceMatrix.needsUpdate=head.instanceMatrix.needsUpdate=eye.instanceMatrix.needsUpdate=true;}
+function bowlKill(i,fx){const b=BOWL.bots[i];if(!b||!b.alive)return;b.alive=false;P.elims++;SAVE.stats.elims++;BOWL.kills++;const C=BOWL.C;if(fx)for(let k=0;k<6;k++)puff(C.x+b.x,C.y+1,C.z+b.z,{life:.5,size:.4,vy:rnd(1,4),vx:rnd(-2,2),vz:rnd(-2,2),color:0xffd23f,add:1});}
+function setupBowl(cfg){Object.assign(BZ,{on:true,total:BOWL.N,time:(cfg.bzT||5)*60,spawned:BOWL.N,list:[],ended:false,spawnT:0,cap:0});BZ.left=BZ.time;
+ if(BOWL.built!==world)bowlBuild();else for(const b of BOWL.bots){b.alive=true;b.die=-1;}BOWL.on=true;BOWL.boom=-1;BOWL.kills=0;BOWL.flash=null;
+ const p=BOWL.post;P.pos.set(p.x,p.y+.2,p.z);P.vel.set(0,0,0);P.yaw=camYaw=Math.PI;camPitch=-.32;BOWL.aimed=0;
+ P.inv[0]={w:'sniper',r:4,mag:WDEF.sniper.mag};P.inv[1]={w:'rifle',r:4,mag:WDEF.rifle.mag};P.inv[2]=null;P.weapon=0;P.armor=100;
+ bigMsg('🥣 THE BOWL',`1,000 bots · ${cfg.bzT||5}:00 · snipe them… or hit the BULLSEYE`,3.5);}
+function bowlBoom(){if(BOWL.boom>=0)return;BOWL.boom=0;const C=BOWL.C;SND.tone(46,1.8,'sawtooth',.22,18);setTimeout(()=>SND.tone(36,1.6,'square',.16,14),180);
+ for(const b of BOWL.bots)b.die=Math.hypot(b.x,b.z)/38+rnd(0,.25);
+ const fm=mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xffc060,transparent:true,opacity:.9}),false);fm.position.set(C.x,C.y+4,C.z);world.scene.add(fm);BOWL.flash=fm;
+ bigMsg('💥 BULLSEYE!','The whole bowl goes up!',3);}
+function updBowl(dt){if(BZ.ended||!match||match.ended||state!=='game'||paused)return;const m=match,B=BOWL,C=B.C;
+ for(const it of P.inv)if(it&&WDEF[it.w]&&!WDEF[it.w].melee)it.mag=WDEF[it.w].mag;P.reloading=0;
+ const p=B.post;if(!B.aimed){B.aimed=1;P.pos.set(p.x,p.y+.2,p.z);P.vel.set(0,0,0);P.yaw=camYaw=Math.PI;camPitch=-.32;}if(!P.dead&&(P.pos.y<p.y-6||Math.hypot(P.pos.x-p.x,P.pos.z-p.z)>12)){P.pos.set(p.x,p.y+.2,p.z);P.vel.set(0,0,0);if(match.t>2)toast('Stay on the sniper post!',1300);}
+ BZ.left-=dt;
+ if(B.boom>=0){B.boom+=dt;const r=B.boom*38;for(let i=0;i<B.bots.length;i++){const b=B.bots[i];if(b.alive&&B.boom>=b.die)bowlKill(i,i%9===0);}
+  if(B.boom<2.6){for(let k=0;k<5;k++){const a=rnd(0,TAU),d=Math.min(B.FR,r)*Math.sqrt(Math.random());explode(new V3(C.x+Math.cos(a)*d,C.y,C.z+Math.sin(a)*d));}}
+  if(B.flash){const s=Math.min(90,4+B.boom*55);B.flash.scale.setScalar(s);B.flash.material.opacity=Math.max(0,.9-B.boom*.45);if(B.boom>2.2){world.scene.remove(B.flash);B.flash=null;}}}
+ bowlDraw(dt);
+ const mm=Math.max(0,Math.floor(BZ.left/60)),ss=Math.max(0,Math.floor(BZ.left%60));m.bzTxt=`Kills ${B.kills}/${B.N} · ⏱ ${mm}:${String(ss).padStart(2,'0')}`;
+ if(B.kills>=B.N&&(B.boom<0||B.boom>3)){BZ.ended=true;SAVE.blitzBest??={};const used=BZ.time-BZ.left,best=SAVE.blitzBest['1000'],nb=!best||used<best;if(nb)SAVE.blitzBest['1000']=Math.round(used*10)/10;const rw=40000;earn(rw);persist();
+  endMatch('win','ALL 1,000 BOTS DOWN!',`Time ${bzFmt(used)}${nb?' · 🏆 New best!':' · Best '+bzFmt(best)} · +⚡${rw.toLocaleString()} · +1,000 kills`);return;}
+ if(BZ.left<=0&&B.boom<0){BZ.ended=true;const rw=B.kills*20;earn(rw);persist();endMatch('lose',"TIME'S UP!",`You took down ${B.kills} of ${B.N} bots · +⚡${rw.toLocaleString()}`);}}
+/* shots: bullseye plane first, then the crowd */
+function bowlShot(o,dir,r){if(!BOWL.on||!match||match.mode!=='blitz'||BOWL.boom>=0)return;const B=BOWL,C=B.C;let best=r.t,hit=-1;
+ const den=dir.dot(B.tN);if(Math.abs(den)>1e-4){const t=B.tP.clone().sub(o).dot(B.tN)/den;if(t>0&&t<=best+.5){const hp=o.clone().addScaledVector(dir,t);const d=hp.distanceTo(B.tP);if(d<9.3){if(d<=B.BR){bowlBoom();return;}best=t;hit=-2;toast(d<4.2?'🎯 So close — aim for the gold!':'🎯 Hit the target — now the gold middle!',1500);}}}
+ for(let i=0;i<B.bots.length;i++){const b=B.bots[i];if(!b.alive)continue;const cx=C.x+b.x-o.x,cy=C.y+.95-o.y,cz=C.z+b.z-o.z,tt=cx*dir.x+cy*dir.y+cz*dir.z;if(tt<0||tt>best)continue;const dx=cx-dir.x*tt,dy=cy-dir.y*tt,dz=cz-dir.z*tt;if(dx*dx+dy*dy*.35+dz*dz<.36){best=tt;hit=i;}}
+ if(hit>=0){bowlKill(hit,true);SND.elim();}}
+{const _srB=shootRay;shootRay=function(o,dir,maxT){const r=_srB(o,dir,maxT);try{bowlShot(o,dir,r);}catch(e){console.warn(e);}return r;};}
+{const _sbB=setupBlitz;setupBlitz=function(cfg){BOWL.on=false;if(cfg&&cfg.bzN===1000){setupBowl(cfg);return;}return _sbB(cfg);};}
+{const _ubB=updBlitz;updBlitz=function(dt){if(BOWL.on)return updBowl(dt);return _ubB(dt);};}
+{const _mlB=modeLabel;modeLabel=function(c){if(c.mode==='blitz'&&c.bzN===1000)return{name:'Bot Blitz · The Bowl',sub:`1,000 bots · ${c.bzT||5} min`};return _mlB(c);};}
+{const _rmB=renderModeModal;renderModeModal=function(){_rmB();const c=draftCfg;if(!c||c.mode!=='blitz')return;const b2=$('#modeOpts [data-bz="bzN:200"]');if(!b2)return;
+ b2.insertAdjacentHTML('afterend',`<button class="opt${c.bzN===1000?' on':''}" data-bz="bzN:1000">🥣 1,000 in the Bowl</button>`);const nb=$('#modeOpts [data-bz="bzN:1000"]');nb.onclick=()=>{c.bzN=1000;renderModeModal();SND.ui();};
+ if(c.bzN===1000){const B=SAVE.blitzBest||{};nb.insertAdjacentHTML('afterend',`<p style="opacity:.85;margin:6px 0;font-size:14.5px;width:100%">🥣 1,000 bots in a giant bowl. You're on a tall sniper post — they can't see you. Snipe them one by one, or hit the <b>bullseye</b> in the middle and the whole bowl blows up! Every bot counts as a kill.${B['1000']?` Best: ${bzFmt(B['1000'])}`:''}</p>`);}};}
+{const _elB=enterLobby;enterLobby=function(){BOWL.on=false;if(BOWL.flash&&BOWL.flash.parent)BOWL.flash.parent.remove(BOWL.flash);BOWL.flash=null;return _elB.apply(this,arguments);};}
 
 
 }
